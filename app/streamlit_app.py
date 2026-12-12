@@ -1,8 +1,6 @@
 """Streamlit dashboard shell; reads shared paths and pilot filters from local.yaml."""
 from __future__ import annotations
 
-from pathlib import Path
-
 import pandas as pd
 import streamlit as st
 
