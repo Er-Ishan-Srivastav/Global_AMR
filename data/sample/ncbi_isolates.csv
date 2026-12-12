@@ -1,0 +1,4 @@
+isolate_id,organism_name,country_code,country_name_raw,collection_date,collection_year,isolation_source,source_accession,amrfinderplus_version,refgene_db_version,data_source,source_release,ingested_at
+SYN_NCBI_001,Escherichia coli,IND,India,2024-01-15,2024,blood,SYN_NCBI_001,synthetic,synthetic,SYNTHETIC_FIXTURE,synthetic-fixture-1,2026-12-09T00:00:00Z
+SYN_NCBI_002,Klebsiella pneumoniae,IND,India,2024-03-02,2024,urine,SYN_NCBI_002,synthetic,synthetic,SYNTHETIC_FIXTURE,synthetic-fixture-1,2026-12-09T00:00:00Z
+SYN_NCBI_003,Escherichia coli,GBR,United Kingdom,2023-09-21,2023,blood,SYN_NCBI_003,synthetic,synthetic,SYNTHETIC_FIXTURE,synthetic-fixture-1,2026-12-09T00:00:00Z

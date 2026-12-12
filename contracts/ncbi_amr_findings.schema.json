@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ncbi_amr_findings.schema.json",
+  "title": "NCBI canonical AMR findings table",
+  "type": "object",
+  "required": [
+    "isolate_id",
+    "finding_type",
+    "data_source",
+    "source_release"
+  ],
+  "properties": {
+    "isolate_id": {
+      "type": "string"
+    },
+    "finding_type": {
+      "enum": [
+        "gene",
+        "mutation",
+        "phenotype",
+        "other"
+      ]
+    },
+    "gene_symbol": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mutation": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "antimicrobial": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "phenotype_result": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence_method": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data_source": {
+      "type": "string",
+      "description": "NCBI_Pathogen_Detection, WHO_GLASS, or SYNTHETIC_FIXTURE for test rows."
+    },
+    "source_release": {
+      "type": "string"
+    },
+    "ingested_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

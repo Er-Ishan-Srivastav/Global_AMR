@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gold_forecast.schema.json",
+  "title": "Conditional annual forecast output",
+  "type": "object",
+  "required": [
+    "country_iso3",
+    "organism_id",
+    "antibiotic_class",
+    "target_year",
+    "forecast_status",
+    "model_version"
+  ],
+  "properties": {
+    "country_iso3": {
+      "type": "string"
+    },
+    "organism_id": {
+      "type": "string"
+    },
+    "antibiotic_class": {
+      "type": "string"
+    },
+    "target_year": {
+      "type": "integer"
+    },
+    "forecast_status": {
+      "enum": [
+        "eligible",
+        "not_eligible"
+      ]
+    },
+    "point": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "pi_low": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "pi_high": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "usable_annual_points": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "backtest_metric_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "backtest_metric_value": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "baseline_metric_value": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "model_version": {
+      "type": "string"
+    },
+    "not_eligible_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

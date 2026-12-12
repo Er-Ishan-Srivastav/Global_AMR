@@ -1,0 +1,41 @@
+# Python environments and generated interpreter/test artifacts
+.venv/
+venv/
+ENV/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local configuration and editor state
+.env
+.env.*.local
+!.env.example
+.DS_Store
+.idea/
+.vscode/
+
+# Runtime data: only curated, small synthetic fixtures under data/sample and
+# contracts/mock are versioned. Raw and generated pipeline outputs are not.
+data/raw/**
+data/staged/**
+data/bronze/**
+data/silver/**
+data/gold/**
+data/quarantine/**
+data/tmp/**
+!data/sample/
+!data/sample/**
+
+# Databases, logs, and large outputs
+postgres_data/
+*.log
+*.parquet
+*.db
+*.duckdb

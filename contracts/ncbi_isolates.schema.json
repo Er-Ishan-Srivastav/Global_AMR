@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ncbi_isolates.schema.json",
+  "title": "NCBI canonical isolate table",
+  "type": "object",
+  "required": [
+    "isolate_id",
+    "organism_name",
+    "data_source",
+    "source_release",
+    "ingested_at"
+  ],
+  "properties": {
+    "isolate_id": {
+      "type": "string"
+    },
+    "organism_name": {
+      "type": "string"
+    },
+    "country_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "country_name_raw": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "collection_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "collection_year": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "isolation_source": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_accession": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "amrfinderplus_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "refgene_db_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data_source": {
+      "type": "string",
+      "description": "NCBI_Pathogen_Detection, WHO_GLASS, or SYNTHETIC_FIXTURE for test rows."
+    },
+    "source_release": {
+      "type": "string"
+    },
+    "ingested_at": {
+      "type": "string"
+    }
+  }
+}

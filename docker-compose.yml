@@ -1,0 +1,17 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: global-amr-platform:day0
+    environment:
+      DATA_MODE: ${DATA_MODE:-mock}
+      AMR_DATA_DIR: ${AMR_DATA_DIR:-data}
+      AMR_GOLD_DIR: ${AMR_GOLD_DIR:-data/gold}
+      AMR_DUCKDB_MEMORY_LIMIT: ${AMR_DUCKDB_MEMORY_LIMIT:-2GB}
+      AMR_CONFIG: ${AMR_CONFIG:-config/local.yaml}
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config:ro

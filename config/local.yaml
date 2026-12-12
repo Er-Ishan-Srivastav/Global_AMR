@@ -1,0 +1,37 @@
+# Canonical project configuration. Paths are relative to data_root unless absolute.
+paths:
+  data_root: data
+  raw: raw
+  staged: staged
+  bronze: bronze
+  silver: silver
+  gold: gold
+  quarantine: quarantine
+  sample: sample
+  mock_gold_fixture: sample/generated/gold_feat_country_year.csv
+
+spark:
+  master: local[*]
+  app_name: global-amr-surveillance-mvp
+  shuffle_partitions: 4
+  spark.driver.memory: 4g
+
+pilot_filters:
+  country_iso3: [IND, GBR]
+  organisms:
+    - Escherichia coli
+    - Klebsiella pneumoniae
+  antibiotic_classes:
+    - Carbapenems
+    - 3rd-gen Cephalosporins
+
+serving:
+  engine: duckdb
+  duckdb_memory_limit: 2GB
+
+# Forecasting, wastewater, Kafka and Airflow are explicitly post-CP2 scope.
+optional:
+  wastewater_enabled: false
+  forecasting_enabled: false
+  airflow_enabled: false
+  kafka_enabled: false

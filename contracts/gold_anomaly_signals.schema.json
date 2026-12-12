@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gold_anomaly_signals.schema.json",
+  "title": "Gold anomaly signal table",
+  "type": "object",
+  "required": [
+    "signal_id",
+    "metric_name",
+    "metric_value",
+    "is_anomaly",
+    "sample_size",
+    "model_version",
+    "explanation"
+  ],
+  "properties": {
+    "signal_id": {
+      "type": "string"
+    },
+    "geo_scope": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "country_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "year": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "pathogen": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "antimicrobial": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "metric_name": {
+      "type": "string"
+    },
+    "metric_value": {
+      "type": "number"
+    },
+    "baseline_value": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "anomaly_score": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "is_anomaly": {
+      "type": "boolean"
+    },
+    "sample_size": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "model_version": {
+      "type": "string"
+    },
+    "explanation": {
+      "type": "string"
+    }
+  }
+}

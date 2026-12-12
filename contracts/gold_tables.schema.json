@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gold_tables.schema.json",
+  "title": "Gold analytical table contracts",
+  "definitions": {
+    "clinical_trend": {
+      "type": "object",
+      "required": [
+        "country_name",
+        "year",
+        "pathogen",
+        "antimicrobial",
+        "source_release"
+      ],
+      "properties": {
+        "country_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "country_name": {
+          "type": "string"
+        },
+        "year": {
+          "type": "integer"
+        },
+        "pathogen": {
+          "type": "string"
+        },
+        "antimicrobial": {
+          "type": "string"
+        },
+        "specimen_group": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resistance_pct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "resistant_count": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "tested_count": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "source_release": {
+          "type": "string"
+        }
+      }
+    },
+    "genomic_gene_summary": {
+      "type": "object",
+      "required": [
+        "organism_name",
+        "gene_symbol",
+        "detections",
+        "source_release"
+      ],
+      "properties": {
+        "country_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "organism_name": {
+          "type": "string"
+        },
+        "gene_symbol": {
+          "type": "string"
+        },
+        "detections": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eligible_isolates": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "detection_rate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "source_release": {
+          "type": "string"
+        }
+      }
+    },
+    "data_coverage": {
+      "type": "object",
+      "required": [
+        "source_name",
+        "row_count"
+      ],
+      "properties": {
+        "source_name": {
+          "type": "string"
+        },
+        "country_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "pathogen": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "row_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missing_geo_pct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "missing_date_pct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "coverage_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}
