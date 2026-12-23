@@ -1,6 +1,6 @@
-# Shared data-contract index
+# Active data-contract index
 
-The active validation suite contains nine JSONL fixture checks and three source-shaped CSV checks (12 fixture groups). Forecasting and wastewater association are excluded because they are outside the revised project scope.
+The revised proposal treats WHO GLASS-AMR/AMC, NCBI Pathogen Detection (Isolates + MicroBIGG-E), and CARD/ARO as the Wave 1 source and reference baseline. The active fixture validator currently runs 9 JSONL fixture groups and 3 source-shaped CSV checks.
 
 | Contract | Producer → consumer | Status | Required semantic checks |
 |---|---|---|---|
@@ -22,4 +22,5 @@ The active validation suite contains nine JSONL fixture checks and three source-
 - Every rate retains its numerator, denominator, source release and provenance.
 - Unknown country, organism, gene or drug mappings are quarantined rather than guessed.
 - Synthetic fixtures test application behavior only and cannot be treated as surveillance evidence.
-- No forecasting, diagnosis or prescribing capability is in project scope.
+- Future resistance forecasting, diagnosis and prescribing are out of scope.
+- Wastewater is not a source in the revised committed waves.
