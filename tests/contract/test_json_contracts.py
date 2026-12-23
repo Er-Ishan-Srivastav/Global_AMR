@@ -5,9 +5,9 @@ from amr_platform.contract_validation import CONTRACT_SPECS, validate_all_contra
 from scripts.generate_mock_data import CLASSES, COUNTRIES, ORGANISMS
 
 
-def test_all_seven_json_schemas_and_sample_csvs_validate():
+def test_all_contract_groups_and_sample_csvs_validate():
     checks = validate_all_contract_fixtures(Path(__file__).resolve().parents[2])
-    assert len(checks) == 12
+    assert len(checks) == 14
 
 
 def test_every_required_schema_is_exercised():
@@ -19,6 +19,8 @@ def test_every_required_schema_is_exercised():
         "gold_anomaly_signals.schema.json",
         "gold_forecast.schema.json",
         "optional_wastewater_association.schema.json",
+        "gold_gene_sharing.schema.json",
+        "gold_contig_cooccurrence.schema.json",
     }
     assert {schema for schema, _, _ in CONTRACT_SPECS} == required
 
