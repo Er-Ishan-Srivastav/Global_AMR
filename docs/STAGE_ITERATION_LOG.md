@@ -1,41 +1,37 @@
 # Stage Iteration Log
 
-**Active baseline:** Day 0 — Decoupled Lakehouse + Cloud Serving  
-**Working branch:** chore/p1-day0-lakehouse-baseline  
-**Target integration branch:** develop  
-**Date:** 2026-12-23
+**Target specification:** Unified AMR Data Hub — Revised Proposal, December 2026  
+**Integration branch:** develop  
+**Remediation branch:** audit/amr-stagnation-remediation
 
-## Day-0 baseline checklist
+## 2026-12-23 — Repository audit and semantic corrections
 
-- [x] Python 3.11.x / Temurin JDK 17 baseline documented and checked by scripts/check_environment.py.
-- [x] Spark driver cap set to 3 GB.
-- [x] MinIO, Iceberg REST Catalog, Cloudflare R2 and assistant configuration blocks added.
-- [x] Streamlit entry point removed from the target branch; React/Vite/ECharts frontend scaffold added.
-- [x] FastAPI read-only API shell and mock assistant endpoint added.
-- [x] Mock assistant refuses patient-specific prescribing and labels its limitations.
-- [x] R2 publication bridge added with contract validation, release manifest, SHA-256 inventory and synthetic-publish guard.
-- [x] Docker Compose split into core, stream and orchestrate profiles.
-- [x] dbt-duckdb, Airflow DAG placeholder and technology documentation added.
-- [x] MicroBIGG-E findings schema extended; gene-sharing and contig co-occurrence Gold schemas and synthetic fixtures added.
-- [x] Backend and frontend CI jobs defined.
+- [x] Audited repository tree and core implementation paths against the revised proposal.
+- [x] Added docs/REPO_AUDIT.md with component-by-component stagnation and delivery gates.
+- [x] Excluded forecast and wastewater fixture groups from active contract validation.
+- [x] Aligned active contract index with WHO GLASS, NCBI, CARD/ARO, separate-grain Gold outputs, confidence and anomaly review.
+- [x] Tightened architecture documentation to explicitly exclude forecasting across code, UI, diagrams and assistant.
+- [x] Extended assistant request schema to accept typed dashboard context fields.
+- [x] Changed API behavior so synthetic fixture rows are labelled and never misrepresented as NCBI gene-hit evidence.
+- [x] Exposed capability and data-mode status in API metadata.
+- [ ] Remove obsolete forecast and wastewater schema/fixture files after checking all remaining references.
+- [ ] Add focused API and assistant-context regression tests and run CI.
 
-## Verification still required on a clean clone
+## Core implementation gates still open
 
-- [ ] Python 3.11 dependency installation on Windows and WSL2.
-- [ ] Ruff lint/format, unit tests, 14 contract groups and mock pipeline in the current branch CI.
-- [ ] Docker Compose config validation and core image build.
-- [ ] Frontend npm install, TypeScript check and Vite build.
-- [ ] MinIO bucket initialization and Iceberg REST Catalog connectivity.
-- [ ] DuckDB query against an actual Gold artifact.
-- [ ] R2 dry-run followed by a private test-bucket publish (never publish synthetic data publicly).
-- [ ] Live Ollama/cloud LLM execution, RAG retrieval and assistant evaluation.
+- [ ] P2: verified WHO GLASS adapter, immutable raw snapshots and provenance.
+- [ ] P3: NCBI Isolates + MicroBIGG-E extraction with assembled-isolate denominator.
+- [ ] P3: CARD/ARO vocabulary loader and versioned mapping dimension.
+- [ ] P4: Spark Bronze/Silver/Quarantine on MinIO/Iceberg REST Catalog.
+- [ ] P4: Great Expectations quality suite and scorecards.
+- [ ] P4: dbt-duckdb Gold SQL models and tests for each separate grain.
+- [ ] P5: CLSI M39 eligibility and Wilson 95% confidence intervals.
+- [ ] P5: Median/MAD + CUSUM, then Isolation Forest and regularized XGBoost residual + TreeSHAP; synthetic-shift evaluation and MLflow.
+- [ ] P1: release-gated Gold publish to R2 and read-through query layer.
+- [ ] P6: React coverage, gene-sharing, contig, anomaly, catalog and provenance views.
+- [ ] Wave 2: grounded assistant query/retrieval tools and 15–20-question benchmark.
+- [ ] Wave 3: Kafka, Airflow and NCDC/MAHASAR only after Wave 1/2 gates are green.
 
-## Explicit non-claims
+## Verification boundary
 
-No live WHO/NCBI source ingestion, validated clinical/hospital surveillance release, trained anomaly model, live RAG vector index or public cloud API is claimed by this Day-0 scaffold. Kafka, Airflow, forecasting and optional hospital/national sources remain gated until the corresponding integration and quality checks pass.
-
-## Change ledger
-
-| Date | Stage | Summary |
-|---|---|---|
-| 2026-12-23 | Day 0 | Migrated project direction from Streamlit-only to a decoupled local lakehouse and cloud-serving baseline. |
+This GitHub source audit does not constitute a clean-clone runtime test. Docker, dependency installation, live data acquisition, MinIO/Iceberg integration, R2 credentials/deployment and model evaluation must be run in the project environment before completion claims are made.
