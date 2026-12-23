@@ -1,4 +1,4 @@
-"""JSON Schema validation for the shared starter-kit fixtures."""
+"""JSON Schema validation for the active, revised AMR proposal fixture set."""
 from __future__ import annotations
 
 import csv
@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from amr_platform.config import PROJECT_ROOT
 
+# Forecasting and wastewater are excluded by the revised proposal and must not gate builds.
 CONTRACT_SPECS = [
     ("who_glass.schema.json", None, "contracts/mock/silver/who_glass.jsonl"),
     ("ncbi_isolates.schema.json", None, "contracts/mock/silver/ncbi_isolates.jsonl"),
@@ -22,12 +23,6 @@ CONTRACT_SPECS = [
     ),
     ("gold_tables.schema.json", "data_coverage", "contracts/mock/gold/data_coverage.jsonl"),
     ("gold_anomaly_signals.schema.json", None, "contracts/mock/gold/gold_anomaly_signals.jsonl"),
-    ("gold_forecast.schema.json", None, "contracts/mock/gold/gold_forecast.jsonl"),
-    (
-        "optional_wastewater_association.schema.json",
-        None,
-        "contracts/mock/optional/optional_wastewater_association.jsonl",
-    ),
     ("gold_gene_sharing.schema.json", None, "contracts/mock/gold/gold_gene_sharing.jsonl"),
     (
         "gold_contig_cooccurrence.schema.json",
@@ -83,7 +78,7 @@ def _coerce_csv_row(row: dict[str, str], schema: dict[str, Any]) -> dict[str, An
 
 
 def validate_all_contract_fixtures(root: Path | None = None) -> list[str]:
-    """Validate JSONL contract fixtures and source-shaped CSV samples; return check labels."""
+    """Validate active JSONL contracts and source-shaped CSV samples."""
     project_root = (root or PROJECT_ROOT).resolve()
     validated: list[str] = []
 
