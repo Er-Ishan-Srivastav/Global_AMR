@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import json
-
-import duckdb
 import os
 from typing import Any
+
+import duckdb
 
 from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
