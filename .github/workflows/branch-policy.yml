@@ -1,0 +1,36 @@
+name: Branch policy
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  branch-policy:
+    name: branch-policy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce integration direction
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$BASE_REF" == "main" ]]; then
+            if [[ "$HEAD_REF" != "develop" ]]; then
+              echo "::error::Only develop may be merged into main. Feature branches must target develop."
+              exit 1
+            fi
+          elif [[ "$BASE_REF" == "develop" ]]; then
+            if [[ ! "$HEAD_REF" =~ ^feature/[a-z0-9][a-z0-9-]*$ ]]; then
+              echo "::error::Only contributor feature/* branches may target develop."
+              exit 1
+            fi
+          else
+            echo "::error::Unsupported PR target: $BASE_REF"
+            exit 1
+          fi
+          echo "Allowed integration path: $HEAD_REF -> $BASE_REF"
