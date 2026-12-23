@@ -9,20 +9,24 @@ permissions:
   contents: read
 
 jobs:
-  quality-gates:
-    name: quality-gates
+  backend-quality-gates:
+    name: backend-quality-gates
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+          cache-dependency-glob: requirements.txt
+
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11.18"
-          cache: pip
-          cache-dependency-path: requirements.txt
+          python-version: "3.11"
 
       - name: Set up Eclipse Temurin JDK 17
         uses: actions/setup-java@v4
@@ -31,9 +35,7 @@ jobs:
           java-version: "17"
 
       - name: Install pinned dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+        run: uv pip install --system -r requirements.txt
 
       - name: Gate 1 — lint and format
         run: |
@@ -43,8 +45,36 @@ jobs:
       - name: Gate 2 — unit tests
         run: pytest tests/unit -q
 
-      - name: Gate 3 — JSON contract validation
+      - name: Gate 3 — JSON contract tests
         run: pytest tests/contract -q
 
-      - name: Gate 4 — deterministic mock pipeline smoke test
-        run: python scripts/run_pipeline.py --config config/local.yaml --mode mock --stage all
+      - name: Gate 4 — deterministic mock pipeline and publish dry-run
+        run: |
+          python scripts/run_pipeline.py --config config/local.yaml --mode mock --stage all
+          python scripts/publish_gold.py --config config/local.yaml --dry-run
+
+  frontend-quality-gates:
+    name: frontend-quality-gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: TypeScript and Vite production build
+        run: |
+          npx tsc --noEmit
+          npm run build
