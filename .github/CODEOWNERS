@@ -1,7 +1,4 @@
-# Repository owner reviews governance-sensitive changes.
-* @Er-Ishan-Srivastav
-
-# Architecture, scientific contracts and repository security require owner review.
+# Require project-lead review only for governance-sensitive paths; ordinary feature work uses the P1-P6 paired reviewers.
 /docs/architecture* @Er-Ishan-Srivastav
 /docs/contract* @Er-Ishan-Srivastav
 /docs/data_dictionary.md @Er-Ishan-Srivastav
