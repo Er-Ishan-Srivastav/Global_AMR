@@ -1,0 +1,8 @@
+# Repository owner reviews governance-sensitive changes.
+* @Er-Ishan-Srivastav
+
+# Architecture, scientific contracts and repository security require owner review.
+/docs/architecture* @Er-Ishan-Srivastav
+/docs/contract* @Er-Ishan-Srivastav
+/docs/data_dictionary.md @Er-Ishan-Srivastav
+/.github/ @Er-Ishan-Srivastav
