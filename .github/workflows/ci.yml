@@ -51,6 +51,12 @@ jobs:
           python scripts/run_pipeline.py --config config/local.yaml --mode mock --stage all
           python scripts/publish_gold.py --config config/local.yaml --dry-run
 
+      - name: Validate Docker Compose profiles
+        run: |
+          docker compose --profile core config --quiet
+          docker compose --profile core --profile stream config --quiet
+          docker compose --profile core --profile orchestrate config --quiet
+
   frontend-quality-gates:
     name: frontend-quality-gates
     runs-on: ubuntu-latest
@@ -69,6 +75,11 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm install
+
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + ': ' + v.severity + '; direct=' + v.isDirect + '; fix=' + JSON.stringify(v.fixAvailable));"
 
       - name: TypeScript and Vite production build
         run: |
