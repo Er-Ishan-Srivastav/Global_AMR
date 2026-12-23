@@ -1,27 +1,21 @@
-# Six workstreams and review pairs — updated architecture
+# Six Workstreams and Review Pairs
 
-| Part | Role | Primary deliverables | Reviewer |
-|---|---|---|---|
-| P1 | Platform, Lakehouse Infra & Integration | Docker Compose profiles, config, uv/Python baseline, CI, R2 publication bridge, FastAPI foundation; Airflow after CP2 | P6 |
-| P2 | Clinical & Hospital Batch Pipelines | WHO GLASS-AMR/AMC adapter, ISO-3/drug mappings, provenance manifest; optional ARMD/NCDC benchmark after core | P3 |
-| P3 | Genomic & Reference Data Pipelines | NCBI isolates + MicroBIGG-E extracts, CARD/ARO mappings; Kafka replay after CP2 | P2 |
-| P4 | Medallion Engineering & Data Quality | PySpark Bronze/Silver/Quarantine, validation rules, dbt-duckdb Gold marts and gene-sharing marts | P5 |
-| P5 | Analytics, ML & MLOps | Median/MAD + CUSUM, Isolation Forest, XGBoost residual models, SHAP review outputs, gated forecasts and MLflow | P4 |
-| P6 | Web Hub, Serving & Grounded Assistant | React + ECharts UI, FastAPI/DuckDB integration, assistant interface, RAG knowledge base, QA and demo | P1 |
+| Part | Accountability | Wave 1 deliverables | Later-wave responsibilities | Reviewer |
+|---|---|---|---|---|
+| P1 | Platform, Lakehouse infrastructure and integration lead | Runtime/config, Compose core, MinIO/Iceberg baseline, CI, publish bridge, FastAPI read-only foundation | Airflow profile, deployment and release operations | P6 |
+| P2 | Clinical and hospital data | WHO GLASS-AMR/AMC source profiling, acquisition, mappings and contracts | Optional ARMD Wave 2; NCDC/MAHASAR Wave 3 | P3 |
+| P3 | Genomic and reference data | NCBI Isolates, MicroBIGG-E, CARD/ARO, genomic denominator and mapping contracts | Kafka event simulator/replay Wave 3 | P2 |
+| P4 | Medallion, data quality and Gold modelling | Spark Bronze/Silver/quarantine, MinIO/Iceberg, Great Expectations, dbt-duckdb Gold marts | Streaming integration with P3 if Wave 3 approved | P5 |
+| P5 | Statistics, anomaly review and MLOps | Wilson intervals, documented confidence tiers, Median/MAD, CUSUM, anomaly extensions and evaluation | MLflow registry/run tracking Wave 2 | P4 |
+| P6 | Web hub, serving integration and QA | React/ECharts/TanStack views, API integration, provenance/export, clean-clone QA | Pydantic AI grounded assistant Wave 2 and demo | P1 |
 
 ## Review pairs
+- P2 ↔ P3: source dimensions, country/taxonomy/drug mappings and data grain.
+- P4 ↔ P5: numerator/denominator, Gold features, confidence and anomaly contracts.
+- P1 ↔ P6: API, deployment, publication, UI and release integration.
 
-- **P2 ↔ P3:** country, organism, source-release and antibiotic/gene dimensions; preserve independent analytical grains.
-- **P4 ↔ P5:** feature definitions, denominator rules, anomaly/model input contracts and evaluation.
-- **P1 ↔ P6:** startup profiles, API/frontend integration, publication and release readiness.
+## Required owner acknowledgement
+Before S0, each member confirms: owned modules, upstream dependency, output contract, downstream consumer, reviewer, acceptance evidence and expected hand-off. The proposal currently identifies Ishan Srivastav as P1/Tech & Team Lead; remaining assignments must be confirmed with the team rather than inferred from placeholders.
 
 ## Delivery sequence
-
-- **Day 0 / S0:** clean environment, pinned dependencies, contracts, diagrams and reproducible mock path.
-- **S1:** source profiling and real-data feasibility.
-- **CP1:** one end-to-end pilot through Gold.
-- **CP2:** core batch platform and analytical dashboard.
-- **CP3:** optional stream/orchestration profiles and grounded assistant integration.
-- **v1.0:** stabilization, model cards, provenance and team viva.
-
-Forecasting, wastewater, Kafka, Airflow and optional hospital/national benchmarks remain explicitly gated until the team has passed the relevant core-data checkpoint.
+Day 0 freeze → S1 source feasibility → CP1 first vertical slice → CP2 Wave 1 data core → CP3 serving integration → Wave 2 assistant/optional ARMD → Wave 3 conditional extensions → v1.0.

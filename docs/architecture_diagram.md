@@ -1,78 +1,79 @@
-# Global AMR Data Hub — architecture diagram source
+# Global AMR Data Hub — Frozen Architecture Diagram
 
-The diagram below represents the target deployment boundaries. Kafka and Airflow are opt-in profiles; the first working milestone remains batch-first.
+The diagram is the target architecture, not a representation of currently completed services. The authoritative specification is docs/PHASE0_ARCHITECTURE_FREEZE.md.
 
 ~~~mermaid
 flowchart LR
-  subgraph GOV["Orchestration and governance"]
-    AIR["Airflow 3.4 DAGs<br/>optional post-CP2"]
-    MLflow["MLflow model registry"]
-    DQ["JSON Schema · Pandera<br/>Great Expectations/Soda adapters later"]
-  end
-
-  subgraph SRC["Data sources"]
+  subgraph SOURCES["Wave 1 sources"]
     GLASS["WHO GLASS-AMR / AMC"]
     NCBI["NCBI Isolates + MicroBIGG-E"]
-    CARD["CARD / ARO ontology"]
-    ARMD["ARMD / NCDC benchmarks<br/>optional extensions"]
-    SIM["Isolate event simulator"]
-    KAFKA["Kafka 4.4 KRaft<br/>optional streaming profile"]
-    SIM --> KAFKA
+    CARD["CARD / ARO reference"]
   end
 
-  subgraph LOCAL["Local workstation lakehouse"]
-    ADAPT["Python source adapters<br/>contracts + SHA-256 manifests"]
-    BRONZE["BRONZE<br/>immutable source snapshots"]
-    SILVER["SILVER<br/>ISO-3 · taxonomy · DQ gates"]
-    QUAR["QUARANTINE<br/>invalid / unmapped records"]
-    GOLD["GOLD marts · dbt-duckdb<br/>clinical · genomic · hospital · coverage"]
-    ML["Median/MAD + CUSUM<br/>Isolation Forest · XGBoost/SHAP"]
+  subgraph LOCAL["Zone A — Local workstation Lakehouse"]
+    ADAPTER["P2 / P3 source adapters"]
+    BRONZE["Bronze: immutable snapshots"]
+    SILVER["Silver: canonical typed records"]
+    QUAR["Quarantine: invalid / unmapped"]
+    GOLD["Gold: separate-grain marts"]
+    DQ["Great Expectations DQ gates"]
+    SPARK["PySpark 3.5.7"]
     MINIO["MinIO S3"]
-    ICE["Apache Iceberg + REST Catalog"]
-    SPARK["Apache Spark 3.5"]
-    GLASS --> ADAPT
-    NCBI --> ADAPT
-    CARD --> ADAPT
-    ARMD -. optional .-> ADAPT
-    ADAPT --> BRONZE
-    BRONZE --> SILVER
+    ICEBERG["Iceberg REST Catalog"]
+    DBT["dbt-duckdb"]
+    STATS["Wilson CI + confidence tiers"]
+    ANOM["Median/MAD + CUSUM + evaluated anomaly ML"]
+    GLASS --> ADAPTER
+    NCBI --> ADAPTER
+    CARD --> ADAPTER
+    ADAPTER --> BRONZE --> SILVER
     SILVER --> QUAR
     SILVER --> GOLD
-    GOLD --> ML
+    DQ -. gates .-> SILVER
+    DQ -. gates .-> GOLD
     SPARK --- BRONZE
     SPARK --- SILVER
-    SPARK --- GOLD
-    MINIO --- ICE
-    ICE --- BRONZE
-    ICE --- SILVER
-    ICE --- GOLD
+    MINIO --- ICEBERG
+    ICEBERG --- BRONZE
+    ICEBERG --- SILVER
+    DBT --> GOLD
+    GOLD --> STATS
+    GOLD --> ANOM
   end
 
-  subgraph CLOUD["Online serving tier"]
-    PUB["Validated Gold + manifest<br/>publish bridge"]
-    R2["Cloudflare R2<br/>versioned Gold artifacts"]
-    DUCK["DuckDB read-only serving"]
+  subgraph PUBLISH["Controlled publish bridge"]
+    RELEASE["Release validation + manifest"]
+    R2["Cloudflare R2: approved Gold only"]
+    GOLD --> RELEASE --> R2
+  end
+
+  subgraph CLOUD["Zone B — Online read-only serving"]
+    DUCK["DuckDB 2.0 LTS read-only"]
     API["FastAPI + OpenAPI + slowapi"]
-    ASSIST["Pydantic AI assistant<br/>mock → local Ollama / cloud LLM"]
-    WEB["React 19 + Vite + TypeScript<br/>ECharts · TanStack"]
-    PUB --> R2 --> DUCK --> API
-    API --> ASSIST
+    WEB["React 19 + ECharts + TanStack"]
+    ASSIST["Pydantic AI v2 assistant — Wave 2"]
+    R2 --> DUCK --> API
     API --> WEB
+    API --> ASSIST
   end
 
-  GOLD --> PUB
-  ML --> MLflow
-  DQ -. validates .-> SILVER
-  DQ -. validates .-> GOLD
-  AIR -. orchestrates .-> ADAPT
-  AIR -. orchestrates .-> ML
-  KAFKA -. optional feed .-> SPARK
+  subgraph OPTIONAL["Conditional later waves"]
+    ARMD["ARMD hospital benchmark — Wave 2 optional"]
+    KAFKA["Kafka 4.4 KRaft — Wave 3"]
+    AIRFLOW["Airflow 3.4 — Wave 3"]
+    NCDC["NCDC / MAHASAR PDFs — Wave 3"]
+  end
 ~~~
 
-## Metric-grain rule
+## Measurement boundaries
 
-Clinical prevalence, hospital antibiogram rates and genomic gene-hit frequency remain in separate Gold marts and retain their own denominators. A viewer can inspect these measures side by side, but the platform must not imply that the measurements are interchangeable.
+- WHO clinical AMR prevalence uses resistant isolates / tested isolates.
+- NCBI genomic gene-hit frequency uses isolates with the finding / eligible assembled isolates, including eligible zero-hit isolates.
+- Optional ARMD hospital rates retain their own site/ward/period denominator.
+- AMC is a consumption indicator with its own units and population denominator; it is not an AMR prevalence rate.
+- Gene-sharing and same-contig co-occurrence are descriptive, non-causal signals.
+- Historical anomaly review is not future resistance forecasting or outbreak prediction.
 
-## Runtime note
+## Deployment boundary
 
-The local lakehouse and cloud serving tier are independently deployable. Local model inference can use Ollama for development/viva; a hosted model can be configured for a public deployment. Never expose R2 credentials or model API keys to the browser.
+Raw and intermediate source data remain in the local governed Lakehouse. Only release-approved Gold artifacts, manifests and DQ scorecards are published to R2. R2 and the public API must never expose raw data, PHI, credentials or arbitrary SQL.

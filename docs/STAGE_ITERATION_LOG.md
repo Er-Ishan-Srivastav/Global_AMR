@@ -1,41 +1,37 @@
 # Stage Iteration Log
 
-**Active baseline:** Day 0 — Decoupled Lakehouse + Cloud Serving  
-**Working branch:** chore/p1-day0-lakehouse-baseline  
-**Target integration branch:** develop  
-**Date:** 2026-12-23
+**Current phase:** Day 0 — Architecture & Project Readiness Freeze  
+**Build status:** Not started  
+**Integration branch:** develop  
+**Release branch:** main
 
-## Day-0 baseline checklist
+## Day-0 organization work
 
-- [x] Python 3.11.x / Temurin JDK 17 baseline documented and checked by scripts/check_environment.py.
-- [x] Spark driver cap set to 3 GB.
-- [x] MinIO, Iceberg REST Catalog, Cloudflare R2 and assistant configuration blocks added.
-- [x] Streamlit entry point removed from the target branch; React/Vite/ECharts frontend scaffold added.
-- [x] FastAPI read-only API shell and mock assistant endpoint added.
-- [x] Mock assistant refuses patient-specific prescribing and labels its limitations.
-- [x] R2 publication bridge added with contract validation, release manifest, SHA-256 inventory and synthetic-publish guard.
-- [x] Docker Compose split into core, stream and orchestrate profiles.
-- [x] dbt-duckdb, Airflow DAG placeholder and technology documentation added.
-- [x] MicroBIGG-E findings schema extended; gene-sharing and contig co-occurrence Gold schemas and synthetic fixtures added.
-- [x] Backend and frontend CI jobs defined.
-
-## Verification still required on a clean clone
-
-- [ ] Python 3.11 dependency installation on Windows and WSL2.
-- [ ] Ruff lint/format, unit tests, 14 contract groups and mock pipeline in the current branch CI.
-- [ ] Docker Compose config validation and core image build.
-- [ ] Frontend npm install, TypeScript check and Vite build.
-- [ ] MinIO bucket initialization and Iceberg REST Catalog connectivity.
-- [ ] DuckDB query against an actual Gold artifact.
-- [ ] R2 dry-run followed by a private test-bucket publish (never publish synthetic data publicly).
-- [ ] Live Ollama/cloud LLM execution, RAG retrieval and assistant evaluation.
+- [x] Compared current repository, uploaded phase-0 starter archive and formal project proposal.
+- [x] Identified architecture, scope, contract, branch-policy and ownership inconsistencies.
+- [x] Added authoritative Phase 0 Architecture Freeze charter.
+- [x] Added Project Execution Blueprint and Requirements Traceability Matrix.
+- [x] Added P1–P6 planning board and source feasibility register.
+- [x] Reframed README as a pre-build navigation page.
+- [x] Aligned architecture overview, contract index, decisions, branch workflow, readiness and integration checklists.
+- [x] Corrected scope classification: ARMD optional Wave 2; NCDC/MAHASAR conditional Wave 3; forecasting and wastewater excluded.
+- [x] Closed the earlier implementation-remediation PR because it did not match the Day-0 objective.
+- [ ] Confirm all six workstream owners and review pairs.
+- [ ] Close pending source-access, denominator, confidence-tier, DQ and hosting decisions.
+- [ ] Reconcile and remove all remote branches except main and develop.
+- [ ] Verify GitHub branch protection and CI status-check names.
+- [ ] Obtain P1–P6 architecture freeze sign-off.
 
 ## Explicit non-claims
 
-No live WHO/NCBI source ingestion, validated clinical/hospital surveillance release, trained anomaly model, live RAG vector index or public cloud API is claimed by this Day-0 scaffold. Kafka, Airflow, forecasting and optional hospital/national sources remain gated until the corresponding integration and quality checks pass.
+No feature implementation is authorized or claimed complete in this phase. No live source ingestion, validated medallion pipeline, production Gold marts, deployed R2 serving, trained anomaly model or grounded assistant is claimed. Existing code and synthetic fixtures are bootstrap/reference material only.
+
+## Build-start gate
+
+Implementation begins only after the freeze charter, execution blueprint, requirements traceability, source feasibility assignments, contract ownership, team assignments and two-branch repository state are approved.
 
 ## Change ledger
 
-| Date | Stage | Summary |
+| Date | Phase | Summary |
 |---|---|---|
-| 2026-12-23 | Day 0 | Migrated project direction from Streamlit-only to a decoupled local lakehouse and cloud-serving baseline. |
+| 2026-12-23/24 | Day 0 | Repository re-audit and architecture/readiness documentation consolidation. |

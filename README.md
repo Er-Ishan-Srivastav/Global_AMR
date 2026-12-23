@@ -1,103 +1,62 @@
-# Global AMR Data Hub — Decoupled Lakehouse & Cloud Serving Platform
+# Global AMR Data Hub
 
-A six-member Big Data Engineering and surveillance analytics platform integrating public clinical surveillance (WHO GLASS-AMR/AMC), isolate and genomic resistance findings (NCBI Pathogen Detection / MicroBIGG-E), and CARD/ARO reference vocabulary. The platform is designed around a reproducible local lakehouse and a separately deployable read-only web-serving tier.
+**Phase:** Day 0 — Architecture & Project Readiness Freeze  
+**Implementation status:** Not started. Existing code, API/UI shells and synthetic fixtures are bootstrap/reference assets, not accepted end-to-end capabilities.
 
-> **Implementation status:** this repository is a staged implementation baseline. The deterministic synthetic fixture path and contracts are available for development. Real source acquisition, complete Spark/Iceberg transformations, live R2 publication, trained model workflows, and live LLM provider execution must be verified as individual workstreams deliver them. Synthetic records are not surveillance evidence.
+The Global AMR Data Hub is a six-member Big Data Engineering project to build an evidence-aware AMR Lakehouse and a separately deployable, read-only public web hub. It will harmonize selected public clinical and genomic AMR sources while preserving their distinct populations, measures and denominators.
+
+## Start here
+
+Read these documents before implementation begins:
+
+1. [Phase 0 Architecture Freeze](docs/PHASE0_ARCHITECTURE_FREEZE.md) — authoritative boundaries, technology choices, scope and scientific invariants.
+2. [Project Execution Blueprint](docs/PROJECT_EXECUTION_BLUEPRINT.md) — dependency chain, hand-offs, gates, risks and Definition of Done.
+3. [Requirements Traceability](docs/REQUIREMENTS_TRACEABILITY.md) — proposal requirements mapped to components, owners and acceptance evidence.
+4. [Architecture overview](docs/architecture.md) and [diagram source](docs/architecture_diagram.md).
+5. [Contract index](docs/contract_index.md) and [data dictionary](docs/data_dictionary.md).
+6. [Team workstreams](docs/team_workstreams.md), [Day-0 readiness](docs/day0_readiness.md) and [branch workflow](docs/branch_workflow.md).
 
 ## Target architecture
 
-- **Local workstation lakehouse:** Docker Compose core, stream, and orchestrate profiles. Core contains MinIO (S3-compatible object storage), Iceberg REST Catalog, and FastAPI. PySpark is the batch compute runtime; Parquet/Iceberg are the lakehouse formats. dbt-duckdb provides a Gold-mart modeling path.
-- **Optional stream and orchestration profiles:** Kafka 4.4 in KRaft mode and Airflow 3.4 + MLflow. Keep these disabled during the core MVP until the CP2 gates are met.
-- **Cloud publication:** make publish-gold validates contracts and prepares a release manifest; with configured Cloudflare R2 credentials it publishes Gold artifacts and provenance metadata to the configured bucket/prefix. The public API should expose only validated read-only artifacts.
-- **Serving and assistant:** FastAPI + OpenAPI + slowapi, DuckDB read-only analytical queries, and a Pydantic AI-compatible assistant boundary. Default provider is mock; local Ollama or a hosted LLM must be explicitly configured and tested.
-- **Web interface:** React 19 + Vite + TypeScript + Tailwind CSS + Apache ECharts + TanStack Query/Table. The frontend is hosted separately (Vercel or Cloudflare Pages) and communicates with the API using VITE_API_BASE_URL.
+**Zone A — Local workstation Lakehouse:** source adapters → immutable Bronze → canonical Silver + quarantine → separate-grain Gold marts, using PySpark 3.5.7, MinIO, Apache Iceberg REST Catalog, Parquet, Great Expectations and dbt-duckdb.
 
-## Technology baseline
+**Release bridge:** make publish-gold is the planned fail-closed release interface. It will publish only validated Gold artifacts, release metadata, source manifest and DQ scorecards to Cloudflare R2.
 
-| Area | Technology |
-|---|---|
-| Runtime | Python 3.11.x, Eclipse Temurin JDK 17, uv |
-| Ingestion/contracts | Python adapters, JSON Schema, Pydantic, SHA-256 manifests |
-| Lakehouse | PySpark 3.5.7, MinIO, Apache Iceberg REST Catalog, Parquet |
-| Gold modeling | DuckDB 2.0.1, dbt-duckdb |
-| Data quality | Pandera, pytest; Great Expectations can be added when its rules are adopted |
-| Analytics/ML | Median/MAD, CUSUM, Isolation Forest, XGBoost, SHAP, MLflow |
-| API/assistant | FastAPI, OpenAPI, slowapi, Pydantic AI, Ollama/cloud provider adapter |
-| Frontend | React 19, Vite, TypeScript, Tailwind, ECharts, TanStack Query/Table |
-| Optional services | Kafka 4.4 KRaft, Airflow 3.4 |
-| Delivery/observability | Docker Compose, GitHub Actions; add OpenTelemetry/Prometheus/Grafana during deployment hardening |
+**Zone B — Online serving:** read-only DuckDB 2.0 LTS → FastAPI/OpenAPI/slowapi → React 19/Vite/TypeScript/Tailwind/shadcn/ui/ECharts/TanStack. The local processing plane and cloud serving plane are independently deployable.
 
-## Local development
+**Wave 2 assistant:** Pydantic AI v2 with allowlisted read-only Gold query tools and versioned knowledge retrieval. It is not a clinical decision-support system.
 
-### Windows Git Bash
+## Source waves
 
-Install Python 3.11.x (64-bit), Eclipse Temurin JDK 17, Node.js 22, and Docker Desktop with WSL2 backend. Python virtual environments created on Windows use Scripts, not bin.
+- **Wave 1 core:** WHO GLASS-AMR/AMC, NCBI Pathogen Detection Isolates + MicroBIGG-E, CARD/ARO reference mappings.
+- **Wave 2:** grounded explain-and-cite assistant, MLflow tracking and optional ARMD CC0/de-identified hospital benchmark.
+- **Wave 3 conditional:** Kafka replay, Airflow orchestration, NCDC/MAHASAR PDF parsing.
 
-~~~bash
-cd /d/amr_implementation_kit
-py -3.11 -m venv .venv
-source .venv/Scripts/activate
-python --version
-python -m pip install --upgrade pip setuptools wheel
-python -m pip install -r requirements.txt
-python scripts/check_environment.py
-pytest tests/unit -q
-pytest tests/contract -q
-python scripts/run_pipeline.py --config config/local.yaml --mode mock --stage all
-~~~
-
-### WSL2 / Linux
-
-Install Python 3.11.x, Eclipse Temurin JDK 17, Node.js 22, GNU Make and Docker. Create a Linux-native virtual environment (do not reuse a Windows .venv).
-
-~~~bash
-python3.11 -m venv .venv
-source .venv/bin/activate
-make setup
-make test
-make pipeline-smoke
-~~~
-
-### Start services
-
-~~~bash
-cp .env.example .env
-docker compose --profile core up -d --build
-cd frontend && npm install && npm run dev
-~~~
-
-- Frontend: http://localhost:5173
-- API docs: http://localhost:8000/docs
-- API health: http://localhost:8000/health
-- MinIO console: http://localhost:9001
-
-Start optional profiles only when needed:
-
-~~~bash
-docker compose --profile core --profile stream up -d
-docker compose --profile core --profile orchestrate up -d
-~~~
-
-## Data semantics and governance
-
-- Keep WHO clinical resistance prevalence, hospital antibiogram indicators, and NCBI genomic gene-hit frequency in separate analytical grains.
-- Every percentage must expose its denominator and source release.
-- Null means unavailable; zero means measured zero.
-- Unknown country, organism, gene or drug mappings are quarantined, not guessed.
-- Raw source snapshots are immutable and are not committed to Git.
-- Only small synthetic fixtures under data/sample/ and contracts/mock/ are versioned.
-- Every real source snapshot requires source URL, release, retrieval date, licence and SHA-256 in docs/source_manifest.csv.
-- Anomaly flags are review signals, not outbreak predictions. The platform does not diagnose or prescribe.
+Future resistance forecasting, wastewater, patient-level EMR/PHI, clinical diagnosis/prescribing and outbreak prediction are excluded. Anomaly detection is historical review-priority analysis, not forecasting.
 
 ## Six workstreams
 
-| Part | Responsibility | Review pair |
+| Workstream | Responsibility | Review pair |
 |---|---|---|
-| P1 | Platform, lakehouse infrastructure, CI, publication bridge and API foundation | P6 |
-| P2 | WHO GLASS clinical and AMC pipeline | P3 |
-| P3 | NCBI isolates, MicroBIGG-E and CARD/ARO mappings | P2 |
-| P4 | PySpark Bronze/Silver/Quarantine, data quality and dbt Gold marts | P5 |
-| P5 | Statistical baselines, anomaly detection, model evaluation and MLflow | P4 |
-| P6 | React hub, serving integration, grounded assistant, QA and demo | P1 |
+| P1 | Platform, Lakehouse infrastructure, CI, release bridge and API | P6 |
+| P2 | WHO GLASS clinical/AMC and optional hospital/national adapters | P3 |
+| P3 | NCBI Isolates, MicroBIGG-E, CARD/ARO and conditional event replay | P2 |
+| P4 | Bronze/Silver/Quarantine, DQ and dbt Gold marts | P5 |
+| P5 | Statistical confidence, anomaly review, evaluation and MLflow | P4 |
+| P6 | Web hub, assistant Wave 2, integration QA and demo | P1 |
 
-See docs/architecture.md, docs/team_workstreams.md, docs/day0_readiness.md and CONTRIBUTING.md.
+## Scientific invariants
+
+- Clinical, genomic and hospital measures remain separate; never blend incompatible denominators.
+- Genomic gene-hit frequency uses the eligible assembled-isolate universe, including eligible isolates with zero AMR findings.
+- Every rate exposes numerator, denominator, source/release, coverage and confidence.
+- Null means unavailable; zero means measured zero.
+- Unknown mappings are quarantined, not guessed.
+- Gene sharing and same-contig co-occurrence do not prove transmission.
+- Synthetic fixtures are never surveillance evidence.
+
+## Repository governance
+
+The only long-lived remote branches are main and develop. Develop is the shared integration branch; main is the approved release baseline. See [branch workflow](docs/branch_workflow.md).
+
+**This repository is being organized for the build. Do not interpret existing scaffolds or synthetic outputs as proof of completed implementation.**
