@@ -1,146 +1,268 @@
-# Global AMR Data Hub
-<p align="center">
-  <strong>Building an evidence-aware, open data foundation for antimicrobial resistance.</strong><br/>
-  <em>From trusted public surveillance data to transparent, reproducible insights.</em>
-</p>
+<!--
+  GLOBAL AMR DATA HUB
+  Product vision + engineering entry point.
+  Product capabilities below are roadmap intent unless explicitly marked implemented.
+-->
 
-<p align="center">
-  <a href="https://github.com/Er-Ishan-Srivastav/Global_AMR"><img src="https://img.shields.io/badge/project-Global%20AMR-0f766e?style=for-the-badge" alt="Global AMR"/></a>
-  <img src="https://img.shields.io/badge/phase-Architecture%20Freeze-2563eb?style=for-the-badge" alt="Architecture Freeze"/>
-  <img src="https://img.shields.io/badge/status-Preparing%20for%20implementation-f59e0b?style=for-the-badge" alt="Preparing for implementation"/>
-  <img src="https://img.shields.io/badge/license-TBD-lightgrey?style=for-the-badge" alt="License to be determined"/>
-</p>
+<div align="center">
+
+# GLOBAL AMR
+### AMR Intelligence & Evidence Platform
+
+**A unified workspace for exploring antimicrobial resistance evidence — from global surveillance signals to genomic context.**
+
+[![Project](https://img.shields.io/badge/PROJECT-GLOBAL_AMR-0F766E?style=for-the-badge)](https://github.com/Er-Ishan-Srivastav/Global_AMR)
+[![Stage](https://img.shields.io/badge/STAGE-ARCHITECTURE_FREEZE-2563EB?style=for-the-badge)](docs/PHASE0_ARCHITECTURE_FREEZE.md)
+[![Build](https://img.shields.io/badge/BUILD-PRE--IMPLEMENTATION-F59E0B?style=for-the-badge)](docs/day0_readiness.md)
+[![Governance](https://img.shields.io/badge/GOVERNANCE-PR--PROTECTED-15803D?style=for-the-badge)](docs/branch_workflow.md)
+
+**Discover. Compare. Understand. Trace the evidence.**
+
+[Product vision](#-the-product) · [Platform architecture](#-under-the-hood) · [Roadmap](#-product-roadmap) · [Contribute](#-build-with-us)
+
+</div>
 
 ---
 
-## The mission
+## The challenge
 
-Antimicrobial resistance (AMR) is a complex global challenge. Its data is distributed across surveillance programmes, pathogen-isolate repositories and reference knowledge bases—each with different populations, methods and denominators.
+Antimicrobial resistance data is abundant, but fragmented. Surveillance datasets, antimicrobial consumption indicators, pathogen-isolate repositories and resistance reference catalogues describe different populations, geographies, time periods and laboratory contexts.
 
-**Global AMR Data Hub** is a six-member Big Data Engineering initiative to build a reproducible data platform that brings selected public AMR evidence into a coherent, carefully governed analytical experience—without erasing the context that makes each dataset meaningful.
+That fragmentation makes it difficult to explore the bigger picture without losing the details that make the evidence trustworthy.
 
-Our goal is not simply to aggregate data. It is to make the provenance, quality, limitations and meaning of every published measure visible.
+## The product
 
-> **One platform. Distinct evidence. Transparent methodology.**
+**Global AMR is envisioned as a SaaS-style AMR intelligence workspace** that turns selected, trusted public datasets into an accessible, transparent and reproducible analytical experience.
 
-## Project status
+It is designed for public-health researchers, epidemiology teams, microbiology and bioinformatics learners, data analysts, and institutions that need to explore published AMR evidence—not for automated clinical decision-making.
 
-| Milestone | Status |
+### The experience we're working toward
+
+| Workspace | What users should be able to do |
 |---|---|
-| Proposal and scope review | Complete |
-| Phase 0 architecture freeze | Complete |
-| Data contracts and scientific guardrails | Documented |
-| Repository governance and contributor workflow | Configured |
-| Implementation and source ingestion | Upcoming |
-| Validated Gold releases and public hub | Planned |
+| **AMR Overview** | Understand the current published evidence landscape, dataset coverage, release freshness and quality at a glance. |
+| **Geographic Explorer** | Explore available country and regional evidence, compare coverage and inspect the source behind each observation. |
+| **Resistance Trends** | Examine historical patterns by organism, antimicrobial, setting and period where source data supports comparison. |
+| **Pathogen & Drug Explorer** | Move from organism to antimicrobial evidence with explicit tested and resistant counts, rates and confidence context. |
+| **Genomic Intelligence** | Explore eligible isolate cohorts, AMR gene hits, reference mappings, gene sharing and same-contig co-occurrence as descriptive evidence. |
+| **Antimicrobial Consumption** | Inspect AMC indicators as a distinct evidence domain, with their own units, population and denominators. |
+| **Data Quality & Provenance** | Inspect source releases, coverage, validation results, quarantine summaries, lineage and methodology. |
+| **Reports & Exports** | Generate reproducible, source-attributed extracts and summaries from approved analytical releases. |
+| **Evidence Assistant** *(Wave 2)* | Ask questions in natural language and receive grounded explanations with citations to approved data and methodology. |
 
-**Current phase:** Day 0 — architecture and project-readiness freeze. Existing scaffolds, API/UI shells and synthetic fixtures are bootstrap/reference assets; they are not accepted end-to-end capabilities or surveillance evidence.
+> **A coherent experience does not mean combining incomparable evidence.** Every view must preserve the source population, measurement grain, denominator and limitations.
 
-## What we're building
+*These are intended product capabilities, not claims that the modules are already implemented or deployed.*
 
-The platform is organized into two independently deployable zones connected by a controlled release boundary.
+## Product principles
 
-| Zone | Purpose | Core technologies |
-|---|---|---|
-| **A — Local Lakehouse** | Ingest, validate, standardize and model source data | PySpark, MinIO, Apache Iceberg, Parquet, Great Expectations, dbt-duckdb |
-| **Release bridge** | Publish only validated analytical artifacts with provenance and quality metadata | Fail-closed `make publish-gold`, Cloudflare R2 |
-| **B — Cloud serving** | Serve read-only, documented analytical views and a public web experience | DuckDB, FastAPI, React, TypeScript, Vite, ECharts |
+- **Evidence before aesthetics.** Every chart and headline measure must be traceable to a published source and an approved data release.
+- **Explore without losing context.** Filters and comparisons must retain the population, setting, period and denominator behind a result.
+- **Make uncertainty visible.** Coverage gaps, missing values, confidence intervals and data-quality warnings are part of the product—not footnotes.
+- **Separate what should not be combined.** Clinical AMR, AMC, genomic findings and optional hospital data remain distinct analytical domains.
+- **Read-only by design.** The public serving plane exposes approved analytical data, not raw ingestion systems or arbitrary SQL.
+- **Explain, don't prescribe.** The assistant is for evidence navigation and methodology explanation, never diagnosis, prescribing or dosing.
 
-### Data lifecycle
+---
 
-```text
-Public AMR sources
-       |
-       v
-  Source adapters
-       |
-       v
-  BRONZE — immutable source-aligned records
-       |
-       v
-  SILVER — canonical records + quarantine
-       |
-       v
-  GOLD — separate-grain analytical marts
-       |
-       v
-  Validated release + manifest + DQ scorecards
-       |
-       v
-  Cloud object storage → read-only API → web hub
+## A look inside the platform
+
+The target experience is backed by a two-zone architecture with a controlled publication boundary.
+
+```mermaid
+flowchart TB
+    subgraph INPUTS["01 · TRUSTED EVIDENCE SOURCES"]
+      A["WHO GLASS-AMR / AMC"]
+      B["NCBI Isolates + MicroBIGG-E"]
+      C["CARD / ARO reference data"]
+    end
+
+    subgraph LAKE["02 · ZONE A — LOCAL LAKEHOUSE"]
+      D["Source adapters & contracts"]
+      E["BRONZE · Immutable source snapshots"]
+      F["SILVER · Canonical typed records"]
+      G["QUARANTINE · Invalid / unmapped"]
+      H["GOLD · Separate-grain analytical marts"]
+      I["Quality gates · Statistics · Evaluation"]
+      D --> E --> F --> H
+      F --> G
+      H --> I
+    end
+
+    subgraph RELEASE["03 · CONTROLLED RELEASE"]
+      J["Fail-closed release validation"]
+      K["Manifest · Metadata · DQ scorecards"]
+      L[("Cloudflare R2 · Approved Gold only")]
+      J --> K --> L
+    end
+
+    subgraph SAAS["04 · ZONE B — ONLINE PRODUCT"]
+      M["DuckDB · Read-only query layer"]
+      N["FastAPI · Governed API"]
+      O["AMR Intelligence Web Workspace"]
+      P["Evidence Assistant · Wave 2"]
+      M --> N --> O
+      N --> P
+    end
+
+    INPUTS --> D
+    H --> J
+    L --> M
+
+    classDef source fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef lake fill:#dcfce7,stroke:#15803d,color:#14532d
+    classDef release fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef cloud fill:#ccfbf1,stroke:#0f766e,color:#134e4a
+    class A,B,C source
+    class D,E,F,G,H,I lake
+    class J,K,L release
+    class M,N,O,P cloud
 ```
 
-A Wave 2 assistant is planned to explain and cite information from approved Gold data and versioned methodology documents. It will use finite, allowlisted, read-only tools.
+### Zone A — The evidence factory
 
-## Data roadmap
+A local, resource-aware Lakehouse ingests and validates source data before producing analytical marts.
 
-- **Wave 1 — Core evidence:** WHO GLASS-AMR/AMC, NCBI Pathogen Detection Isolates and MicroBIGG-E, and CARD/ARO reference mappings.
-- **Wave 2 — Explainability and evaluation:** grounded explain-and-cite assistant, MLflow tracking, and an optional CC0/de-identified hospital benchmark where feasibility permits.
-- **Wave 3 — Conditional extensions:** Kafka replay, Airflow orchestration, and NCDC/MAHASAR document ingestion, subject to source access and project capacity.
+- **Processing:** PySpark 3.5.7
+- **Object storage:** MinIO S3
+- **Table format/catalog:** Apache Iceberg REST Catalog
+- **File format:** Parquet
+- **Data quality:** Great Expectations and contract tests
+- **Transformations:** dbt-duckdb
+- **Analytics:** DuckDB, statistical confidence and evaluated anomaly methods
 
-The roadmap is staged: optional waves do not delay or silently expand the core deliverable.
+### The release bridge — A deliberate trust boundary
 
-## Scientific and data-governance commitments
+The planned `make publish-gold` interface is fail-closed. It must publish only after applicable contract, data-quality, transformation and evaluation gates pass.
 
-These are platform invariants—not optional presentation choices.
+Approved release artifacts include Gold datasets, `source_manifest.csv`, `release_metadata.json` and data-quality scorecards. Raw and intermediate data, credentials, PHI and unapproved synthetic fixtures are not published.
 
-- **Keep evidence populations separate.** Clinical, antimicrobial-consumption, genomic and hospital measures are not blended into incompatible denominators.
-- **Make denominators explicit.** Genomic gene-hit frequency uses the eligible assembled-isolate universe, including eligible isolates with zero AMR findings.
-- **Preserve missingness.** Null means unavailable; zero means measured zero.
-- **Quarantine uncertainty.** Unknown or ambiguous mappings are not silently guessed.
-- **Expose provenance.** Published measures retain source/release, numerator, denominator, coverage and confidence context.
-- **Avoid causal overclaiming.** Gene sharing or same-contig co-occurrence is not proof of transmission.
-- **Keep synthetic data labelled.** Synthetic fixtures support engineering tests; they are never surveillance evidence.
+### Zone B — The online intelligence workspace
 
-### Explicitly out of scope
+A separately deployable, read-only serving plane is designed to power the web experience.
 
-No patient-level EMR/PHI, clinical diagnosis or prescribing, outbreak prediction, wastewater surveillance, or resistance forecasting in the current scope. Anomaly detection, if implemented, is historical review-priority analysis—not forecasting.
+- **Storage access:** Cloudflare R2
+- **Query engine:** DuckDB 2.0 LTS, read-only
+- **API:** FastAPI, OpenAPI and slowapi
+- **Frontend:** React 19, Vite, TypeScript, Tailwind and shadcn/ui
+- **Visual analytics:** Apache ECharts 6.1
+- **Client data layer:** TanStack Query and Table
 
-## Team and workstreams
+### Evidence Assistant — Wave 2
 
-Six coordinated workstreams (P1–P6) structure delivery. Pair review is part of the engineering workflow.
+A Pydantic AI v2 orchestration layer is planned around a finite set of allowlisted, read-only tools. Numerical answers must come from approved Gold queries; definitions and methodology must come from versioned knowledge sources. Responses should expose their citations and limitations.
 
-| Workstream | Focus | Review partner |
+---
+
+## Product roadmap
+
+| Release wave | Product focus | Scope |
 |---|---|---|
-| **P1** | Platform, Lakehouse infrastructure, CI, release bridge and API | P6 |
-| **P2** | WHO GLASS clinical/AMC and optional hospital/national adapters | P3 |
-| **P3** | NCBI Isolates, MicroBIGG-E, CARD/ARO and conditional event replay | P2 |
-| **P4** | Bronze/Silver/Quarantine, data quality and dbt Gold marts | P5 |
-| **P5** | Statistical confidence, anomaly review, evaluation and MLflow | P4 |
-| **P6** | Web hub, Wave 2 assistant, integration QA and demonstration | P1 |
+| **Wave 1 · Core platform** | Trustworthy evidence workspace | WHO GLASS-AMR/AMC, NCBI Isolates + MicroBIGG-E, CARD/ARO, Lakehouse, Gold marts, governed API and web hub |
+| **Wave 2 · Intelligence** | Explainability and evaluation | Grounded assistant, MLflow tracking and optional CC0/de-identified ARMD hospital benchmark |
+| **Wave 3 · Conditional scale** | Expanded ingestion and orchestration | Kafka 4.4 KRaft replay, Airflow 3.4 and NCDC/MAHASAR document ingestion, subject to feasibility |
 
-## Getting oriented
+The core product does not depend on optional waves. Forecasting, wastewater surveillance, patient-level EMR/PHI, diagnosis, prescribing, dosing and outbreak prediction are explicitly outside the current scope.
 
-Before making implementation changes, use these project documents as the source of truth:
+---
 
-1. [Phase 0 Architecture Freeze](docs/PHASE0_ARCHITECTURE_FREEZE.md)
-2. [Project Execution Blueprint](docs/PROJECT_EXECUTION_BLUEPRINT.md)
-3. [Requirements Traceability](docs/REQUIREMENTS_TRACEABILITY.md)
-4. [Architecture overview](docs/architecture.md) · [Architecture diagram source](docs/architecture_diagram.md)
-5. [Contract index](docs/contract_index.md) · [Data dictionary](docs/data_dictionary.md)
-6. [Team workstreams](docs/team_workstreams.md) · [P1–P6 task board](docs/P1_P6_TASK_BOARD.md)
-7. [Day-0 readiness](docs/day0_readiness.md) · [Source feasibility register](docs/SOURCE_FEASIBILITY_REGISTER.md)
-8. [Branch and contribution workflow](docs/branch_workflow.md)
+## Trust, methodology & scientific guardrails
 
-## Development workflow
+The platform must never make a polished dashboard more confident than its underlying evidence.
 
-The two long-lived branches are:
+1. **Separate analytical grains.** Clinical prevalence, AMC, genomic gene-hit frequency and hospital antibiograms are not interchangeable measures.
+2. **Preserve the genomic denominator.** Gene-hit frequency uses all eligible assembled isolates, including eligible isolates with zero AMR findings.
+3. **Distinguish null from zero.** Null means unavailable; zero means measured zero.
+4. **Quarantine uncertain mappings.** Unknown or ambiguous mappings are surfaced for review, never silently guessed.
+5. **Expose the calculation.** Published measures retain source/release, numerator, denominator, coverage and confidence context.
+6. **Use defensible uncertainty.** Wilson 95% confidence intervals and documented confidence tiers are part of the analytical design.
+7. **Avoid causal claims.** Gene sharing and same-contig co-occurrence are descriptive observations—not proof of transmission.
+8. **Keep anomaly review in its lane.** Historical anomaly flags prioritize investigation; they are not forecasts or outbreak predictions.
+9. **Label synthetic data.** Synthetic fixtures are for engineering tests only and never represent surveillance evidence.
+
+---
+
+## Built by six workstreams
+
+A six-person team is organized around clear ownership, explicit contracts and paired review.
+
+| Workstream | Engineering ownership | Review partner |
+|---|---|---|
+| **P1 · Platform** | Lakehouse infrastructure, CI, release bridge and API | P6 |
+| **P2 · Clinical sources** | WHO GLASS-AMR/AMC and optional hospital/national adapters | P3 |
+| **P3 · Genomic sources** | NCBI Isolates, MicroBIGG-E, CARD/ARO and conditional event replay | P2 |
+| **P4 · Data foundation** | Bronze/Silver/Quarantine, data quality and Gold marts | P5 |
+| **P5 · Analytics** | Statistical confidence, anomaly review, evaluation and MLflow | P4 |
+| **P6 · Product experience** | Web workspace, Wave 2 assistant, integration QA and demonstration | P1 |
+
+Workstream ownership and hand-offs are governed by the [team workstream register](docs/team_workstreams.md). Assignments beyond the confirmed project lead must be acknowledged by the team rather than inferred from placeholders.
+
+---
+
+## Project status · Where we are today
+
+<div align="center">
+
+| Foundation milestone | State |
+|---|---|
+| Proposal and scope alignment | Complete |
+| Phase 0 architecture freeze | Complete |
+| Scientific guardrails and contracts | Documented |
+| Branch governance and PR workflow | Configured |
+| Source feasibility and implementation gates | Prepared |
+| End-to-end ingestion and serving | **Upcoming** |
+| Public SaaS deployment | **Future milestone** |
+
+</div>
+
+**Current stage: Day 0 — architecture and project-readiness freeze.** This repository may contain starter scaffolds, API/UI shells or synthetic fixtures. Their presence does not mean an end-to-end pipeline, production SaaS service or validated surveillance dataset is operational.
+
+## Build with us
+
+### First, understand the system
+
+- [Phase 0 Architecture Freeze](docs/PHASE0_ARCHITECTURE_FREEZE.md)
+- [Project Execution Blueprint](docs/PROJECT_EXECUTION_BLUEPRINT.md)
+- [Requirements Traceability](docs/REQUIREMENTS_TRACEABILITY.md)
+- [Architecture overview](docs/architecture.md) · [Architecture diagram source](docs/architecture_diagram.md)
+- [Contract index](docs/contract_index.md) · [Data dictionary](docs/data_dictionary.md)
+- [Source feasibility register](docs/SOURCE_FEASIBILITY_REGISTER.md)
+- [P1–P6 task board](docs/P1_P6_TASK_BOARD.md) · [Team workstreams](docs/team_workstreams.md)
+- [Day-0 readiness](docs/day0_readiness.md) · [Branch workflow](docs/branch_workflow.md)
+
+### Contribution flow
+
+```text
+feature/<contributor>
+       │
+       ▼
+ Pull Request → develop
+       │          │
+       │     Review + required CI
+       │          │
+       └──────────▼
+             main
+       Approved release baseline
+```
 
 - `main` — approved release baseline.
 - `develop` — shared integration branch.
+- `feature/*` — isolated contributor work.
 
-Contributors work in their assigned `feature/*` branches and open pull requests into `develop`. Reviewed and validated changes are promoted from `develop` to `main`. Branch rulesets enforce pull-request review, required checks, conversation resolution and protection against force-pushes/deletion.
-
-Please read the [branch workflow](docs/branch_workflow.md) before contributing. Do not commit directly to `main` or `develop`.
-
-## A note on responsible interpretation
-
-This project is an engineering and public-health data initiative. It is intended to support transparent exploration of published evidence—not to replace clinical judgement, laboratory standards, public-health authorities or source-provider documentation.
+Direct commits to `main` and `develop` are not part of the workflow. Pull requests, review, required status checks and resolved conversations are enforced through repository rulesets. Read the [contribution workflow](docs/branch_workflow.md) before starting.
 
 ---
 
-<p align="center">
-  <strong>Global AMR Data Hub</strong><br/>
-  <em>Turning fragmented AMR data into transparent, reproducible evidence.</em><br/><br/>
-  <sub>Architecture first. Evidence always. Build together.</sub>
-</p>
+<div align="center">
+
+## The ambition is global. The evidence must stay grounded.
+
+**Global AMR — AMR Intelligence & Evidence Platform**
+
+*Making antimicrobial resistance evidence easier to explore, compare and trust.*
+
+**One platform · Distinct evidence · Transparent methodology**
+
+<sub>Built collaboratively. Designed responsibly. Engineered for reproducibility.</sub>
+
+</div>
