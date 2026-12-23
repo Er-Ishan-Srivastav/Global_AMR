@@ -1,57 +1,37 @@
-# Decoupled Lakehouse & Cloud Serving Architecture
+# Target Architecture Overview
 
-## Deployment boundaries
+This document summarizes the authoritative [Phase 0 Architecture Freeze](PHASE0_ARCHITECTURE_FREEZE.md). If a conflict is found, the freeze charter and a subsequently approved decision-log entry take precedence.
 
-The platform separates heavy data preparation from lightweight public serving.
+## Zone A — Local workstation Lakehouse
 
-### 1. Local workstation lakehouse
+1. **Source adapters:** WHO GLASS-AMR/AMC, NCBI Isolates + MicroBIGG-E, CARD/ARO reference vocabulary.
+2. **Bronze:** immutable source-faithful snapshots with source release, retrieval timestamp, licence, checksum and row count.
+3. **Silver:** typed canonical records, original source values, mapping status, lineage and validation metadata.
+4. **Quarantine:** invalid, unmapped, duplicate or semantically inconsistent records with reason codes and source references.
+5. **Gold:** separate clinical, genomic, gene-sharing, same-contig co-occurrence and source-coverage marts. Optional ARMD hospital mart is separate and Wave 2.
+6. **Analytics:** Wilson 95% intervals and documented confidence tiers; Median/MAD + CUSUM primary historical anomaly baselines; Isolation Forest and regularized XGBoost residual anomaly scoring as separately evaluated extensions.
 
-Source-specific Python adapters acquire WHO GLASS-AMR/AMC, NCBI Pathogen Detection / MicroBIGG-E and CARD/ARO reference data. Raw files are preserved with source manifests and SHA-256 checksums.
+Runtime: Python 3.11.x, Temurin JDK 17, PySpark 3.5.7, MinIO, Apache Iceberg REST Catalog, Parquet, Great Expectations and dbt-duckdb. Resource defaults: WSL2 10 GB, Spark driver 3 GB, DuckDB 2 GB. Kafka and Airflow remain optional profiles.
 
-PySpark transforms source snapshots into:
-- **Bronze:** immutable, source-faithful snapshots.
-- **Silver:** typed canonical tables, controlled ISO-3/taxonomy mappings, validation and quarantine.
-- **Gold:** separate clinical, genomic, hospital and coverage marts.
+## Publish bridge
 
-MinIO provides S3-compatible object storage. Apache Iceberg with a REST Catalog provides table metadata and snapshot/version management. Parquet is the columnar storage format. dbt-duckdb is the Gold modeling path for analytical serving marts.
+The intended make publish-gold command is a release boundary, not a general file sync. It must fail closed unless contract, DQ, dbt and applicable model gates pass. It publishes allowlisted Gold artifacts, source_manifest.csv, release_metadata.json and DQ scorecards to Cloudflare R2. It never publishes raw source data, PHI, credentials or unapproved synthetic fixtures.
 
-### 2. Analytics and ML
+## Zone B — Online serving
 
-Clinical and genomic indicators remain separate:
-- Clinical prevalence denominator: tested isolates (tested_n).
-- Genomic frequency denominator: eligible assembled isolates/genomes (for example asm_acc IS NOT NULL).
+Cloudflare R2 → read-only DuckDB 2.0 LTS → FastAPI/OpenAPI/slowapi → React 19 web hub. The online service reads only versioned, approved Gold releases and exposes provenance and data-release status. API filters are parameterized and allowlisted; arbitrary SQL and mutation endpoints are prohibited.
 
-Median/MAD and CUSUM provide explainable baseline signals. Isolation Forest and regularized XGBoost residual models are additional, separately evaluated anomaly methods. SHAP explanations and MLflow model/run metadata support review. Forecasts remain disabled until the minimum time-series history, coverage and back-testing eligibility gates pass.
+## Assistant — Wave 2
 
-### 3. Gold publication bridge
+Pydantic AI v2 orchestrates a finite tool set. Exact numerical answers come from read-only Gold queries; definitions and methodology come from versioned knowledge documents. Every answer must validate source, denominator and citation support. Ollama is the local/offline option; hosted LLM is optional for online use. The assistant refuses diagnosis, prescribing, dosing and unsupported outbreak conclusions.
 
-The publication command validates contracts, creates release metadata and publishes approved Gold artifacts, manifest and DQ scorecards to Cloudflare R2 when credentials are configured. The R2 bucket is a serving mirror, not the source of truth for raw ingestion. Publication must be versioned and must not upload raw data or PHI.
+## Optional extensions
 
-### 4. Online serving
+- **Wave 2:** ARMD CC0/de-identified hospital benchmark, MLflow tracking and grounded assistant.
+- **Wave 3:** Kafka 4.4 KRaft replay, Airflow 3.4 orchestration, NCDC/MAHASAR PDF parsing.
 
-FastAPI provides read-only /v1/* endpoints and OpenAPI documentation. DuckDB queries approved Gold artifacts. The public React application is deployed separately to Vercel or Cloudflare Pages and calls the API over HTTPS. CORS is restricted to configured frontend origins.
+No future resistance forecasting, wastewater, patient-level PHI, PostgreSQL service or Streamlit/Plotly dashboard is in the frozen scope.
 
-### 5. Grounded assistant
+## Scientific constraints
 
-The assistant boundary receives viewer context and user questions. It must combine:
-- structured read-only queries over approved Gold views for numeric answers;
-- retrieval over versioned project/source documentation for definitions and methodology;
-- evidence validation and explicit citations before answer generation.
-
-The provider defaults to deterministic mock mode. Ollama and cloud model providers are optional adapters and must not be described as live until the integration and guardrail tests pass. RAG/vector-index deployment is a later implementation step, not implied by a working /v1/ask mock endpoint.
-
-## Optional profiles
-
-- stream: Kafka 4.4 KRaft for event replay and later Spark Structured Streaming integration.
-- orchestrate: Airflow 3.4 and MLflow for scheduled DAG execution and model lifecycle tracking.
-
-Keep both profiles off during initial local bring-up. Core batch-first development does not require Kafka or Airflow.
-
-## Scientific and safety constraints
-
-1. Never directly merge clinical prevalence, genomic gene-hit frequency or hospital-specific antibiogram rates.
-2. Display denominator, source, release and coverage caveats with every metric.
-3. Quarantine unknown mappings and invalid denominator records.
-4. Treat anomalies as review signals, not outbreak predictions.
-5. The assistant is not a diagnostic or antibiotic-prescribing system.
-6. The online API and agent are read-only; never expose arbitrary SQL or write tools.
+Clinical prevalence, genomic gene-hit frequency and hospital antibiogram rates retain distinct denominators and grains. Anomaly flags are review-priority signals only. Gene sharing and contig co-occurrence are descriptive, non-causal observations.
