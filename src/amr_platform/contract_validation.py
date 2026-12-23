@@ -28,6 +28,12 @@ CONTRACT_SPECS = [
         None,
         "contracts/mock/optional/optional_wastewater_association.jsonl",
     ),
+    ("gold_gene_sharing.schema.json", None, "contracts/mock/gold/gold_gene_sharing.jsonl"),
+    (
+        "gold_contig_cooccurrence.schema.json",
+        None,
+        "contracts/mock/gold/gold_contig_cooccurrence.jsonl",
+    ),
 ]
 CSV_SPECS = [
     ("data/sample/who_glass_clinical.csv", "who_glass.schema.json"),

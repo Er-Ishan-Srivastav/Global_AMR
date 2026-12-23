@@ -2,38 +2,47 @@
 
 ## Authoritative runtime
 
-- Python **3.11.18** (pinned by `.python-version`, Docker image and GitHub Actions).
-- Eclipse Temurin **JDK 17** (container, CI and local WSL2 environment).
-- PySpark **3.5.7** (the explicitly requested lock) and DuckDB **2.0.1**, plus all other direct
-  dependencies pinned exactly in `requirements.txt`. PySpark 3.5.10 is now available as a newer
-  patch; retain 3.5.7 for this baseline until the team performs a deliberate Spark regression test.
-- Docker Compose is the reference environment across the six laptops. Windows 10/11 contributors
-  run Docker Desktop with its WSL2 backend. Do not use native Windows PySpark as the team baseline;
-  this avoids per-machine Hadoop `winutils.exe` / `hadoop.dll` setup.
+- Python 3.11.x (pinned by .python-version, Docker image and CI).
+- Eclipse Temurin JDK 17 for Spark.
+- PySpark 3.5.7, Py4J 0.10.9.7, DuckDB 2.0.1. PyArrow is pinned to 12.0.1 to remain within the documented PySpark 3.5.7 Arrow integration range.
+- dbt-duckdb 1.11.1 is the maintained adapter pin; avoid the yanked 1.9.1 release.
+- Node.js 22 for the React/Vite frontend.
+- Windows 10/11 contributors should use Docker Desktop with WSL2 backend. Native Windows PySpark is not the supported batch baseline.
 
-## Build and run
+## Windows Git Bash setup
 
-```bash
+Python virtual environments created on Windows use Scripts, not bin.
+
+~~~bash
+cd /d/amr_implementation_kit
+py -3.11 -m venv .venv
+source .venv/Scripts/activate
+python --version
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install -r requirements.txt
+python scripts/check_environment.py
+pytest tests/unit -q
+pytest tests/contract -q
+python scripts/run_pipeline.py --config config/local.yaml --mode mock --stage all
+~~~
+
+GNU Make is not required for Windows Git Bash. Run the Python commands directly, or install GNU Make separately. WSL2 uses .venv/bin/activate and may use the Makefile targets.
+
+## Core services
+
+~~~bash
 cp .env.example .env
-# Build the pinned image.
-docker compose build
-# Run contract/unit tests inside the same container used by the team.
-docker compose run --rm --entrypoint bash app -lc \
-  "ruff check . && ruff format --check . && pytest tests/unit -q && pytest tests/contract -q"
-# Generate deterministic mock data and validate its contract fixtures.
-docker compose run --rm --entrypoint python app scripts/run_pipeline.py \
-  --config config/local.yaml --mode mock --stage all
-# Start the dashboard.
-docker compose up
-```
+docker compose --profile core up -d --build
+cd frontend && npm install && npm run dev
+~~~
 
-For local WSL2 development, install Python 3.11.18 and Eclipse Temurin JDK 17, create `.venv`,
-run `make setup`, then `make test` and `make pipeline-smoke`. `make env-check` fails fast if the
-Python or Java baseline differs.
+- React frontend: http://localhost:5173
+- FastAPI and OpenAPI: http://localhost:8000/docs
+- Health: http://localhost:8000/health
+- MinIO console: http://localhost:9001
+
+The stream profile adds Kafka 4.4 KRaft. The orchestrate profile adds Airflow 3.4 and MLflow. Do not enable these profiles during initial core bring-up.
 
 ## Memory and path policy
 
-`config/local.yaml` is authoritative for paths, pilot country/organism/antibiotic filters, and
-`spark.driver.memory: 4g`. The 4 GB driver cap is the default for 8 GB laptops. `.env.example`
-contains supported runtime overrides only. Code must resolve data paths through the shared config
-helper; machine-specific absolute paths in source code or PR descriptions are not acceptable.
+config/local.yaml is authoritative for pilot filters and relative data paths. Spark driver memory is capped at 3g; DuckDB is configured for 2GB. Do not hardcode machine-specific paths. .env.example contains environment placeholders only; never commit real secrets.

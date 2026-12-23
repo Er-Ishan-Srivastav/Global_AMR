@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gold_contig_cooccurrence.schema.json",
+  "title": "Gold same-contig AMR gene co-occurrence",
+  "type": "object",
+  "required": ["organism_name", "gene_a", "gene_b", "cooccurring_contigs", "distinct_isolates", "source_release", "interpretation_note"],
+  "properties": {
+    "country_iso3": {"type": ["string", "null"], "minLength": 3, "maxLength": 3},
+    "year": {"type": ["integer", "null"], "minimum": 2000, "maximum": 2100},
+    "organism_name": {"type": "string"},
+    "gene_a": {"type": "string"},
+    "gene_b": {"type": "string"},
+    "drug_class_a": {"type": ["string", "null"]},
+    "drug_class_b": {"type": ["string", "null"]},
+    "cooccurring_contigs": {"type": "integer", "minimum": 1},
+    "distinct_isolates": {"type": "integer", "minimum": 1},
+    "lift_score": {"type": ["number", "null"], "minimum": 0},
+    "source_release": {"type": "string"},
+    "interpretation_note": {"type": "string"}
+  },
+  "additionalProperties": false
+}

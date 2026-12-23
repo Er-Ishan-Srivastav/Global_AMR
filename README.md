@@ -1,86 +1,103 @@
-# Global AMR Surveillance & Early-Warning Analytics Platform
+# Global AMR Data Hub — Decoupled Lakehouse & Cloud Serving Platform
 
-A six-member starter scaffold for a 15-working-day MVP. This is not a completed surveillance
-pipeline. WHO GLASS and NCBI adapters, Spark transformations and model stages remain workstream
-implementation tasks.
+A six-member Big Data Engineering and surveillance analytics platform integrating public clinical surveillance (WHO GLASS-AMR/AMC), isolate and genomic resistance findings (NCBI Pathogen Detection / MicroBIGG-E), and CARD/ARO reference vocabulary. The platform is designed around a reproducible local lakehouse and a separately deployable read-only web-serving tier.
 
-## Day-0 baseline
+> **Implementation status:** this repository is a staged implementation baseline. The deterministic synthetic fixture path and contracts are available for development. Real source acquisition, complete Spark/Iceberg transformations, live R2 publication, trained model workflows, and live LLM provider execution must be verified as individual workstreams deliver them. Synthetic records are not surveillance evidence.
 
-- Python 3.11.18 + Eclipse Temurin JDK 17.
-- PySpark 3.5.7 (the requested lock) + DuckDB 2.0.1; every direct dependency is pinned in
-  `requirements.txt`. PySpark 3.5.10 is a newer available patch; upgrade only after the team
-  completes a regression test and updates the pinned baseline.
-- Docker Compose is the reference environment for all six machines. Windows 10/11 uses Docker
-  Desktop with WSL2 backend; native Windows PySpark is not the supported team baseline.
-- `config/local.yaml` owns data paths, pilot filters and `spark.driver.memory: 4g`.
-- All generated and sample records are synthetic. Do not interpret them as real AMR surveillance.
+## Target architecture
 
-## First run
+- **Local workstation lakehouse:** Docker Compose core, stream, and orchestrate profiles. Core contains MinIO (S3-compatible object storage), Iceberg REST Catalog, and FastAPI. PySpark is the batch compute runtime; Parquet/Iceberg are the lakehouse formats. dbt-duckdb provides a Gold-mart modeling path.
+- **Optional stream and orchestration profiles:** Kafka 4.4 in KRaft mode and Airflow 3.4 + MLflow. Keep these disabled during the core MVP until the CP2 gates are met.
+- **Cloud publication:** make publish-gold validates contracts and prepares a release manifest; with configured Cloudflare R2 credentials it publishes Gold artifacts and provenance metadata to the configured bucket/prefix. The public API should expose only validated read-only artifacts.
+- **Serving and assistant:** FastAPI + OpenAPI + slowapi, DuckDB read-only analytical queries, and a Pydantic AI-compatible assistant boundary. Default provider is mock; local Ollama or a hosted LLM must be explicitly configured and tested.
+- **Web interface:** React 19 + Vite + TypeScript + Tailwind CSS + Apache ECharts + TanStack Query/Table. The frontend is hosted separately (Vercel or Cloudflare Pages) and communicates with the API using VITE_API_BASE_URL.
 
-```bash
+## Technology baseline
+
+| Area | Technology |
+|---|---|
+| Runtime | Python 3.11.x, Eclipse Temurin JDK 17, uv |
+| Ingestion/contracts | Python adapters, JSON Schema, Pydantic, SHA-256 manifests |
+| Lakehouse | PySpark 3.5.7, MinIO, Apache Iceberg REST Catalog, Parquet |
+| Gold modeling | DuckDB 2.0.1, dbt-duckdb |
+| Data quality | Pandera, pytest; Great Expectations can be added when its rules are adopted |
+| Analytics/ML | Median/MAD, CUSUM, Isolation Forest, XGBoost, SHAP, MLflow |
+| API/assistant | FastAPI, OpenAPI, slowapi, Pydantic AI, Ollama/cloud provider adapter |
+| Frontend | React 19, Vite, TypeScript, Tailwind, ECharts, TanStack Query/Table |
+| Optional services | Kafka 4.4 KRaft, Airflow 3.4 |
+| Delivery/observability | Docker Compose, GitHub Actions; add OpenTelemetry/Prometheus/Grafana during deployment hardening |
+
+## Local development
+
+### Windows Git Bash
+
+Install Python 3.11.x (64-bit), Eclipse Temurin JDK 17, Node.js 22, and Docker Desktop with WSL2 backend. Python virtual environments created on Windows use Scripts, not bin.
+
+~~~bash
+cd /d/amr_implementation_kit
+py -3.11 -m venv .venv
+source .venv/Scripts/activate
+python --version
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install -r requirements.txt
+python scripts/check_environment.py
+pytest tests/unit -q
+pytest tests/contract -q
+python scripts/run_pipeline.py --config config/local.yaml --mode mock --stage all
+~~~
+
+### WSL2 / Linux
+
+Install Python 3.11.x, Eclipse Temurin JDK 17, Node.js 22, GNU Make and Docker. Create a Linux-native virtual environment (do not reuse a Windows .venv).
+
+~~~bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+make setup
+make test
+make pipeline-smoke
+~~~
+
+### Start services
+
+~~~bash
 cp .env.example .env
-docker compose build
-docker compose run --rm --entrypoint bash app -lc \
-  "ruff check . && ruff format --check . && pytest tests/unit -q && pytest tests/contract -q"
-docker compose run --rm --entrypoint python app scripts/run_pipeline.py \
-  --config config/local.yaml --mode mock --stage all
-docker compose up
-```
+docker compose --profile core up -d --build
+cd frontend && npm install && npm run dev
+~~~
 
-Open the dashboard at `http://localhost:8501` after the Compose service starts.
+- Frontend: http://localhost:5173
+- API docs: http://localhost:8000/docs
+- API health: http://localhost:8000/health
+- MinIO console: http://localhost:9001
 
-For a local WSL2 environment, install Python 3.11.18 and Temurin JDK 17, create/activate `.venv`,
-then run `make setup`, `make test`, `make pipeline-smoke`, and `make app`.
+Start optional profiles only when needed:
 
-## Shared contracts and fixtures
+~~~bash
+docker compose --profile core --profile stream up -d
+docker compose --profile core --profile orchestrate up -d
+~~~
 
-The seven JSON Schema files in `contracts/` are the contract freeze baseline. The contract suite
-validates the WHO GLASS and NCBI sample CSVs, plus JSONL fixtures for the Silver/Gold outputs,
-anomaly signal, forecast eligibility status and optional wastewater-association contract. The
-`contracts/mock/` pack provides source-shaped Bronze CSVs and canonical Silver/Gold JSONL examples
-so downstream workstreams can develop without waiting for external data acquisition.
+## Data semantics and governance
 
-`make mock` regenerates the deterministic Gold-feature CSV. The synthetic feature fixture contains
-45 countries × 2 organisms × 2 antibiotic classes × 9 years. Synthetic shifts and sparse-coverage
-examples exist only to exercise tests. They are not epidemiological findings.
-
-## MVP scope and exclusions
-
-Core MVP: WHO GLASS clinical aggregates, NCBI Pathogen Detection isolate/gene metadata, immutable
-source manifest, PySpark Bronze/Silver/Gold, Parquet, DuckDB, coverage-aware metrics, baselines,
-Isolation Forest and Streamlit/Plotly dashboard.
-
-Forecasting, wastewater, Kafka and Airflow are post-CP2 (after Day 10). PostgreSQL/PostGIS,
-OpenFlights connectivity, required wastewater ingestion, genotype-to-phenotype prediction and
-outbreak prediction are not MVP requirements. The `gold_forecast` and optional wastewater schemas
-remain present only for contract compatibility; the optional feature flags are off.
+- Keep WHO clinical resistance prevalence, hospital antibiogram indicators, and NCBI genomic gene-hit frequency in separate analytical grains.
+- Every percentage must expose its denominator and source release.
+- Null means unavailable; zero means measured zero.
+- Unknown country, organism, gene or drug mappings are quarantined, not guessed.
+- Raw source snapshots are immutable and are not committed to Git.
+- Only small synthetic fixtures under data/sample/ and contracts/mock/ are versioned.
+- Every real source snapshot requires source URL, release, retrieval date, licence and SHA-256 in docs/source_manifest.csv.
+- Anomaly flags are review signals, not outbreak predictions. The platform does not diagnose or prescribe.
 
 ## Six workstreams
 
-1. P1 — Platform / integration lead: repo, config, runner, CI, release.
-2. P2 — Clinical source pipeline: WHO GLASS-AMR.
-3. P3 — Genomic source pipeline: NCBI Pathogen Detection.
-4. P4 — PySpark Bronze / Silver / Gold, features and data quality.
-5. P5 — Baselines, anomaly detection and model evaluation.
-6. P6 — DuckDB, Streamlit / Plotly, QA, documentation and demo.
+| Part | Responsibility | Review pair |
+|---|---|---|
+| P1 | Platform, lakehouse infrastructure, CI, publication bridge and API foundation | P6 |
+| P2 | WHO GLASS clinical and AMC pipeline | P3 |
+| P3 | NCBI isolates, MicroBIGG-E and CARD/ARO mappings | P2 |
+| P4 | PySpark Bronze/Silver/Quarantine, data quality and dbt Gold marts | P5 |
+| P5 | Statistical baselines, anomaly detection, model evaluation and MLflow | P4 |
+| P6 | React hub, serving integration, grounded assistant, QA and demo | P1 |
 
-Review pairs: P2 ↔ P3, P4 ↔ P5, P1 ↔ P6. Stand-up is 10:00 AM; integration window is 18:00.
-See `CONTRIBUTING.md` and `docs/day0_readiness.md`.
-
-## GitHub setup still required
-
-The local Git repository has `main` and `develop` branches. The remote must still be created and
-connected, and an owner/admin must enable branch protection, required review and status checks.
-Follow `docs/github_repository_setup.md` and then create the S0, S1, CP1, CP2, CP3 and v1.0
-milestones with `scripts/create_github_milestones.sh`.
-
-## Data and provenance rules
-
-- Raw source data stays under the configured raw data path and is never committed.
-- Only small, synthetic fixtures under `data/sample/` and `contracts/mock/` are versioned.
-- Before downloading real data, add a manifest row with `source_id`, `source_url`,
-  `release_version`, `retrieval_date`, `licence`, and `sha256`.
-- Keep clinical AMR outcomes and genomic gene findings at separate analytical grains.
-- Null means unavailable; zero means measured zero.
-- Unknown country or organism mappings are quarantined, not guessed.
-- Never call an anomaly an outbreak prediction.
+See docs/architecture.md, docs/team_workstreams.md, docs/day0_readiness.md and CONTRIBUTING.md.

@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: gold_clinical_glass
+    description: "WHO GLASS clinical prevalence; denominator is tested isolates."
+  - name: gold_genomic_ncbi
+    description: "NCBI genomic gene-hit frequency; denominator is eligible assembled genomes."
+  - name: gold_gene_sharing
+    description: "Observed gene presence across organisms; does not establish transmission."
+  - name: gold_contig_cooccurrence
+    description: "Same-contig gene co-occurrence; does not confirm plasmid transfer."
+  - name: gold_coverage_matrix
+    description: "Source coverage by country, organism and period."
