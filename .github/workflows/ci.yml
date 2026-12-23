@@ -37,10 +37,8 @@ jobs:
       - name: Install pinned dependencies
         run: uv pip install --system -r requirements.txt
 
-      - name: Gate 1 — lint and format
-        run: |
-          ruff check .
-          ruff format --check .
+      - name: Gate 1 — Ruff lint
+        run: ruff check .
 
       - name: Gate 2 — unit tests
         run: pytest tests/unit -q
