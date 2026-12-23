@@ -1,28 +1,27 @@
-# Six workstreams and review pairs
+# Six workstreams and review pairs — updated architecture
 
-| Part | Owns | Primary reviewer | Handoff |
+| Part | Role | Primary deliverables | Reviewer |
 |---|---|---|---|
-| P1 | Repository, branch policy, config, runner, CI, integration and release | P6 | Mock/real runner, CI gates, checkpoint tags |
-| P2 | WHO GLASS-AMR clinical adapter | P3 | Clinical canonical table, manifest and denominator notes |
-| P3 | NCBI isolate/gene-hit adapter | P2 | Isolate/findings tables, quarantine and manifest |
-| P4 | PySpark Bronze/Silver/Gold, features and data quality | P5 | Gold features, DQ report, contract helpers |
-| P5 | Baselines, Isolation Forest and model evaluation | P4 | Anomaly outputs, evaluation and model card |
-| P6 | DuckDB access, Streamlit/Plotly, QA, docs and demo | P1 | UI, runbook, limitations and demo |
+| P1 | Platform, Lakehouse Infra & Integration | Docker Compose profiles, config, uv/Python baseline, CI, R2 publication bridge, FastAPI foundation; Airflow after CP2 | P6 |
+| P2 | Clinical & Hospital Batch Pipelines | WHO GLASS-AMR/AMC adapter, ISO-3/drug mappings, provenance manifest; optional ARMD/NCDC benchmark after core | P3 |
+| P3 | Genomic & Reference Data Pipelines | NCBI isolates + MicroBIGG-E extracts, CARD/ARO mappings; Kafka replay after CP2 | P2 |
+| P4 | Medallion Engineering & Data Quality | PySpark Bronze/Silver/Quarantine, validation rules, dbt-duckdb Gold marts and gene-sharing marts | P5 |
+| P5 | Analytics, ML & MLOps | Median/MAD + CUSUM, Isolation Forest, XGBoost residual models, SHAP review outputs, gated forecasts and MLflow | P4 |
+| P6 | Web Hub, Serving & Grounded Assistant | React + ECharts UI, FastAPI/DuckDB integration, assistant interface, RAG knowledge base, QA and demo | P1 |
 
 ## Review pairs
 
-- P2 ↔ P3: geography, organism/antibiotic dimensions and data grain.
-- P4 ↔ P5: Gold feature definitions and model interface.
-- P1 ↔ P6: run configuration, dashboard startup and release.
+- **P2 ↔ P3:** country, organism, source-release and antibiotic/gene dimensions; preserve independent analytical grains.
+- **P4 ↔ P5:** feature definitions, denominator rules, anomaly/model input contracts and evaluation.
+- **P1 ↔ P6:** startup profiles, API/frontend integration, publication and release readiness.
 
-## Freeze dates
+## Delivery sequence
 
-- Day 2: deterministic source-shaped and canonical fixtures available (S0).
-- Day 3: contract freeze.
-- Day 4: cross-workstream hand-off checkpoint (S1).
-- Day 5: pilot end-to-end (CP1).
-- Day 10: core MVP scope checkpoint (CP2).
-- Day 13: feature freeze + clean clone (CP3).
-- Day 15: v1.0 release.
+- **Day 0 / S0:** clean environment, pinned dependencies, contracts, diagrams and reproducible mock path.
+- **S1:** source profiling and real-data feasibility.
+- **CP1:** one end-to-end pilot through Gold.
+- **CP2:** core batch platform and analytical dashboard.
+- **CP3:** optional stream/orchestration profiles and grounded assistant integration.
+- **v1.0:** stabilization, model cards, provenance and team viva.
 
-Forecasting, wastewater, Kafka and Airflow remain post-CP2 scope.
+Forecasting, wastewater, Kafka, Airflow and optional hospital/national benchmarks remain explicitly gated until the team has passed the relevant core-data checkpoint.
