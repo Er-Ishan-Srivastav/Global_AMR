@@ -1,0 +1,73 @@
+# Canonical project configuration for the Decoupled Lakehouse + Cloud Web Hub.
+# Paths are relative to data_root unless absolute.
+paths:
+  data_root: data
+  raw: raw
+  staged: staged
+  bronze: bronze
+  silver: silver
+  gold: gold
+  quarantine: quarantine
+  sample: sample
+  mock_gold_fixture: sample/generated/gold_feat_country_year.csv
+
+spark:
+  master: local[*]
+  app_name: global-amr-data-hub
+  shuffle_partitions: 4
+  spark.driver.memory: 3g
+
+lakehouse:
+  object_store: minio
+  bucket: amr-lakehouse
+  table_format: iceberg
+  rest_catalog_uri: http://iceberg-rest:8181
+
+cloud:
+  provider: cloudflare_r2
+  bucket: global-amr-gold
+  publish_prefix: gold/v1
+
+pilot_filters:
+  country_iso3: [IND, GBR]
+  organisms:
+    - Escherichia coli
+    - Klebsiella pneumoniae
+  antibiotic_classes:
+    - Carbapenems
+    - 3rd-gen Cephalosporins
+
+serving:
+  engine: duckdb
+  duckdb_memory_limit: 2GB
+  api_host: 0.0.0.0
+  api_port: 8000
+  frontend_framework: react-vite-echarts
+
+assistant:
+  framework: pydantic-ai
+  default_provider: mock
+  ollama_model: qwen2.5:7b
+  rate_limit: 15/minute
+  read_only: true
+  allow_cross_source_merge: false
+  allow_clinical_prescribing: false
+
+ml:
+  anomaly_models: [median_mad_cusum, isolation_forest, xgboost_residual]
+  xgboost_params:
+    max_depth: 3
+    min_child_weight: 5
+    subsample: 0.8
+    reg_lambda: 2.0
+  min_forecast_years: 6
+  mlflow_tracking_uri: http://localhost:5000
+
+# Higher-resource or later-stage features remain opt-in.
+optional:
+  wastewater_enabled: false
+  forecasting_enabled: false
+  airflow_enabled: false
+  kafka_enabled: false
+  armd_enabled: false
+  ncdc_enabled: false

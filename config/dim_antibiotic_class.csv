@@ -1,0 +1,10 @@
+antibiotic_name,normalized_antibiotic,antibiotic_class_id,antibiotic_class_name,mapping_version,mapping_status
+Meropenem,meropenem,CARBAPENEM,Carbapenems,pilot-v1,CURATED_PILOT_MAPPING
+Imipenem,imipenem,CARBAPENEM,Carbapenems,pilot-v1,CURATED_PILOT_MAPPING
+Ertapenem,ertapenem,CARBAPENEM,Carbapenems,pilot-v1,CURATED_PILOT_MAPPING
+Doripenem,doripenem,CARBAPENEM,Carbapenems,pilot-v1,CURATED_PILOT_MAPPING
+Ceftriaxone,ceftriaxone,THIRD_GEN_CEPHALOSPORIN,3rd-gen Cephalosporins,pilot-v1,CURATED_PILOT_MAPPING
+Cefotaxime,cefotaxime,THIRD_GEN_CEPHALOSPORIN,3rd-gen Cephalosporins,pilot-v1,CURATED_PILOT_MAPPING
+Ceftazidime,ceftazidime,THIRD_GEN_CEPHALOSPORIN,3rd-gen Cephalosporins,pilot-v1,CURATED_PILOT_MAPPING
+Cefixime,cefixime,THIRD_GEN_CEPHALOSPORIN,3rd-gen Cephalosporins,pilot-v1,CURATED_PILOT_MAPPING
+Cefpodoxime,cefpodoxime,THIRD_GEN_CEPHALOSPORIN,3rd-gen Cephalosporins,pilot-v1,CURATED_PILOT_MAPPING

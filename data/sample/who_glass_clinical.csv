@@ -1,0 +1,4 @@
+country_name,country_code,year,pathogen,antimicrobial,specimen_group,resistant_count,tested_count,reported_resistance_pct,reporting_status,data_source,source_release,ingested_at
+India,IND,2022,Escherichia coli,ANTIBIOTIC_EXAMPLE_A,blood,40,100,40.0,synthetic example,SYNTHETIC_FIXTURE,synthetic-fixture-1,2026-12-09T00:00:00Z
+India,IND,2023,Escherichia coli,ANTIBIOTIC_EXAMPLE_A,blood,45,100,45.0,synthetic example,SYNTHETIC_FIXTURE,synthetic-fixture-1,2026-12-09T00:00:00Z
+United Kingdom,GBR,2023,Klebsiella pneumoniae,ANTIBIOTIC_EXAMPLE_B,blood,20,80,25.0,synthetic example,SYNTHETIC_FIXTURE,synthetic-fixture-1,2026-12-09T00:00:00Z

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "who_glass.schema.json",
+  "title": "WHO GLASS canonical clinical aggregate table",
+  "type": "object",
+  "required": [
+    "country_name",
+    "year",
+    "pathogen",
+    "antimicrobial",
+    "data_source",
+    "source_release"
+  ],
+  "properties": {
+    "country_name": {
+      "type": "string"
+    },
+    "country_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "year": {
+      "type": "integer"
+    },
+    "pathogen": {
+      "type": "string"
+    },
+    "antimicrobial": {
+      "type": "string"
+    },
+    "specimen_group": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "resistant_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "tested_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "reported_resistance_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "reporting_status": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data_source": {
+      "type": "string",
+      "description": "NCBI_Pathogen_Detection, WHO_GLASS, or SYNTHETIC_FIXTURE for test rows."
+    },
+    "source_release": {
+      "type": "string"
+    },
+    "ingested_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

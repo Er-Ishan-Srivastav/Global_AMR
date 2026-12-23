@@ -1,0 +1,1 @@
+{"analysis_id":"SYN_ASSOC_001","env_feature":"synthetic_env_feature","clinical_target":"synthetic_clinical_target","method":"Spearman correlation","n_pairs":0,"effect_size":0.0,"ci_low":null,"ci_high":null,"p_adj":null,"adjusted_for":[],"negative_control_used":false,"association_interpretation":"non-causal association","source_study":"synthetic fixture only"}

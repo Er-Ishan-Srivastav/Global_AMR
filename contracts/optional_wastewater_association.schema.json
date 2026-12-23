@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "optional_wastewater_association.schema.json",
+  "title": "Optional wastewater-clinical association result",
+  "type": "object",
+  "required": [
+    "analysis_id",
+    "env_feature",
+    "clinical_target",
+    "method",
+    "n_pairs",
+    "effect_size",
+    "association_interpretation"
+  ],
+  "properties": {
+    "analysis_id": {
+      "type": "string"
+    },
+    "env_feature": {
+      "type": "string"
+    },
+    "clinical_target": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string"
+    },
+    "n_pairs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "effect_size": {
+      "type": "number"
+    },
+    "ci_low": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "ci_high": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "p_adj": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "adjusted_for": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "negative_control_used": {
+      "type": "boolean"
+    },
+    "association_interpretation": {
+      "const": "non-causal association"
+    },
+    "source_study": {
+      "type": "string"
+    }
+  }
+}

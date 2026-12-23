@@ -1,0 +1,3 @@
+organism_id,organism_name,ncbi_taxonomy_id,taxonomy_source,mapping_version
+ECOLI,Escherichia coli,562,NCBI Taxonomy,pilot-v1
+KPN,Klebsiella pneumoniae,573,NCBI Taxonomy,pilot-v1

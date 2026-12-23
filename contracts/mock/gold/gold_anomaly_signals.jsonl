@@ -1,0 +1,1 @@
+{"signal_id":"SYN_SIGNAL_001","geo_scope":"country","country_code":"IND","year":2024,"pathogen":"Escherichia coli","antimicrobial":"Meropenem","metric_name":"resistance_pct","metric_value":45.0,"baseline_value":30.0,"anomaly_score":0.8,"is_anomaly":true,"sample_size":100,"model_version":"synthetic-baseline-v1","explanation":"Synthetic fixture only."}

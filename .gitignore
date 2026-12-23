@@ -1,0 +1,52 @@
+# Python
+.venv/
+venv/
+ENV/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+
+# Local secrets, IDE and OS files
+.env
+.env.*.local
+!.env.example
+.DS_Store
+.idea/
+.vscode/
+
+# Runtime data: retain only curated small synthetic fixtures
+data/raw/**
+data/staged/**
+data/bronze/**
+data/silver/**
+data/gold/**
+data/quarantine/**
+data/tmp/**
+!data/sample/
+!data/sample/**
+
+# Stateful services and large outputs
+minio_data/
+mlruns/
+airflow_data/
+*.log
+*.parquet
+*.db
+*.duckdb
