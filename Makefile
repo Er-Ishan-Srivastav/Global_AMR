@@ -46,8 +46,8 @@ frontend-dev:
 frontend-build:
 	cd frontend && npm run build
 
-publish-gold:
-	$(PYTHON) scripts/publish_gold.py --config config/local.yaml
+publish-gold: docker-build
+	docker compose --profile core run --rm --no-deps api python scripts/publish_gold.py --config config/local.yaml
 
 docker-build:
 	docker compose --profile core build
