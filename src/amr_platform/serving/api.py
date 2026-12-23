@@ -6,7 +6,7 @@ import os
 from typing import Any
 
 import duckdb
-from fastapi import FastAPI, Query, Request
+from fastapi import Body, FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -225,5 +225,5 @@ def get_anomalies() -> dict[str, Any]:
 
 @app.post("/v1/ask", response_model=AskResponse)
 @limiter.limit("15/minute")
-def ask_hub(request: Request, payload: AskRequest) -> AskResponse:
+def ask_hub(request: Request, payload: AskRequest = Body(...)) -> AskResponse:
     return answer_hub_question(payload)
