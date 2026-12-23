@@ -67,6 +67,7 @@ services:
       MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
       MINIO_BUCKET: ${MINIO_BUCKET:-amr-lakehouse}
       ICEBERG_REST_URI: ${ICEBERG_REST_URI:-http://iceberg-rest:8181}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
       R2_ENDPOINT: ${R2_ENDPOINT:-}
       R2_BUCKET: ${R2_BUCKET:-global-amr-gold}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
@@ -84,6 +85,7 @@ services:
       - ./data:/app/data
       - ./config:/app/config:ro
       - ./docs:/app/docs:ro
+      - ./knowledge:/app/knowledge:ro
     mem_limit: 4g
 
   kafka:
