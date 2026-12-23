@@ -6,7 +6,6 @@ import os
 from typing import Any
 
 import duckdb
-
 from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import Limiter, _rate_limit_exceeded_handler
