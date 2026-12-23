@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gold_gene_sharing.schema.json",
+  "title": "Gold cross-species AMR gene sharing",
+  "type": "object",
+  "required": ["country_iso3", "year", "gene_symbol", "antibiotic_class", "species_count", "organisms_observed", "total_eligible_isolates", "source_release", "interpretation_note"],
+  "properties": {
+    "country_iso3": {"type": "string", "minLength": 3, "maxLength": 3},
+    "year": {"type": "integer", "minimum": 2000, "maximum": 2100},
+    "gene_symbol": {"type": "string"},
+    "antibiotic_class": {"type": "string"},
+    "drug_subclass": {"type": ["string", "null"]},
+    "species_count": {"type": "integer", "minimum": 1},
+    "organisms_observed": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "gene_hit_isolates": {"type": "integer", "minimum": 0},
+    "total_eligible_isolates": {"type": "integer", "minimum": 1},
+    "source_release": {"type": "string"},
+    "interpretation_note": {"type": "string"}
+  },
+  "additionalProperties": false
+}
