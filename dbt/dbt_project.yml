@@ -1,0 +1,14 @@
+name: amr_data_hub
+version: "0.2.0"
+config-version: 2
+profile: amr_duckdb
+
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  amr_data_hub:
+    gold:
+      +materialized: view
