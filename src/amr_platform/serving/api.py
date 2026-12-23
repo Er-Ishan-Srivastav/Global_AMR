@@ -1,8 +1,9 @@
 """Read-only FastAPI interface for Global AMR Data Hub."""
 from __future__ import annotations
 
-import csv
 import json
+
+import duckdb
 import os
 from typing import Any
 
@@ -52,13 +53,46 @@ def _read_jsonl(relative_path: str) -> list[dict[str, Any]]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def _read_feature_rows() -> list[dict[str, str]]:
+def _query_feature_rows(
+    country_iso3: str | None,
+    organism_id: str | None,
+    antibiotic_class: str | None,
+    limit: int,
+) -> list[dict[str, Any]]:
+    """Query the deterministic Gold-feature CSV through DuckDB using bound filters."""
     config = load_config()
     fixture = resolve_data_path(config, "mock_gold_fixture")
     if not fixture.is_file():
         return []
-    with fixture.open(encoding="utf-8", newline="") as handle:
-        return list(csv.DictReader(handle))
+
+    memory_limit = os.environ.get(
+        "AMR_DUCKDB_MEMORY_LIMIT",
+        config.get("serving", {}).get("duckdb_memory_limit", "2GB"),
+    )
+    escaped_path = fixture.resolve().as_posix().replace("'", "''")
+    clauses: list[str] = []
+    parameters: list[Any] = []
+    for column, value in (
+        ("country_iso3", country_iso3.upper() if country_iso3 else None),
+        ("organism_id", organism_id.upper() if organism_id else None),
+        ("antibiotic_class", antibiotic_class.upper() if antibiotic_class else None),
+    ):
+        if value:
+            clauses.append(f"{column} = ?")
+            parameters.append(value)
+
+    where_sql = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+    query = (
+        f"SELECT * FROM read_csv_auto('{escaped_path}', header = true)"
+        f"{where_sql} ORDER BY year LIMIT ?"
+    )
+    parameters.append(limit)
+    with duckdb.connect(
+        database=":memory:",
+        config={"memory_limit": str(memory_limit)},
+    ) as connection:
+        frame = connection.execute(query, parameters).fetchdf()
+    return frame.to_dict(orient="records")
 
 
 @app.get("/health")
@@ -134,15 +168,9 @@ def get_indicators(
     antibiotic_class: str | None = None,
     limit: int = Query(default=200, ge=1, le=2000),
 ) -> dict[str, Any]:
-    rows = _read_feature_rows()
+    rows = _query_feature_rows(country_iso3, organism_id, antibiotic_class, limit)
     results: list[dict[str, Any]] = []
     for row in rows:
-        if country_iso3 and row.get("country_iso3") != country_iso3.upper():
-            continue
-        if organism_id and row.get("organism_id") != organism_id.upper():
-            continue
-        if antibiotic_class and row.get("antibiotic_class") != antibiotic_class.upper():
-            continue
         if source == "glass":
             results.append(
                 {
@@ -175,8 +203,6 @@ def get_indicators(
                     "data_source": row.get("data_source"),
                 }
             )
-        if len(results) >= limit:
-            break
 
     return {
         "source": source,
