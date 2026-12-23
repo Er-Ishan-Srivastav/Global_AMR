@@ -17,10 +17,10 @@ from amr_platform.config import PROJECT_ROOT, load_config, resolve_data_path
 limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(
     title="Global AMR Data Hub API",
-    version="0.2.0",
+    version="0.3.0",
     description=(
         "Read-only surveillance exploration API. Clinical, hospital and genomic metrics "
-        "remain at separate analytical grains."
+        "remain at separate analytical grains. Synthetic fixtures are explicitly non-evidence."
     ),
 )
 app.state.limiter = limiter
@@ -50,13 +50,13 @@ def _read_jsonl(relative_path: str) -> list[dict[str, Any]]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def _query_feature_rows(
+def _query_mock_feature_rows(
     country_iso3: str | None,
     organism_id: str | None,
     antibiotic_class: str | None,
     limit: int,
 ) -> list[dict[str, Any]]:
-    """Query the deterministic Gold-feature CSV through DuckDB using bound filters."""
+    """Query synthetic development rows. Never reinterpret this fixture as NCBI evidence."""
     config = load_config()
     fixture = resolve_data_path(config, "mock_gold_fixture")
     if not fixture.is_file():
@@ -96,7 +96,7 @@ def _query_feature_rows(
 def health() -> dict[str, str]:
     return {
         "status": "ok",
-        "data_mode": os.environ.get("DATA_MODE", "mock"),
+        "data_mode": os.environ.get("DATA_MODE", "mock").casefold(),
         "storage_backend": os.environ.get("GOLD_STORAGE_BACKEND", "local"),
         "llm_provider": os.environ.get("LLM_PROVIDER", "mock"),
     }
@@ -104,14 +104,25 @@ def health() -> dict[str, str]:
 
 @app.get("/v1/meta/status")
 def meta_status() -> dict[str, Any]:
+    mode = os.environ.get("DATA_MODE", "mock").casefold()
     return {
         "platform": "Global AMR Data Hub",
         "version": app.version,
-        "data_mode": os.environ.get("DATA_MODE", "mock"),
+        "data_mode": mode,
+        "data_is_synthetic": mode != "real",
         "storage_backend": os.environ.get("GOLD_STORAGE_BACKEND", "local"),
         "assistant_provider": os.environ.get("LLM_PROVIDER", "mock"),
+        "implemented_capabilities": {
+            "mock_fixture_explorer": True,
+            "who_glass_live_ingestion": False,
+            "ncbi_live_ingestion": False,
+            "spark_iceberg_pipeline": False,
+            "gold_marts": False,
+            "r2_gold_read_through": False,
+            "grounded_llm": False,
+        },
         "disclaimer": (
-            "Synthetic fixture mode is the default until real Gold marts are published. "
+            "Synthetic fixture mode is the default until validated real Gold marts are published. "
             "Review flags are not outbreak predictions; no diagnosis or prescribing."
         ),
     }
@@ -125,25 +136,29 @@ def get_catalog() -> dict[str, Any]:
                 "id": "who_glass",
                 "name": "WHO GLASS-AMR / AMC",
                 "grain": "Country x year x organism x antibiotic x specimen",
-                "phase": "Core",
+                "phase": "Wave 1 core",
+                "implementation_status": "adapter pending",
             },
             {
                 "id": "ncbi_microbigge",
                 "name": "NCBI Pathogen Detection / MicroBIGG-E",
                 "grain": "Assembled isolate x AMR gene finding x contig",
-                "phase": "Core",
+                "phase": "Wave 1 core",
+                "implementation_status": "adapter pending",
             },
             {
                 "id": "card_aro",
                 "name": "CARD / ARO",
                 "grain": "Reference vocabulary and ontology mappings",
-                "phase": "Reference",
+                "phase": "Wave 1 reference",
+                "implementation_status": "loader pending",
             },
             {
                 "id": "armd",
                 "name": "ARMD de-identified hospital benchmark",
                 "grain": "Hospital/site x ward x period",
-                "phase": "Optional extension",
+                "phase": "Wave 2 optional",
+                "implementation_status": "not implemented",
             },
         ]
     }
@@ -151,9 +166,12 @@ def get_catalog() -> dict[str, Any]:
 
 @app.get("/v1/coverage")
 def get_coverage() -> dict[str, Any]:
+    mode = os.environ.get("DATA_MODE", "mock").casefold()
     return {
-        "data_mode": os.environ.get("DATA_MODE", "mock"),
-        "records": _read_jsonl("contracts/mock/gold/data_coverage.jsonl"),
+        "data_mode": mode,
+        "data_is_synthetic": mode != "real",
+        "records": _read_jsonl("contracts/mock/gold/data_coverage.jsonl") if mode != "real" else [],
+        "records_status": "synthetic_fixture" if mode != "real" else "real_gold_reader_pending",
     }
 
 
@@ -165,48 +183,59 @@ def get_indicators(
     antibiotic_class: str | None = None,
     limit: int = Query(default=200, ge=1, le=2000),
 ) -> dict[str, Any]:
-    rows = _query_feature_rows(country_iso3, organism_id, antibiotic_class, limit)
+    mode = os.environ.get("DATA_MODE", "mock").casefold()
+    if source == "ncbi":
+        return {
+            "source": "ncbi",
+            "data_mode": mode,
+            "data_is_synthetic": mode != "real",
+            "records_status": "not_implemented",
+            "grain_warning": (
+                "NCBI gene-hit frequency is unavailable until eligible assembled-isolate "
+                "denominators (asm_acc IS NOT NULL) are left-joined to MicroBIGG-E AMR findings."
+            ),
+            "count": 0,
+            "records": [],
+        }
+
+    if mode == "real":
+        return {
+            "source": "glass",
+            "data_mode": mode,
+            "data_is_synthetic": False,
+            "records_status": "real_gold_reader_pending",
+            "grain_warning": "No real WHO GLASS Gold reader has been registered yet.",
+            "count": 0,
+            "records": [],
+        }
+
+    rows = _query_mock_feature_rows(country_iso3, organism_id, antibiotic_class, limit)
     results: list[dict[str, Any]] = []
     for row in rows:
-        if source == "glass":
-            results.append(
-                {
-                    "country_iso3": row.get("country_iso3"),
-                    "country_name": row.get("country_name"),
-                    "year": int(row["year"]),
-                    "organism_id": row.get("organism_id"),
-                    "organism_name": row.get("organism_name"),
-                    "antibiotic_class": row.get("antibiotic_class"),
-                    "antibiotic_class_name": row.get("antibiotic_class_name"),
-                    "resistance_prevalence": float(row["resistance_prevalence"]),
-                    "tested_n": int(row["tested_n"]),
-                    "data_confidence": row.get("data_confidence"),
-                    "data_source": row.get("data_source"),
-                }
-            )
-        else:
-            results.append(
-                {
-                    "country_iso3": row.get("country_iso3"),
-                    "country_name": row.get("country_name"),
-                    "year": int(row["year"]),
-                    "organism_id": row.get("organism_id"),
-                    "organism_name": row.get("organism_name"),
-                    "antibiotic_class": row.get("antibiotic_class"),
-                    "antibiotic_class_name": row.get("antibiotic_class_name"),
-                    "gene_detect_freq": float(row["gene_detect_freq"]),
-                    "eligible_isolates": int(row["n_isolates"]),
-                    "data_confidence": row.get("data_confidence"),
-                    "data_source": row.get("data_source"),
-                }
-            )
+        results.append(
+            {
+                "country_iso3": row.get("country_iso3"),
+                "country_name": row.get("country_name"),
+                "year": int(row["year"]),
+                "organism_id": row.get("organism_id"),
+                "organism_name": row.get("organism_name"),
+                "antibiotic_class": row.get("antibiotic_class"),
+                "antibiotic_class_name": row.get("antibiotic_class_name"),
+                "resistance_prevalence": float(row["resistance_prevalence"]),
+                "tested_n": int(row["tested_n"]),
+                "data_confidence": row.get("data_confidence"),
+                "data_source": "synthetic_fixture",
+            }
+        )
 
     return {
-        "source": source,
-        "data_mode": os.environ.get("DATA_MODE", "mock"),
+        "source": "glass",
+        "data_mode": mode,
+        "data_is_synthetic": True,
+        "records_status": "synthetic_fixture",
         "grain_warning": (
-            "Clinical resistance prevalence and genomic gene-hit frequency use different "
-            "denominators and must not be directly merged."
+            "Synthetic UI fixture only. These records are not WHO GLASS observations and "
+            "must not be cited as surveillance evidence."
         ),
         "count": len(results),
         "records": results,
@@ -215,8 +244,12 @@ def get_indicators(
 
 @app.get("/v1/anomalies")
 def get_anomalies() -> dict[str, Any]:
+    mode = os.environ.get("DATA_MODE", "mock").casefold()
     return {
-        "signals": _read_jsonl("contracts/mock/gold/gold_anomaly_signals.jsonl"),
+        "data_mode": mode,
+        "data_is_synthetic": mode != "real",
+        "signals": _read_jsonl("contracts/mock/gold/gold_anomaly_signals.jsonl") if mode != "real" else [],
+        "records_status": "synthetic_fixture" if mode != "real" else "real_model_output_pending",
         "caveat": "Review-priority signals only; not validated outbreak predictions.",
     }
 
