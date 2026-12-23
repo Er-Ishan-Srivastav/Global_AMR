@@ -6,8 +6,11 @@ __pycache__
 .pytest_cache
 .ruff_cache
 .mypy_cache
-.env
-.gitignore
+frontend/node_modules
+frontend/dist
+frontend/.vite
+dbt/target
+dbt/logs
 data/raw
 data/staged
 data/bronze
@@ -15,6 +18,12 @@ data/silver
 data/gold
 data/quarantine
 data/tmp
+minio_data
+mlruns
+airflow_data
+.env
+.gitignore
 *.log
 *.parquet
 *.db
+*.duckdb
