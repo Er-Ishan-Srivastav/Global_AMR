@@ -26,7 +26,6 @@ _CLINICAL_REQUEST_TERMS = (
 def answer_hub_question(payload: AskRequest) -> AskResponse:
     """Return a transparent mock-mode response without fabricating queried results."""
     question = payload.question.casefold()
-    provider = os.environ.get("LLM_PROVIDER", "mock").casefold()
     data_mode = os.environ.get("DATA_MODE", "mock")
 
     if any(term in question for term in _CLINICAL_REQUEST_TERMS):
