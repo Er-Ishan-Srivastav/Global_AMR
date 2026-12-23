@@ -15,7 +15,8 @@
 - [x] Changed API behavior so synthetic fixture rows are labelled and never misrepresented as NCBI gene-hit evidence.
 - [x] Exposed capability and data-mode status in API metadata.
 - [ ] Remove obsolete forecast and wastewater schema/fixture files after checking all remaining references.
-- [ ] Add focused API and assistant-context regression tests and run CI.
+- [x] Added focused API and assistant-context regression tests.
+- [ ] Run CI and validate tests on the target Python 3.11 / Node 22 / Docker runtime.
 
 ## Core implementation gates still open
 
