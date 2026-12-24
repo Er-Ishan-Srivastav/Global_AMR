@@ -1,3 +1,4 @@
+
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ncbi_isolates.schema.json",
@@ -17,54 +18,43 @@
     "organism_name": {
       "type": "string"
     },
+    "biosample_acc": {
+      "type": ["string", "null"]
+    },
+    "asm_acc": {
+      "type": ["string", "null"],
+      "description": "Public GenBank assembly accession; non-null required for eligible MicroBIGG-E denominator."
+    },
+    "date_precision": {
+      "type": ["string", "null"]
+    },
+    "isolation_type": {
+      "type": ["string", "null"]
+    },
     "country_code": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": ["string", "null"]
     },
     "country_name_raw": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": ["string", "null"]
     },
     "collection_date": {
-      "type": [
-        "string",
-        "null"
-      ],
+      "type": ["string", "null"],
       "format": "date"
     },
     "collection_year": {
-      "type": [
-        "integer",
-        "null"
-      ]
+      "type": ["integer", "null"]
     },
     "isolation_source": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": ["string", "null"]
     },
     "source_accession": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": ["string", "null"]
     },
     "amrfinderplus_version": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": ["string", "null"]
     },
     "refgene_db_version": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": ["string", "null"]
     },
     "data_source": {
       "type": "string",
