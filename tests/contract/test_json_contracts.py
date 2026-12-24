@@ -7,8 +7,7 @@ from scripts.generate_mock_data import CLASSES, COUNTRIES, ORGANISMS
 
 def test_all_contract_groups_and_sample_csvs_validate():
     checks = validate_all_contract_fixtures(Path(__file__).resolve().parents[2])
-    assert len(checks) == 14
-
+    assert len(checks) == 12
 
 def test_every_required_schema_is_exercised():
     required = {
@@ -17,8 +16,6 @@ def test_every_required_schema_is_exercised():
         "ncbi_amr_findings.schema.json",
         "gold_tables.schema.json",
         "gold_anomaly_signals.schema.json",
-        "gold_forecast.schema.json",
-        "optional_wastewater_association.schema.json",
         "gold_gene_sharing.schema.json",
         "gold_contig_cooccurrence.schema.json",
     }

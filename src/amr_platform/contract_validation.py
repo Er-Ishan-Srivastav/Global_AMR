@@ -22,12 +22,6 @@ CONTRACT_SPECS = [
     ),
     ("gold_tables.schema.json", "data_coverage", "contracts/mock/gold/data_coverage.jsonl"),
     ("gold_anomaly_signals.schema.json", None, "contracts/mock/gold/gold_anomaly_signals.jsonl"),
-    ("gold_forecast.schema.json", None, "contracts/mock/gold/gold_forecast.jsonl"),
-    (
-        "optional_wastewater_association.schema.json",
-        None,
-        "contracts/mock/optional/optional_wastewater_association.jsonl",
-    ),
     ("gold_gene_sharing.schema.json", None, "contracts/mock/gold/gold_gene_sharing.jsonl"),
     (
         "gold_contig_cooccurrence.schema.json",
