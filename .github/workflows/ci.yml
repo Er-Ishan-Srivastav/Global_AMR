@@ -41,19 +41,30 @@ jobs:
         run: ruff check .
 
       - name: Gate 2 — unit tests
+        env:
+          PYTHONPATH: src
         run: pytest tests/unit -q
 
       - name: Gate 3 — JSON contract tests
+        env:
+          PYTHONPATH: src
         run: pytest tests/contract -q
 
-      - name: Gate 4 — deterministic mock pipeline and publish dry-run
+      - name: Gate 4 — deterministic mock pipeline and fail-closed publish dry-run
+        env:
+          PYTHONPATH: src
         run: |
           python scripts/run_pipeline.py --config config/local.yaml --mode mock --stage all
-          python scripts/publish_gold.py --config config/local.yaml --dry-run
+          python scripts/publish_gold.py --gold-dir data/gold --target local --dry-run --allow-synthetic
+          if python scripts/publish_gold.py --gold-dir data/gold --target huggingface --dry-run 2>/dev/null; then
+            echo "::error::Synthetic Gold must never be publishable to Hugging Face Datasets."
+            exit 1
+          fi
 
       - name: Validate Docker Compose profiles
         run: |
           docker compose --profile core config --quiet
+          docker compose --profile core --profile mlops config --quiet
           docker compose --profile core --profile stream config --quiet
           docker compose --profile core --profile orchestrate config --quiet
 
