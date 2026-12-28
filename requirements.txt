@@ -3,7 +3,7 @@ pyspark==3.5.7
 py4j==0.10.9.7
 pandas==2.2.3
 numpy==1.26.4
-pyarrow==12.0.1
+pyarrow==17.0.0
 duckdb==2.0.1
 dbt-duckdb==1.11.1
 
@@ -30,3 +30,4 @@ httpx==0.28.1
 # Test and lint
 pytest==8.3.4
 ruff==0.9.6
+huggingface-hub==0.27.1

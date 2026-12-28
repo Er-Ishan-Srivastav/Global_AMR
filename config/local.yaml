@@ -16,15 +16,21 @@ spark:
   app_name: global-amr-data-hub
   shuffle_partitions: 4
   spark.driver.memory: 3g
+  storage_mode: parquet_local
 
 lakehouse:
-  object_store: minio
+  object_store: seaweedfs
+  s3_endpoint: http://localhost:8333
+  iceberg_rest_uri: http://localhost:8181
+  warehouse_bucket: amr-iceberg
+  catalog_name: lakehouse
   bucket: amr-lakehouse
   table_format: iceberg
-  rest_catalog_uri: http://iceberg-rest:8181
+  rest_catalog_uri: http://localhost:8181
 
 cloud:
-  provider: cloudflare_r2
+  provider: huggingface_datasets
+  dataset_repo: ""
   bucket: global-amr-gold
   publish_prefix: gold/v1
 
@@ -39,6 +45,7 @@ pilot_filters:
 
 serving:
   engine: duckdb
+  storage_backend: local
   duckdb_memory_limit: 2GB
   api_host: 0.0.0.0
   api_port: 8000
