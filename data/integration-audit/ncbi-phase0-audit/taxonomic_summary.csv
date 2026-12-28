@@ -1,0 +1,11 @@
+taxgroup_name,isolates,unique_assemblies,zero_hit,genotype_records,isolates_with_findings
+Acinetobacter baumannii,5000,5000,0,82343,5000
+Campylobacter jejuni,5000,5000,402,11653,4598
+E.coli and Shigella,5000,5000,2,46226,4998
+Klebsiella pneumoniae,5000,5000,0,82624,5000
+Listeria monocytogenes,5000,5000,0,10309,5000
+Pseudomonas aeruginosa,5000,5000,0,62940,5000
+Salmonella enterica,5000,5000,107,18131,4893
+Staphylococcus aureus,5000,5000,0,56389,5000
+Streptococcus pneumoniae,5000,5000,4,20327,4996
+Streptococcus pyogenes,5000,5000,3505,3990,1495

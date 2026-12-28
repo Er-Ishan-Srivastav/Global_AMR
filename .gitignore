@@ -50,3 +50,9 @@ airflow_data/
 *.parquet
 *.db
 *.duckdb
+
+# Local pipeline run outputs
+data/runs/
+
+# Generated Python package metadata
+*.egg-info/

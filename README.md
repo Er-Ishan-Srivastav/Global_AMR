@@ -18,7 +18,7 @@
 
 **Discover. Compare. Understand. Trace the evidence.**
 
-[Product vision](#-the-product) · [Platform architecture](#-under-the-hood) · [Roadmap](#-product-roadmap) · [Contribute](#-build-with-us)
+[Product vision](#-the-product) · [Platform architecture](#-under-the-hood) · [Free local run](docs/PHASE0_FREE_STACK_COMPLETION.md) · [Roadmap](#-product-roadmap) · [Contribute](#-build-with-us)
 
 </div>
 

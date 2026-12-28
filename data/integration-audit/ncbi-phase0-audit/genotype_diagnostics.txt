@@ -1,0 +1,282 @@
+
+=== PARQUET SCHEMA ===
+taxgroup_name: string
+strain: string
+isolate_identifiers: list<element: string> not null
+  child 0, element: string
+serovar: string
+serotype: string
+target_acc: string
+creation_date: string
+geo_loc_name: string
+isolation_source: string
+epi_type: string
+erd_group: string
+minsame: int64
+mindiff: int64
+biosample_acc: string
+asm_acc: string
+AMR_genotypes: list<element: struct<element: string, method: string, plus: bool>> not null
+  child 0, element: struct<element: string, method: string, plus: bool>
+      child 0, element: string
+      child 1, method: string
+      child 2, plus: bool
+number_amr_genes: int64
+AMR_genotypes_core: list<element: string> not null
+  child 0, element: string
+number_core_amr_genes: int64
+virulence_genotypes: list<element: struct<element: string, method: string>> not null
+  child 0, element: struct<element: string, method: string>
+      child 0, element: string
+      child 1, method: string
+number_virulence_genes: int64
+stress_genotypes: list<element: struct<element: string, method: string>> not null
+  child 0, element: struct<element: string, method: string>
+      child 0, element: string
+      child 1, method: string
+number_stress_genes: int64
+AST_phenotypes: list<element: struct<phenotype: string, antibiotic: string>> not null
+  child 0, element: struct<phenotype: string, antibiotic: string>
+      child 0, phenotype: string
+      child 1, antibiotic: string
+number_drugs_tested: int64
+number_drugs_resistant: int64
+number_drugs_intermediate: int64
+number_drugs_sensitive: int64
+number_drugs_susceptible: int64
+computed_types: struct<antigen_formula: string, serotype: string>
+  child 0, antigen_formula: string
+  child 1, serotype: string
+IFSAC_category: string
+source_type: string
+host: string
+kmer_group_acc: string
+scientific_name: string
+amrfinderplus_version: string
+refgene_db_version: string
+amrfinderplus_analysis_type: string
+amrfinderplus_applied: int64
+bioproject_acc: string
+collected_by: string
+collection_date: string
+lat_lon: string
+asm_stats_contig_n50: int64
+asm_stats_length_bp: int64
+asm_stats_n_contig: int64
+LibraryLayout: string
+Platform: string
+Run: string
+sra_center: string
+sra_release_date: string
+species_taxid: int64
+outbreak: string
+host_disease: string
+asm_level: string
+assembly_method: string
+PFGE_PrimaryEnzyme_pattern: string
+PFGE_SecondaryEnzyme_pattern: string
+taxid: int64
+wgs_acc_prefix: string
+wgs_master_acc: string
+new: int64
+checksum: string
+
+=== AMR_GENOTYPES ARROW TYPE ===
+pyarrow.Field<AMR_genotypes: list<element: struct<element: string, method: string, plus: bool>> not null>
+
+=== RAW ARROW VALUES ===
+Row 0: [{'element': 'aac(3)-Ia', 'method': 'COMPLETE', 'plus': False}, {'element': 'aacA16', 'method': 'COMPLETE', 'plus': False}, {'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False}, {'element': "aph(3'')-Ib", 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-30', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-72', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'sul2', 'method': 'COMPLETE', 'plus': False}, {'element': 'tet(B)', 'method': 'COMPLETE', 'plus': False}]
+Row 1: [{'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC', 'method': 'PARTIAL', 'plus': False}, {'element': 'blaOXA-64', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}]
+Row 2: [{'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False}, {'element': "aph(3'')-Ib", 'method': 'COMPLETE', 'plus': False}, {'element': "aph(3')-Ia", 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(6)-Id', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False}, {'element': 'armA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-73', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'ftsI_A515V', 'method': 'POINT', 'plus': False}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'mph(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'msr(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'msr(E)', 'method': 'MISTRANSLATION', 'plus': False}, {'element': 'parC_S84L', 'method': 'POINT', 'plus': False}, {'element': 'sul2', 'method': 'COMPLETE', 'plus': False}, {'element': 'tet(B)', 'method': 'COMPLETE', 'plus': False}]
+Row 3: [{'element': "aac(6')-Ib'", 'method': 'COMPLETE', 'plus': False}, {'element': 'aadA1', 'method': 'COMPLETE', 'plus': False}, {'element': 'aadA1', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False}, {'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False}, {'element': 'armA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-82', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'catB8', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'mph(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'msr(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'parC_S84L', 'method': 'POINT', 'plus': False}, {'element': 'sul1', 'method': 'COMPLETE', 'plus': False}]
+Row 4: [{'element': 'aadA1', 'method': 'PARTIAL', 'plus': False}, {'element': 'aadA1', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False}, {'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False}, {'element': 'armA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-82', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'mph(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'msr(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'parC_S84L', 'method': 'POINT', 'plus': False}, {'element': 'sul1', 'method': 'COMPLETE', 'plus': False}]
+Row 5: [{'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False}, {'element': "aph(3'')-Ib", 'method': 'COMPLETE', 'plus': False}, {'element': "aph(3')-Ia", 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False}, {'element': 'armA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-73', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'ftsI_A515V', 'method': 'POINT', 'plus': False}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'mph(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'msr(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'parC_S84L', 'method': 'POINT', 'plus': False}, {'element': 'tet(B)', 'method': 'COMPLETE', 'plus': False}]
+Row 6: [{'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False}, {'element': "aph(3'')-Ib", 'method': 'COMPLETE', 'plus': False}, {'element': "aph(3')-Ia", 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False}, {'element': 'armA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-73', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'ftsI_A515V', 'method': 'POINT', 'plus': False}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'mph(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'mph(E)', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False}, {'element': 'msr(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'parC_S84L', 'method': 'POINT', 'plus': False}, {'element': 'sul2', 'method': 'COMPLETE', 'plus': False}, {'element': 'tet(B)', 'method': 'COMPLETE', 'plus': False}]
+Row 7: [{'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False}, {'element': "aph(3'')-Ib", 'method': 'COMPLETE', 'plus': False}, {'element': "aph(3')-Ia", 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False}, {'element': 'armA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-73', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'fos', 'method': 'COMPLETE', 'plus': False}, {'element': 'ftsI_A515V', 'method': 'POINT', 'plus': False}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'mph(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'msr(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'parC_S84L', 'method': 'POINT', 'plus': False}, {'element': 'tet(B)', 'method': 'COMPLETE', 'plus': False}]
+Row 8: [{'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False}, {'element': "aph(3'')-Ib", 'method': 'COMPLETE', 'plus': False}, {'element': "aph(3')-Ia", 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False}, {'element': 'armA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-73', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'fos', 'method': 'COMPLETE', 'plus': False}, {'element': 'ftsI_A515V', 'method': 'POINT', 'plus': False}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'mph(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'mph(E)', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False}, {'element': 'msr(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'parC_S84L', 'method': 'POINT', 'plus': False}, {'element': 'tet(B)', 'method': 'COMPLETE', 'plus': False}]
+Row 9: [{'element': 'aadA1', 'method': 'COMPLETE', 'plus': False}, {'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': True}, {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False}, {'element': 'armA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-82', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False}, {'element': 'catB8', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'mph(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'msr(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'parC_S84L', 'method': 'POINT', 'plus': False}, {'element': 'sul1', 'method': 'COMPLETE', 'plus': False}]
+
+=== PANDAS VALUE TYPES ===
+0 ndarray array([{'element': 'aac(3)-Ia', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'aacA16', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'abaF', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'adeC', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'amvA', 'method': 'COMPLETE', 'plus': True},
+       {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False},
+       {'element': "aph(3'')-Ib", 'method': 'COMPLETE', 'plus': False},
+       {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaADC-30', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-72', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False},
+       {'element': 'sul2', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'tet(B)', 'method': 'COMPLETE',
+1 ndarray array([{'element': 'abaF', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'amvA', 'method': 'COMPLETE', 'plus': True},
+       {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaADC', 'method': 'PARTIAL', 'plus': False},
+       {'element': 'blaOXA-64', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}],
+      dtype=object)
+2 ndarray array([{'element': 'abaF', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'adeC', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'amvA', 'method': 'COMPLETE', 'plus': True},
+       {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False},
+       {'element': "aph(3'')-Ib", 'method': 'COMPLETE', 'plus': False},
+       {'element': "aph(3')-Ia", 'method': 'COMPLETE', 'plus': False},
+       {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'aph(6)-Id', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False},
+       {'element': 'armA', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaADC-73', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'ftsI_A515V'
+3 ndarray array([{'element': "aac(6')-Ib'", 'method': 'COMPLETE', 'plus': False},
+       {'element': 'aadA1', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'aadA1', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False},
+       {'element': 'abaF', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'adeC', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'amvA', 'method': 'COMPLETE', 'plus': True},
+       {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False},
+       {'element': 'armA', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaADC-82', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaADC', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'catB8', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'gyrA_S81L', 'method': 'POI
+4 ndarray array([{'element': 'aadA1', 'method': 'PARTIAL', 'plus': False},
+       {'element': 'aadA1', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False},
+       {'element': 'abaF', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'adeC', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'amvA', 'method': 'COMPLETE', 'plus': True},
+       {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False},
+       {'element': 'armA', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaADC-82', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False},
+       {'element': 'mph(E)', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'msr(E)', 'method': 'COMPLETE'
+5 ndarray array([{'element': 'abaF', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'adeC', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'amvA', 'method': 'COMPLETE', 'plus': True},
+       {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False},
+       {'element': "aph(3'')-Ib", 'method': 'COMPLETE', 'plus': False},
+       {'element': "aph(3')-Ia", 'method': 'COMPLETE', 'plus': False},
+       {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'armA', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaADC-73', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'ftsI_A515V', 'method': 'POINT', 'plus': False},
+       {'element': 'gyrA_S81L', 'method': 'POI
+6 ndarray array([{'element': 'abaF', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'adeC', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'amvA', 'method': 'COMPLETE', 'plus': True},
+       {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False},
+       {'element': "aph(3'')-Ib", 'method': 'COMPLETE', 'plus': False},
+       {'element': "aph(3')-Ia", 'method': 'COMPLETE', 'plus': False},
+       {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'armA', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaADC-73', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaADC', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'ftsI_A515V', 'method': 'POI
+7 ndarray array([{'element': 'abaF', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'adeC', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'amvA', 'method': 'COMPLETE', 'plus': True},
+       {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False},
+       {'element': "aph(3'')-Ib", 'method': 'COMPLETE', 'plus': False},
+       {'element': "aph(3')-Ia", 'method': 'COMPLETE', 'plus': False},
+       {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'armA', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaADC-73', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'fos', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'ftsI_A515V', 'method': 'POINT'
+8 ndarray array([{'element': 'abaF', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'adeC', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'amvA', 'method': 'COMPLETE', 'plus': True},
+       {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False},
+       {'element': "aph(3'')-Ib", 'method': 'COMPLETE', 'plus': False},
+       {'element': "aph(3')-Ia", 'method': 'COMPLETE', 'plus': False},
+       {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'armA', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaADC-73', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'fos', 'method': 'COMPLETE',
+9 ndarray array([{'element': 'aadA1', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'abaF', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'adeC', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'amvA', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': True},
+       {'element': "ant(3'')-IIa", 'method': 'COMPLETE', 'plus': False},
+       {'element': 'armA', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaADC-82', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaOXA', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False},
+       {'element': 'catB8', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False},
+       {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True},
+       {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False},
+       {'element': 'mph(E)', 'metho
+
+=== NUMBER_AMR_GENES DISTRIBUTION ===
+count    50000.000000
+mean         7.898640
+std          7.402217
+min          0.000000
+25%          2.000000
+50%          5.000000
+75%         13.000000
+max         43.000000
+Name: number_amr_genes, dtype: float64
+number_amr_genes
+2     10323
+1      4399
+0      4020
+3      3568
+9      2247
+5      1904
+10     1846
+8      1617
+11     1588
+6      1566
+4      1497
+12     1266
+18     1256
+13     1224
+14     1219
+7      1207
+19     1188
+17     1150
+16     1131
+20     1096
+Name: count, dtype: int64
+
+=== SAMPLE ISOLATE RECORDS ===
+          taxgroup_name         asm_acc  number_amr_genes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                AMR_genotypes
+Acinetobacter baumannii GCA_017193455.1                15                                                                                                                                                                                                                                                                                                                                                                                                                                                             [{'element': 'aac(3)-Ia', 'method': 'COMPLETE', 'plus': False}, {'element': 'aacA16', 'method': 'COMPLETE', 'plus': False}, {'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': 'ant(3'')-IIa', 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(3'')-Ib', 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-30', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-72', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'sul2', 'method': 'COMPLETE', 'plus': False}, {'element': 'tet(B)', 'method': 'COMPLETE', 'plus': False}]
+Acinetobacter baumannii GCA_019703285.1                 6                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      [{'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': 'ant(3'')-IIa', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC', 'method': 'PARTIAL', 'plus': False}, {'element': 'blaOXA-64', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}]
+Acinetobacter baumannii GCA_050929195.1                22 [{'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': 'ant(3'')-IIa', 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(3'')-Ib', 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(3')-Ia', 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(6)-Id', 'method': 'COMPLETE', 'plus': False}, {'element': 'aph(6)-Id', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False}, {'element': 'armA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-73', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'ftsI_A515V', 'method': 'POINT', 'plus': False}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'mph(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'msr(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'msr(E)', 'method': 'MISTRANSLATION', 'plus': False}, {'element': 'parC_S84L', 'method': 'POINT', 'plus': False}, {'element': 'sul2', 'method': 'COMPLETE', 'plus': False}, {'element': 'tet(B)', 'method': 'COMPLETE', 'plus': False}]
+Acinetobacter baumannii GCA_050928655.1                19                                                                                                                                                                                                           [{'element': 'aac(6')-Ib'', 'method': 'COMPLETE', 'plus': False}, {'element': 'aadA1', 'method': 'COMPLETE', 'plus': False}, {'element': 'aadA1', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False}, {'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': 'ant(3'')-IIa', 'method': 'COMPLETE', 'plus': False}, {'element': 'armA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-82', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'catB8', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'mph(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'msr(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'parC_S84L', 'method': 'POINT', 'plus': False}, {'element': 'sul1', 'method': 'COMPLETE', 'plus': False}]
+Acinetobacter baumannii GCA_050928755.1                17                                                                                                                                                                                                                                                                                                                                      [{'element': 'aadA1', 'method': 'PARTIAL', 'plus': False}, {'element': 'aadA1', 'method': 'PARTIAL_END_OF_CONTIG', 'plus': False}, {'element': 'abaF', 'method': 'COMPLETE', 'plus': True}, {'element': 'adeC', 'method': 'COMPLETE', 'plus': True}, {'element': 'amvA', 'method': 'COMPLETE', 'plus': True}, {'element': 'ant(3'')-IIa', 'method': 'COMPLETE', 'plus': False}, {'element': 'armA', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaADC-82', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-23', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaOXA-66', 'method': 'COMPLETE', 'plus': False}, {'element': 'blaTEM-1', 'method': 'COMPLETE', 'plus': False}, {'element': 'cxpE', 'method': 'COMPLETE', 'plus': True}, {'element': 'gyrA_S81L', 'method': 'POINT', 'plus': False}, {'element': 'mph(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'msr(E)', 'method': 'COMPLETE', 'plus': False}, {'element': 'parC_S84L', 'method': 'POINT', 'plus': False}, {'element': 'sul1', 'method': 'COMPLETE', 'plus': False}]

@@ -1,0 +1,15 @@
+{
+  "rows": 50000,
+  "columns": 63,
+  "total_genotype_records": 394932,
+  "isolates_with_findings": 45980,
+  "zero_hit_isolates": 4020,
+  "genotype_count_mismatches": 0,
+  "checks": {
+    "50k_records": true,
+    "10_taxonomic_groups": true,
+    "5000_per_group": true,
+    "unique_assembly_accessions": true,
+    "genotype_count_consistency": true
+  }
+}

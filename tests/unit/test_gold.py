@@ -69,6 +69,32 @@ def test_gold_uses_all_eligible_isolates_including_zero_hit_isolates(tmp_path: P
     assert ncbi_coverage["missing_date_pct"] == 100.0
     assert clinical_coverage["missing_date_pct"] is None
 
+    # Gold Parquet metadata must preserve independent source provenance.
+    clinical_meta = pq.read_metadata(
+        output / "clinical_trend.parquet"
+    ).metadata
+    genomic_meta = pq.read_metadata(
+        output / "genomic_gene_summary.parquet"
+    ).metadata
+    coverage_meta = pq.read_metadata(
+        output / "data_coverage.parquet"
+    ).metadata
+
+    assert clinical_meta[b"data_source"] == b"WHO_GLASS"
+    assert clinical_meta[b"source_release"] == b"who-fixture-1"
+    assert clinical_meta[b"data_status"] == b"synthetic"
+
+    assert genomic_meta[b"data_source"] == b"SYNTHETIC_FIXTURE"
+    assert genomic_meta[b"source_release"] == b"fixture-1"
+    assert genomic_meta[b"data_status"] == b"synthetic"
+
+    assert coverage_meta[b"data_source"] == b"MULTI_SOURCE"
+    assert coverage_meta[b"source_release"] == b"MULTI_SOURCE"
+    assert coverage_meta[b"data_status"] == b"synthetic"
+
+    assert "data_source=WHO_GLASS" in clinical_coverage["coverage_note"]
+    assert "data_source=SYNTHETIC_FIXTURE" in ncbi_coverage["coverage_note"]
+
 
 def test_gold_rejects_mismatched_silver_release_metadata(tmp_path: Path) -> None:
     metadata_a = {"data_source": "SYNTHETIC_FIXTURE", "source_release": "a"}

@@ -143,3 +143,18 @@ python -m ruff check .
 python -m pytest -v
 git diff --check
 ```
+
+
+## Subscription-free execution additions
+
+The follow-on patch adds local CSV adapters for user-downloaded WHO GLASS, NCBI isolate,
+and MicroBIGG-E finding exports; a real-mode local pipeline; a Parquet-based quality
+scorecard; direct read-only API endpoints for the separate clinical, genomic, and
+coverage Gold tables; and local release packaging with SHA-256 manifests. R2 upload is
+now explicitly opt-in in the publisher. See `docs/PHASE0_FREE_STACK_COMPLETION.md` for
+the operational workflow, cost policy, limitations, and acceptance boundaries.
+
+The adapters intentionally do not scrape undocumented endpoints or claim to validate
+the official meaning of every release-specific export column. Header aliases must be
+reviewed against the actual downloaded release. The real-mode pipeline is therefore a
+local export-ingestion path, not a certified automatic WHO/NCBI harvesting service.

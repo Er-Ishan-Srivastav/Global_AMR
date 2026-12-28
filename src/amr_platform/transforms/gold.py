@@ -132,6 +132,8 @@ def build_gold(
     silver_isolates: str | Path,
     silver_findings: str | Path,
     output_dir: str | Path,
+    *,
+    data_mode: str | None = None,
 ) -> dict[str, Any]:
     """Build clinical trend, genomic gene summary and source coverage tables.
 
@@ -273,7 +275,7 @@ def build_gold(
             "missing_year_pct": _missing_pct(clinical_rows, "year"),
             "missing_date_pct": None,
             "coverage_note": (
-                f"source_release={clinical_release}; data_source={data_source}; "
+                f"source_release={clinical_release}; data_source=WHO_GLASS; "
                 "coverage_grain=source; exact collection dates are not supplied"
             ),
         },
@@ -296,23 +298,90 @@ def build_gold(
         },
     ]
 
-    synthetic = data_source.upper() == "SYNTHETIC_FIXTURE" or any(
-        str(row.get("data_source") or "").strip().upper() == "SYNTHETIC_FIXTURE"
+    # Determine whether this Gold build contains synthetic/mock inputs.
+    # Pipeline-provided data_mode takes precedence; direct callers retain
+    # conservative detection from source metadata and clinical CSV markers.
+    def is_synthetic_marker(value: Any) -> bool:
+        marker = str(value or "").strip().lower().replace("-", "_")
+        return (
+            marker in {"synthetic", "mock", "fixture", "test_fixture"}
+            or "synthetic" in marker
+            or marker.startswith("mock_")
+        )
+
+    metadata_statuses = [
+        isolate_meta.get(b"data_status", b"").decode(errors="replace"),
+        finding_meta.get(b"data_status", b"").decode(errors="replace"),
+        isolate_meta.get(b"source_release", b"").decode(errors="replace"),
+        finding_meta.get(b"source_release", b"").decode(errors="replace"),
+        isolate_meta.get(b"data_source", b"").decode(errors="replace"),
+    ]
+    clinical_markers = [
+        value
         for row in clinical_raw
+        for key, value in row.items()
+        if key in {"data_source", "source_release", "reporting_status"}
+    ]
+
+    detected_synthetic = any(
+        is_synthetic_marker(value)
+        for value in metadata_statuses + clinical_markers
     )
-    metadata = {
+
+    if data_mode is not None and data_mode not in {"real", "synthetic"}:
+        raise ValueError("data_mode must be either 'real' or 'synthetic'")
+
+    synthetic = data_mode == "synthetic" if data_mode is not None else detected_synthetic
+
+    # A real-mode declaration must never override detected synthetic markers.
+    if data_mode == "real" and detected_synthetic:
+        raise ValueError(
+            "Synthetic/mock provenance detected despite data_mode='real'"
+        )
+
+    data_status = "synthetic" if synthetic else "source"
+    built_at = (
+        datetime.now(timezone.utc)
+        .isoformat(timespec="seconds")
+        .replace("+00:00", "Z")
+        .encode()
+    )
+
+    # Each Gold mart receives metadata for its own source.
+    clinical_metadata = {
+        b"data_source": b"WHO_GLASS",
+        b"source_release": clinical_release.encode(),
+        b"gold_format_version": b"1.1",
+        b"data_status": data_status.encode(),
+        b"built_at_utc": built_at,
+    }
+
+    genomic_metadata = {
         b"data_source": data_source.encode(),
         b"source_release": release.encode(),
         b"gold_format_version": b"1.1",
-        b"data_status": b"synthetic" if synthetic else b"source",
-        b"built_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z").encode(),
-        b"clinical_source_release": clinical_release.encode(),
+        b"data_status": data_status.encode(),
+        b"built_at_utc": built_at,
+    }
+
+    coverage_metadata = {
+        b"data_source": b"MULTI_SOURCE",
+        b"source_release": b"MULTI_SOURCE",
+        b"gold_format_version": b"1.1",
+        b"data_status": data_status.encode(),
+        b"built_at_utc": built_at,
     }
 
     outputs = {
-        destination / "clinical_trend.parquet": _table(clinical_rows, CLINICAL_FIELDS, metadata),
-        destination / "genomic_gene_summary.parquet": _table(genomic_rows, GENOMIC_FIELDS, metadata),
-        destination / "data_coverage.parquet": _table(coverage_rows, COVERAGE_FIELDS, metadata),
+        destination / "clinical_trend.parquet": _table(
+            clinical_rows, CLINICAL_FIELDS, clinical_metadata
+        ),
+        destination / "genomic_gene_summary.parquet": _table(
+            genomic_rows, GENOMIC_FIELDS, genomic_metadata
+        ),
+        destination / "data_coverage.parquet": _table(
+            coverage_rows, COVERAGE_FIELDS, coverage_metadata
+        ),
     }
     existing = [str(path) for path in outputs if path.exists()]
     if existing:

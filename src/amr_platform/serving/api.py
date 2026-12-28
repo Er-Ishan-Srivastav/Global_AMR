@@ -92,6 +92,48 @@ def _query_feature_rows(
     return frame.to_dict(orient="records")
 
 
+def _gold_parquet_query(filename: str, limit: int) -> list[dict[str, Any]]:
+    """Read a single curated Gold Parquet table with a bounded read-only query."""
+    config = load_config()
+    gold_dir = resolve_data_path(config, "gold")
+    path = (gold_dir / filename).resolve()
+    if gold_dir.resolve() not in path.parents or not path.is_file():
+        return []
+    escaped = path.as_posix().replace("'", "''")
+    memory_limit = os.environ.get(
+        "AMR_DUCKDB_MEMORY_LIMIT",
+        config.get("serving", {}).get("duckdb_memory_limit", "2GB"),
+    )
+    with duckdb.connect(database=":memory:", config={"memory_limit": str(memory_limit)}) as db:
+        return db.execute(
+            f"SELECT * FROM read_parquet('{escaped}') LIMIT ?", [limit]
+        ).fetchdf().to_dict(orient="records")
+
+
+@app.get("/v1/gold/clinical")
+def get_gold_clinical(limit: int = Query(default=200, ge=1, le=2000)) -> dict[str, Any]:
+    """Return clinical Gold rows; clinical grain is not merged with genomic grain."""
+    records = _gold_parquet_query("clinical_trend.parquet", limit)
+    return {"table": "clinical_trend", "count": len(records), "records": records,
+            "data_mode": os.environ.get("DATA_MODE", "mock")}
+
+
+@app.get("/v1/gold/genomic")
+def get_gold_genomic(limit: int = Query(default=200, ge=1, le=2000)) -> dict[str, Any]:
+    """Return genomic Gold rows with eligible-assembled-isolate denominators."""
+    records = _gold_parquet_query("genomic_gene_summary.parquet", limit)
+    return {"table": "genomic_gene_summary", "count": len(records), "records": records,
+            "data_mode": os.environ.get("DATA_MODE", "mock")}
+
+
+@app.get("/v1/gold/coverage")
+def get_gold_coverage(limit: int = Query(default=200, ge=1, le=2000)) -> dict[str, Any]:
+    """Return source coverage separately from clinical and genomic outcome measures."""
+    records = _gold_parquet_query("data_coverage.parquet", limit)
+    return {"table": "data_coverage", "count": len(records), "records": records,
+            "data_mode": os.environ.get("DATA_MODE", "mock")}
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {

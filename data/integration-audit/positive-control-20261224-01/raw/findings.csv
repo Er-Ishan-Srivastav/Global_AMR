@@ -1,0 +1,4 @@
+isolate_id,finding_type,element_type,gene_symbol,mutation,drug_class,drug_subclass,antimicrobial,phenotype_result,evidence_method,data_source,source_release,ingested_at,asm_acc
+SYN_POS_001,gene,AMR,GENE_TEST_A,,CARBAPENEM,CARBAPENEM,Meropenem,,synthetic positive control,SYNTHETIC_FIXTURE,synthetic-positive-control-1,2026-12-24T00:00:00Z,GCA_900000001.1
+SYN_POS_003,gene,STRESS,GENE_TEST_B,,,,,,synthetic negative control,SYNTHETIC_FIXTURE,synthetic-positive-control-1,2026-12-24T00:00:00Z,GCA_900000003.1
+SYN_POS_001,gene,AMR,GENE_TEST_A,,CARBAPENEM,CARBAPENEM,Meropenem,,synthetic positive control,SYNTHETIC_FIXTURE,synthetic-positive-control-1,2026-12-24T00:00:00Z,GCA_900000001.1

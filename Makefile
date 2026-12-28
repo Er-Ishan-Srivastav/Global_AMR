@@ -1,8 +1,9 @@
-.PHONY: setup env-check lint unit-test contract-test test mock pipeline-smoke pipeline \
+.PHONY: setup env-check lint unit-test contract-test test mock pipeline-smoke pipeline phase0-preflight \
         api frontend-install frontend-dev frontend-build publish-gold \
         docker-build docker-test docker-mock docker-up-core docker-up-stream docker-up-orchestrate docker-down
 
 PYTHON ?= python
+GOLD_DIR ?= data/gold
 
 setup: env-check
 	@if command -v uv >/dev/null 2>&1; then \
@@ -32,7 +33,14 @@ pipeline-smoke:
 	$(PYTHON) scripts/run_pipeline.py --config config/local.yaml --mode mock --stage all
 
 pipeline:
-	$(PYTHON) scripts/run_pipeline.py --config config/local.yaml --mode real --stage all
+	@test -n "$(GLASS_CSV)" -a -n "$(NCBI_ISOLATES_CSV)" -a -n "$(NCBI_FINDINGS_CSV)" -a -n "$(SOURCE_RELEASE)" || \
+	  (echo "Set GLASS_CSV, NCBI_ISOLATES_CSV, NCBI_FINDINGS_CSV and SOURCE_RELEASE"; exit 2)
+	$(PYTHON) scripts/run_pipeline.py --config config/local.yaml --mode real --stage all \
+	  --glass-csv "$(GLASS_CSV)" --ncbi-isolates-csv "$(NCBI_ISOLATES_CSV)" \
+	  --ncbi-findings-csv "$(NCBI_FINDINGS_CSV)" --source-release "$(SOURCE_RELEASE)"
+
+phase0-preflight:
+	$(PYTHON) scripts/phase0_preflight.py
 
 api:
 	PYTHONPATH=src uvicorn amr_platform.serving.api:app --reload --host 0.0.0.0 --port 8000
@@ -46,8 +54,8 @@ frontend-dev:
 frontend-build:
 	cd frontend && npm run build
 
-publish-gold: docker-build
-	docker compose --profile core run --rm --no-deps api python scripts/publish_gold.py --config config/local.yaml
+publish-gold:
+	$(PYTHON) scripts/publish_gold.py --gold-dir "$(GOLD_DIR)" --output-dir data/releases
 
 docker-build:
 	docker compose --profile core build
