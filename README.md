@@ -284,7 +284,7 @@ feature/<contributor>
 - `develop` — shared integration branch.
 - `feature/*` — isolated contributor work.
 
-Direct commits to `main` and `develop` are not part of the workflow. Pull requests, review, required status checks and resolved conversations are enforced through repository rulesets. Read the [contribution workflow](docs/branch_workflow.md) before starting.
+Direct commits to `main` and `develop` are not part of the workflow. Pull requests, required status checks and resolved conversations are enforced through repository rulesets. **Audit qualification (2026-12-29):** active rulesets currently require zero human approvals; the documented one-human-approval policy is not enforced until an administrator updates and verifies both rulesets. Read the [contribution workflow](docs/branch_workflow.md) before starting.
 
 ---
 
