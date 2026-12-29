@@ -181,20 +181,33 @@ The platform must never make a polished dashboard more confident than its underl
 
 ---
 
-## Built by six workstreams
+## Built by six named team members
 
-A six-person team is organized around clear ownership, explicit contracts and paired review.
+Global AMR is developed by a six-person team with named role ownership, explicit hand-offs and paired review. The assignments below are the current project operating allocation; each member is expected to acknowledge their responsibilities and agree on deliverables with the team.
 
-| Workstream | Engineering ownership | Review partner |
-|---|---|---|
-| **P1 · Platform** | Lakehouse infrastructure, CI, release bridge and API | P6 |
-| **P2 · Clinical sources** | WHO GLASS-AMR/AMC and optional hospital/national adapters | P3 |
-| **P3 · Genomic sources** | NCBI Isolates, MicroBIGG-E, CARD/ARO and conditional event replay | P2 |
-| **P4 · Data foundation** | Bronze/Silver/Quarantine, data quality and Gold marts | P5 |
-| **P5 · Analytics** | Statistical confidence, anomaly review, evaluation and MLflow | P4 |
-| **P6 · Product experience** | Web workspace, Wave 2 assistant, integration QA and demonstration | P1 |
+| Team member | Project role | Workstream | Primary responsibility | Review partner |
+|---|---|---|---|---|
+| **Ishan Srivastav** | **Team Lead / Platform & Analytics** | P1 · Platform and integration | Architecture, lakehouse integration, repository governance, analytical integration and release coordination | Harshavardhan Tarachand Dhole |
+| **Ankita Rajendra Hiwale** | **ML Engineer** | P5 · Statistics and ML | Statistical confidence, anomaly methodology, model evaluation and explainability | Ishan Srivastav |
+| **Harshavardhan Tarachand Dhole** | **Full-stack Developer** | P6 · Product experience | React workspace, governed API integration, dashboards, provenance and user workflows | Kshitij Dhiraj Jaiswal |
+| **Kshitij Dhiraj Jaiswal** | **QA & Reliability Engineer** | P4 · Data quality and reliability | Contract/regression testing, pipeline reliability, CI evidence and acceptance testing | Rutik Bhupal Dhere |
+| **Rutik Bhupal Dhere** | **Data Engineer – Batch** | P2 · Clinical surveillance sources | WHO GLASS-AMR / AMC and ECDC EARS-Net ingestion, batch transformations, mappings and data quality | Siddhi Sandip Patil |
+| **Siddhi Sandip Patil** | **Data Engineer – Streaming** | P3 · Genomic and reference sources | NCBI isolate integration, genomic mappings and conditional streaming/replay foundations | Rutik Bhupal Dhere |
 
-Workstream ownership and hand-offs are governed by the [team workstream register](docs/team_workstreams.md). Assignments beyond the confirmed project lead must be acknowledged by the team rather than inferred from placeholders.
+### Workstream boundaries
+
+| Workstream | Scope |
+|---|---|
+| **P1 · Platform and integration** | Runtime/configuration, Compose, SeaweedFS + Iceberg baseline, CI, release bridge, governed API foundation and cross-workstream integration. |
+| **P2 · Clinical surveillance** | WHO GLASS-AMR/AMC and ECDC EARS-Net source profiling, acquisition, mappings, contracts and provenance. |
+| **P3 · Genomic and reference data** | NCBI Isolates, MicroBIGG-E, CARD/ARO feasibility, genomic denominators and mapping contracts. |
+| **P4 · Data quality and reliability** | Contract/regression tests, validation evidence, failure handling, clean-clone verification and acceptance testing. |
+| **P5 · Statistics and ML** | Wilson intervals, confidence tiers, robust baselines, CUSUM/anomaly evaluation and explainability. |
+| **P6 · Product experience** | React/ECharts/TanStack workspace, governed API integration, provenance/export and user workflows. |
+
+**Review pairs:** P2 ↔ P3 for source semantics and mappings; P4 ↔ P5 for data-quality and analytical contracts; P1 ↔ P6 for API, release and user-experience integration.
+
+See the [team workstream register](docs/team_workstreams.md) for detailed ownership, expected outputs, M1 topic definitions, delivery boundaries and acceptance evidence.
 
 ---
 
@@ -215,6 +228,28 @@ Workstream ownership and hand-offs are governed by the [team workstream register
 </div>
 
 **Current stage: Phase 0 Complete — Wave 1 Implementation Active (not production-deployed).** See [Phase 0 Acceptance Evidence](docs/PHASE0_ACCEPTANCE_EVIDENCE.md) and the [Serving & API Contract](docs/serving_contract.md) for the exact boundary between verified Phase 0 infrastructure and remaining Wave 1 / pre-production deliverables.
+
+## Repository-wide context for contributors and AI agents
+
+The README is the project entry point, not the complete specification. Before proposing or implementing changes, contributors and AI coding agents must inspect the relevant repository context rather than relying on this page alone.
+
+Minimum context-reading sequence:
+
+1. Read this README for product intent, architecture overview, status and scientific guardrails.
+2. Read [Project Execution Blueprint](docs/PROJECT_EXECUTION_BLUEPRINT.md), [Phase 0 Architecture Freeze](docs/PHASE0_ARCHITECTURE_FREEZE.md) and [Phase 0 Acceptance Evidence](docs/PHASE0_ACCEPTANCE_EVIDENCE.md) before changing architecture or claiming implementation status.
+3. Read [Team Workstreams and M1 Topic Lock](docs/team_workstreams.md), [P1–P6 Task Board](docs/P1_P6_TASK_BOARD.md) and [Team Quickstart](docs/TEAM_QUICKSTART.md) before assigning work or changing team-owned modules.
+4. Inspect the relevant contracts, schemas, source adapters, tests, CI workflows and implementation files before modifying data behavior.
+5. Follow [Branch Workflow](docs/branch_workflow.md), contribution guidance, CODEOWNERS and active repository rulesets for all changes.
+
+**AI-agent operating rules**
+- Treat the repository's code, contracts, tests and accepted architecture documents as the source of truth; do not infer implementation from roadmap language.
+- Distinguish implemented, locally verified, CI-verified, planned and production-deployed capabilities.
+- Preserve source provenance, data grain, numerator/denominator semantics, null-versus-zero distinctions and scientific limitations.
+- Do not silently change frozen architecture, schemas, public interfaces or branch governance. Propose material changes with rationale and review.
+- Never claim a test, benchmark, ingestion, publication, deployment or human review passed unless repository evidence verifies it.
+- Keep clinical phenotype, genomic gene detection and antimicrobial consumption analytically distinct. Do not introduce diagnosis, prescribing, causal transmission or unsupported outbreak-prediction claims.
+- Prefer free/open-source, locally deployable components; identify unavoidable costs before introducing paid dependencies or services.
+- Make focused changes, add/update tests and documentation, and report exact files changed, commands run, results and remaining limitations.
 
 ## Build with us
 
