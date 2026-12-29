@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gate B1/G2 smoke check: DuckDB fallback, SeaweedFS S3, and live Iceberg REST lifecycle."""
+"""Gate B1/G2 smoke check: DuckDB fallback, SeaweedFS least-privilege IAM, S3, and Iceberg REST."""
 from __future__ import annotations
 
 import json
@@ -85,7 +85,6 @@ def _verify_iceberg_rest_lifecycle(
     ns = "amr_b1_smoke_ns"
     tbl = "smoke_tbl"
 
-    # Best-effort cleanup from any interrupted prior run
     _http_request(
         f"{base}/namespaces/{ns}/tables/{tbl}?purgeRequested=true",
         method="DELETE",
@@ -158,12 +157,14 @@ def _verify_iceberg_rest_lifecycle(
 
 
 def main() -> int:
-    s3_url = os.environ.get("SEAWEED_S3_ENDPOINT", "http://localhost:8333")
-    master_url = os.environ.get("SEAWEED_MASTER_URL", "http://localhost:9333")
-    rest_url = os.environ.get("SEAWEED_ICEBERG_REST_URI", "http://localhost:8181")
+    s3_url = os.environ.get("SEAWEED_S3_ENDPOINT", "http://127.0.0.1:8333")
+    master_url = os.environ.get("SEAWEED_MASTER_URL", "http://127.0.0.1:9333")
+    rest_url = os.environ.get("SEAWEED_ICEBERG_REST_URI", "http://127.0.0.1:8181")
     warehouse = os.environ.get("SEAWEED_ICEBERG_BUCKET", "amr-iceberg")
-    access_key = os.environ.get("AWS_ACCESS_KEY_ID", "amr_local_key")
-    secret_key = os.environ.get("AWS_SECRET_ACCESS_KEY", "amr_local_secret_change_me")
+    spark_key = os.environ.get("SEAWEED_SPARK_ACCESS_KEY", "amr_spark_key")
+    spark_secret = os.environ.get("SEAWEED_SPARK_SECRET_KEY", "amr_spark_secret_change_me")
+    api_key = os.environ.get("SEAWEED_API_ACCESS_KEY", "amr_api_key")
+    api_secret = os.environ.get("SEAWEED_API_SECRET_KEY", "amr_api_secret_change_me")
 
     print("=== 1. Local Parquet + DuckDB Fallback Check ===")
     import duckdb
@@ -186,32 +187,44 @@ def main() -> int:
         print("FAIL: SeaweedFS Master did not return HTTP 200.", file=sys.stderr)
         return 1
 
-    print("\n=== 3. SeaweedFS S3 Write/Read/Delete Smoke Test ===")
+    print("\n=== 3. SeaweedFS Least-Privilege S3 Smoke Test ===")
     import boto3
     from botocore.config import Config
+    from botocore.exceptions import ClientError
 
-    s3 = boto3.client(
+    s3_writer = boto3.client(
         "s3",
         endpoint_url=s3_url,
-        aws_access_key_id=access_key,
-        aws_secret_access_key=secret_key,
+        aws_access_key_id=spark_key,
+        aws_secret_access_key=spark_secret,
+        region_name="us-east-1",
+        config=Config(s3={"addressing_style": "path"}),
+    )
+    s3_reader = boto3.client(
+        "s3",
+        endpoint_url=s3_url,
+        aws_access_key_id=api_key,
+        aws_secret_access_key=api_secret,
         region_name="us-east-1",
         config=Config(s3={"addressing_style": "path"}),
     )
     bucket = "amr-b1-smoke"
-    try:
-        s3.create_bucket(Bucket=bucket)
-    except Exception:
-        pass
-    s3.put_object(Bucket=bucket, Key="health.txt", Body=b"seaweedfs-ok")
-    body = s3.get_object(Bucket=bucket, Key="health.txt")["Body"].read()
+    s3_writer.put_object(Bucket=bucket, Key="health.txt", Body=b"seaweedfs-ok")
+    body = s3_reader.get_object(Bucket=bucket, Key="health.txt")["Body"].read()
     assert body == b"seaweedfs-ok", f"Unexpected S3 object payload: {body!r}"
-    s3.delete_object(Bucket=bucket, Key="health.txt")
-    print(f"PASS SeaweedFS S3 round-trip verified at {s3_url} (bucket={bucket})")
+    # Verify read-only API identity cannot write
+    try:
+        s3_reader.put_object(Bucket=bucket, Key="forbidden.txt", Body=b"nope")
+        print("FAIL: Read-only API identity unexpectedly succeeded in writing!", file=sys.stderr)
+        return 1
+    except ClientError:
+        print("PASS Least-privilege IAM verified: amr_api_reader blocked from S3 PutObject")
+    s3_writer.delete_object(Bucket=bucket, Key="health.txt")
+    print(f"PASS SeaweedFS S3 write(spark)/read(api)/delete verified at {s3_url}")
 
     print("\n=== 4. SeaweedFS Iceberg REST Namespace + Table Lifecycle ===")
     try:
-        _verify_iceberg_rest_lifecycle(rest_url, warehouse, access_key, secret_key)
+        _verify_iceberg_rest_lifecycle(rest_url, warehouse, spark_key, spark_secret)
     except Exception as exc:
         print(f"FAIL: Iceberg REST lifecycle check failed: {exc}", file=sys.stderr)
         return 1

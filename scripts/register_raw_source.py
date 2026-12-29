@@ -51,18 +51,19 @@ def main() -> int:
             sys.path.insert(0, item)
 
     from amr_platform.ingestion.provenance import (
-        detect_synthetic_csv_inputs,
+        detect_synthetic_inputs,
         record_source_manifest,
     )
 
+    if args.raw_file.is_symlink():
+        parser.error(f"Refusing symlinked raw file: {args.raw_file}")
     raw_path = args.raw_file.resolve()
     if not raw_path.is_file():
         parser.error(f"Raw file does not exist: {raw_path}")
 
-    if raw_path.suffix.lower() == ".csv":
-        synthetic = detect_synthetic_csv_inputs([raw_path])
-        if synthetic:
-            parser.error(f"Refusing to register synthetic fixture in source_manifest: {raw_path}")
+    synthetic = detect_synthetic_inputs([raw_path])
+    if synthetic:
+        parser.error(f"Refusing to register synthetic fixture in source_manifest: {raw_path}")
 
     row_count = args.row_count if args.row_count is not None else _count_rows(raw_path)
     entry = record_source_manifest(

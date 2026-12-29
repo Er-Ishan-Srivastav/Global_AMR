@@ -28,7 +28,8 @@ def test_earsnet_long_format_pairs_pct_and_tested_without_guessing_numerator(tmp
     assert result["rows"] == 1
     with out.open(encoding="utf-8", newline="") as handle:
         row = next(csv.DictReader(handle))
-    assert row["country_code"] == "FR"
+    assert row["country_code"] == "FRA"
+    assert row["country_code_raw"] == "FR"
     assert row["pathogen"] == "Escherichia coli"
     assert row["antimicrobial"] == "Carbapenems"
     assert row["tested_count"] == "12450"

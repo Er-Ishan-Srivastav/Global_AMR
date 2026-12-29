@@ -10,27 +10,16 @@ import pyarrow.parquet as pq
 import pytest
 from fastapi.testclient import TestClient
 
+from amr_platform.serving import duckdb as duckdb_serving
 from amr_platform.serving.api import app
-from amr_platform.serving.duckdb import (
-    query_allowlisted_gold,
-    query_gold,
-    resolve_gold_uri,
-)
+from amr_platform.serving.duckdb import query_allowlisted_gold, resolve_gold_uri
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_duckdb_query_gold_blocks_stacked_and_mutating_sql(tmp_path: Path):
-    for bad_sql in (
-        "DROP TABLE foo",
-        "SELECT 1; DROP TABLE foo",
-        "SELECT * FROM read_csv('/etc/passwd') -- comment",
-        "SELECT * FROM read_parquet('x.parquet') /* comment */",
-        "SELECT 1; COPY (SELECT 1) TO '/tmp/x.csv'",
-        "ATTACH '/tmp/evil.db'",
-    ):
-        with pytest.raises(ValueError):
-            query_gold(bad_sql, gold_dir=tmp_path)
+def test_arbitrary_sql_serving_helper_is_removed():
+    assert not hasattr(duckdb_serving, "query_gold")
+    assert not hasattr(duckdb_serving, "_assert_safe_readonly_select")
 
 
 def test_duckdb_resolve_gold_uri_and_allowlisted_query(tmp_path: Path, monkeypatch):
@@ -44,6 +33,22 @@ def test_duckdb_resolve_gold_uri_and_allowlisted_query(tmp_path: Path, monkeypat
     rows = query_allowlisted_gold("clinical_trend", limit=1, gold_dir=tmp_path)
     assert len(rows) == 1
     assert rows[0]["country_name"] == "India"
+
+    filtered = query_allowlisted_gold(
+        "clinical_trend",
+        limit=10,
+        filters={"country_name": "UK"},
+        gold_dir=tmp_path,
+    )
+    assert len(filtered) == 1
+    assert filtered[0]["country_name"] == "UK"
+
+    with pytest.raises(ValueError, match="not allowlisted"):
+        query_allowlisted_gold(
+            "clinical_trend",
+            filters={"evil_col; DROP TABLE x": "1"},
+            gold_dir=tmp_path,
+        )
 
     missing = query_allowlisted_gold("data_coverage", limit=10, gold_dir=tmp_path)
     assert missing == []
@@ -71,7 +76,6 @@ def test_publish_gold_blocks_unapproved_files_and_synthetic_parquet_for_hf(tmp_p
     gold_dir = tmp_path / "gold"
     gold_dir.mkdir()
 
-    # 1. Unapproved filename must fail closed on huggingface target
     (gold_dir / "stray_notes.csv").write_text("a\n1\n", encoding="utf-8")
     env = {
         **os.environ,
@@ -97,7 +101,6 @@ def test_publish_gold_blocks_unapproved_files_and_synthetic_parquet_for_hf(tmp_p
     assert bad_name.returncode != 0
     assert "non-allowlisted" in bad_name.stderr.lower()
 
-    # 2. Parquet stamped data_status=synthetic must fail closed even if DATA_MODE=real
     (gold_dir / "stray_notes.csv").unlink()
     schema = pa.schema(
         [pa.field("country_name", pa.string())],

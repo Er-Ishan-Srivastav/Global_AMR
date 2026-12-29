@@ -2,14 +2,18 @@
 
 Supports both ECDC Atlas long-format exports (where Indicator separates
 percentage resistant from total tested isolates) and flat tabular CSV exports.
-Preserves NULL vs. 0 semantics and never fabricates missing numerators or denominators.
+Enforces strict integer validation, controlled ISO-2/name -> ISO-3 country mapping
+with unmapped quarantine metadata, and NULL vs. 0 preservation.
 """
 from __future__ import annotations
 
 import csv
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from amr_platform.ingestion.geography import resolve_country_iso3
 
 FLAT_ALIASES = {
     "country_name": ("country_name", "regionname", "country", "reportingcountry"),
@@ -33,6 +37,7 @@ LONG_PCT_KEYWORDS = ("percentage", "percent", "%", "proportion")
 LONG_TESTED_KEYWORDS = ("total tested", "tested isolates", "number of tested", "denominator")
 LONG_RESISTANT_KEYWORDS = ("resistant isolates, number", "number of resistant", "resistant count")
 MISSING_TOKENS = {"", "-", "na", "n/a", "null", "none", "not reported", "not available"}
+_STRICT_INT_RE = re.compile(r"^[+-]?\d+$")
 
 
 def _lookup(raw: dict[str, str]) -> dict[str, str]:
@@ -57,15 +62,16 @@ def _pick(source: dict[str, str], aliases: tuple[str, ...]) -> str | None:
 
 
 def _parse_int(value: str | None, field: str, *, nullable: bool = True) -> int | None:
+    """Parse an exact integer count; reject decimals instead of silently truncating."""
     cleaned = _clean_val(value)
     if cleaned is None:
         if nullable:
             return None
         raise ValueError(f"{field} is missing")
-    try:
-        num = int(float(cleaned.replace(",", "")))
-    except ValueError as exc:
-        raise ValueError(f"{field} must be an integer, got {cleaned!r}") from exc
+    compact = cleaned.replace(",", "").strip()
+    if not _STRICT_INT_RE.match(compact):
+        raise ValueError(f"{field} must be a strict integer without decimals, got {cleaned!r}")
+    num = int(compact)
     if num < 0:
         raise ValueError(f"{field} cannot be negative")
     return num
@@ -115,7 +121,7 @@ def _normalize_long_rows(
         if not any(src.values()):
             continue
         country_name = _pick(src, ("regionname", "country_name", "country"))
-        country_code = _pick(src, ("regioncode", "country_code", "iso3"))
+        raw_code = _pick(src, ("regioncode", "country_code", "iso3"))
         year = _parse_int(_pick(src, ("time", "year")), "year", nullable=False)
         if year is None or not 1995 <= year <= max_year:
             raise ValueError(f"EARS-Net row {line}: year outside accepted range")
@@ -130,14 +136,18 @@ def _normalize_long_rows(
             raise ValueError(
                 f"EARS-Net row {line}: missing country_name, pathogen, or antimicrobial"
             )
+        iso3, geo_status, geo_version = resolve_country_iso3(raw_code, country_name)
         indicator = (_pick(src, ("indicator",)) or "").casefold()
         raw_num = _pick(src, ("numvalue", "value"))
-        key = (country_name, country_code or "", year, pathogen, antimicrobial)
+        key = (country_name, raw_code or "", year, pathogen, antimicrobial)
         record = grouped.setdefault(
             key,
             {
                 "country_name": country_name,
-                "country_code": country_code,
+                "country_code": iso3,
+                "country_code_raw": raw_code,
+                "geo_mapping_status": geo_status,
+                "geo_mapping_version": geo_version,
                 "year": year,
                 "pathogen": pathogen,
                 "antimicrobial": antimicrobial,
@@ -245,10 +255,16 @@ def normalize_earsnet_clinical(
                         if strict_integrity:
                             raise ValueError(msg)
                         warnings.append(msg)
+                iso3, geo_status, geo_version = resolve_country_iso3(
+                    mapped["country_code"], mapped["country_name"]
+                )
                 rows.append(
                     {
                         "country_name": mapped["country_name"],
-                        "country_code": mapped["country_code"],
+                        "country_code": iso3,
+                        "country_code_raw": mapped["country_code"],
+                        "geo_mapping_status": geo_status,
+                        "geo_mapping_version": geo_version,
                         "year": year,
                         "pathogen": mapped["pathogen"],
                         "antimicrobial": mapped["antimicrobial"],
@@ -270,10 +286,14 @@ def normalize_earsnet_clinical(
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
+    quarantined_geo = sum(
+        1 for row in rows if str(row.get("geo_mapping_status", "")).startswith("QUARANTINE")
+    )
     return {
         "rows": len(rows),
         "format": fmt,
         "output": str(output),
         "source_release": source_release,
         "integrity_warnings": warnings,
+        "quarantined_geo_rows": quarantined_geo,
     }

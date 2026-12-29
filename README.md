@@ -126,7 +126,7 @@ A local, resource-aware Lakehouse ingests and validates source data before produ
 - **Processing:** PySpark 3.5.7
 - **Object storage & catalog:** SeaweedFS (`weed mini`: S3 API `:8333` + Apache Iceberg REST `:8181`)
 - **File format:** Parquet
-- **Data quality:** Great Expectations and contract tests
+- **Data quality:** Fail-closed contract + PyArrow/Pandera quality checks (Great Expectations checkpoints planned in Wave 1)
 - **Transformations:** dbt-duckdb
 - **Analytics:** DuckDB, statistical confidence and evaluated anomaly methods
 

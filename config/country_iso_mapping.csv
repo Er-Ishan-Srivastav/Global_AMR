@@ -1,0 +1,59 @@
+iso3,iso2,country_name,aliases,exception_note,mapping_version
+ARG,AR,Argentina,"",Standard ISO-3166,iso-map-v1
+AUS,AU,Australia,"",Standard ISO-3166,iso-map-v1
+AUT,AT,Austria,"",Standard ISO-3166,iso-map-v1
+BEL,BE,Belgium,"",Standard ISO-3166,iso-map-v1
+BGD,BD,Bangladesh,"",Standard ISO-3166,iso-map-v1
+BGR,BG,Bulgaria,"",Standard ISO-3166,iso-map-v1
+BRA,BR,Brazil,"",Standard ISO-3166,iso-map-v1
+CAN,CA,Canada,"",Standard ISO-3166,iso-map-v1
+CHE,CH,Switzerland,"",Standard ISO-3166,iso-map-v1
+CHL,CL,Chile,"",Standard ISO-3166,iso-map-v1
+CHN,CN,China,"",Standard ISO-3166,iso-map-v1
+COL,CO,Colombia,"",Standard ISO-3166,iso-map-v1
+CYP,CY,Cyprus,"",Standard ISO-3166,iso-map-v1
+CZE,CZ,Czechia,"Czech Republic",Name alias,iso-map-v1
+DEU,DE,Germany,"",Standard ISO-3166,iso-map-v1
+DNK,DK,Denmark,"",Standard ISO-3166,iso-map-v1
+EGY,EG,Egypt,"",Standard ISO-3166,iso-map-v1
+ESP,ES,Spain,"",Standard ISO-3166,iso-map-v1
+EST,EE,Estonia,"",Standard ISO-3166,iso-map-v1
+FIN,FI,Finland,"",Standard ISO-3166,iso-map-v1
+FRA,FR,France,"",Standard ISO-3166,iso-map-v1
+GBR,GB,United Kingdom,"UK|United Kingdom of Great Britain and Northern Ireland",ECDC/UK alias,iso-map-v1
+GHA,GH,Ghana,"",Standard ISO-3166,iso-map-v1
+GRC,GR,Greece,"EL",ECDC uses EL for Greece,iso-map-v1
+HRV,HR,Croatia,"",Standard ISO-3166,iso-map-v1
+HUN,HU,Hungary,"",Standard ISO-3166,iso-map-v1
+IDN,ID,Indonesia,"",Standard ISO-3166,iso-map-v1
+IND,IN,India,"",Standard ISO-3166,iso-map-v1
+IRL,IE,Ireland,"",Standard ISO-3166,iso-map-v1
+ISL,IS,Iceland,"",Standard ISO-3166,iso-map-v1
+ITA,IT,Italy,"",Standard ISO-3166,iso-map-v1
+JPN,JP,Japan,"",Standard ISO-3166,iso-map-v1
+KEN,KE,Kenya,"",Standard ISO-3166,iso-map-v1
+KOR,KR,South Korea,"Republic of Korea",WHO name alias,iso-map-v1
+LTU,LT,Lithuania,"",Standard ISO-3166,iso-map-v1
+LUX,LU,Luxembourg,"",Standard ISO-3166,iso-map-v1
+LVA,LV,Latvia,"",Standard ISO-3166,iso-map-v1
+MEX,MX,Mexico,"",Standard ISO-3166,iso-map-v1
+MLT,MT,Malta,"",Standard ISO-3166,iso-map-v1
+MYS,MY,Malaysia,"",Standard ISO-3166,iso-map-v1
+NGA,NG,Nigeria,"",Standard ISO-3166,iso-map-v1
+NLD,NL,Netherlands,"Kingdom of the Netherlands",WHO/ECDC name alias,iso-map-v1
+NOR,NO,Norway,"",Standard ISO-3166,iso-map-v1
+NPL,NP,Nepal,"",Standard ISO-3166,iso-map-v1
+NZL,NZ,New Zealand,"",Standard ISO-3166,iso-map-v1
+PAK,PK,Pakistan,"",Standard ISO-3166,iso-map-v1
+PER,PE,Peru,"",Standard ISO-3166,iso-map-v1
+PHL,PH,Philippines,"",Standard ISO-3166,iso-map-v1
+POL,PL,Poland,"",Standard ISO-3166,iso-map-v1
+PRT,PT,Portugal,"",Standard ISO-3166,iso-map-v1
+ROU,RO,Romania,"",Standard ISO-3166,iso-map-v1
+SVK,SK,Slovakia,"",Standard ISO-3166,iso-map-v1
+SVN,SI,Slovenia,"",Standard ISO-3166,iso-map-v1
+SWE,SE,Sweden,"",Standard ISO-3166,iso-map-v1
+THA,TH,Thailand,"",Standard ISO-3166,iso-map-v1
+USA,US,United States,"United States of America",WHO name alias,iso-map-v1
+VNM,VN,Vietnam,"Viet Nam",WHO name alias,iso-map-v1
+ZAF,ZA,South Africa,"",Standard ISO-3166,iso-map-v1
