@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "amr_local_admin",
+      "credentials": [
+        {
+          "accessKey": "amr_local_key",
+          "secretKey": "amr_local_secret_change_me"
+        }
+      ],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}
