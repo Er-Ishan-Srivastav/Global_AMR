@@ -219,6 +219,12 @@ def main() -> int:
         return 1
     except ClientError:
         print("PASS Least-privilege IAM verified: amr_api_reader blocked from S3 PutObject")
+    try:
+        s3_reader.delete_object(Bucket=bucket, Key="health.txt")
+        print("FAIL: Read-only API identity unexpectedly deleted an S3 object!", file=sys.stderr)
+        return 1
+    except ClientError:
+        print("PASS Least-privilege IAM verified: amr_api_reader blocked from S3 DeleteObject")
     s3_writer.delete_object(Bucket=bucket, Key="health.txt")
     print(f"PASS SeaweedFS S3 write(spark)/read(api)/delete verified at {s3_url}")
 
@@ -259,6 +265,45 @@ def main() -> int:
             )
             return 1
         print("PASS Least-privilege Iceberg verified: amr_api_reader blocked (HTTP 403)")
+
+    # Verify Spark batch writer cannot escalate privileges via PutTableBucketPolicy
+    from botocore.auth import SigV4Auth
+    from botocore.awsrequest import AWSRequest
+    from botocore.credentials import Credentials
+
+    pol_body = json.dumps(
+        {
+            "tableBucketARN": f"arn:aws:s3tables:us-east-1:000000000000:bucket/{warehouse}",
+            "resourcePolicy": json.dumps({"Version": "2012-10-17", "Statement": []}),
+        }
+    ).encode("utf-8")
+    aws_req = AWSRequest(
+        method="POST",
+        url=s3_url.rstrip("/") + "/",
+        data=pol_body,
+        headers={
+            "Content-Type": "application/x-amz-json-1.1",
+            "X-Amz-Target": "S3Tables.PutTableBucketPolicy",
+        },
+    )
+    SigV4Auth(Credentials(spark_key, spark_secret), "s3tables", "us-east-1").add_auth(aws_req)
+    esc_code, _ = _http_request(
+        s3_url.rstrip("/") + "/",
+        method="POST",
+        headers=dict(aws_req.headers.items()),
+        body=pol_body,
+        retries=1,
+    )
+    if esc_code not in {401, 403}:
+        print(
+            f"FAIL: amr_spark_writer PutTableBucketPolicy expected 403, got {esc_code}",
+            file=sys.stderr,
+        )
+        return 1
+    print(
+        f"PASS Least-privilege Admin guard verified: amr_spark_writer blocked from "
+        f"PutTableBucketPolicy (HTTP {esc_code})"
+    )
 
     return 0
 
