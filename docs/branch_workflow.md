@@ -54,4 +54,4 @@ The two-branch rule applies to **long-lived integration/release branches**, not 
 
 ## Ownership note
 
-The six branches identify contributors, not P1–P6 workstream assignments. The team lead must confirm and record each member's workstream ownership before implementation begins.
+The six branches identify contributors, not P1–P6 workstream assignments. The team lead must confirm and record each member's workstream ownership before implementation begins.\n\n## Audit snapshot — 2026-12-29\n\nThe remote repository still contained stale documentation branches (`feature/team-role-documentation`, `feature/readme-team-ai-context`) and six contributor branches with divergent histories at the audit snapshot. These are not approved long-lived branches. Before deleting or resetting any contributor branch, confirm its commits and working-tree changes have been preserved or integrated. The intended steady state is exactly `main`, `develop`, and only currently active contributor `feature/*` branches. Do not use this snapshot as a current branch inventory after cleanup.\n
