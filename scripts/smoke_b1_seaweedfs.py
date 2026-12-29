@@ -1,24 +1,37 @@
 #!/usr/bin/env python3
-"""Gate B1 smoke verification: SeaweedFS S3, Iceberg REST, and local Parquet fallback."""
+"""Gate B1/G2 smoke check: DuckDB fallback, SeaweedFS S3, and live Iceberg REST lifecycle."""
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 
-def _http_probe(url: str, retries: int = 10, delay: float = 1.0) -> tuple[int | None, str]:
+def _http_request(
+    url: str,
+    *,
+    method: str = "GET",
+    headers: dict[str, str] | None = None,
+    body: bytes | None = None,
+    retries: int = 10,
+    delay: float = 1.0,
+) -> tuple[int | None, str]:
     last_err = ""
     for attempt in range(retries):
+        req = urllib.request.Request(url, data=body, headers=headers or {}, method=method)
         try:
-            with urllib.request.urlopen(url, timeout=5) as resp:
-                return resp.status, resp.read(200).decode("utf-8", errors="replace").strip()
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                return resp.status, resp.read(8192).decode("utf-8", errors="replace").strip()
         except urllib.error.HTTPError as exc:
-            return exc.code, str(exc.reason)
+            err_body = exc.read(500).decode("utf-8", errors="replace").strip()
+            return exc.code, err_body or str(exc.reason)
         except Exception as exc:
             last_err = str(exc)
             if attempt < retries - 1:
@@ -26,10 +39,131 @@ def _http_probe(url: str, retries: int = 10, delay: float = 1.0) -> tuple[int | 
     return None, last_err
 
 
+def _get_iceberg_headers(rest_url: str, access_key: str, secret_key: str) -> dict[str, str]:
+    """Request an OAuth2 bearer token from SeaweedFS Iceberg REST when supported."""
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    form = urllib.parse.urlencode(
+        {
+            "grant_type": "client_credentials",
+            "client_id": access_key,
+            "client_secret": secret_key,
+        }
+    ).encode("utf-8")
+    code, text = _http_request(
+        f"{rest_url}/v1/oauth/tokens",
+        method="POST",
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        body=form,
+        retries=3,
+    )
+    if code == 200 and text:
+        try:
+            token = json.loads(text).get("access_token")
+            if token:
+                headers["Authorization"] = f"Bearer {token}"
+        except json.JSONDecodeError:
+            pass
+    return headers
+
+
+def _verify_iceberg_rest_lifecycle(
+    rest_url: str, warehouse: str, access_key: str, secret_key: str
+) -> None:
+    headers = _get_iceberg_headers(rest_url, access_key, secret_key)
+    warehouse_q = urllib.parse.quote(f"s3://{warehouse}", safe="")
+    code, body = _http_request(f"{rest_url}/v1/config?warehouse={warehouse_q}", headers=headers)
+    if code != 200:
+        raise RuntimeError(f"Iceberg REST /v1/config returned HTTP {code}: {body[:200]}")
+    cfg: dict[str, Any] = json.loads(body)
+    prefix = (
+        cfg.get("overrides", {}).get("prefix")
+        or cfg.get("defaults", {}).get("prefix")
+        or ""
+    ).strip("/")
+    base = f"{rest_url}/v1/{prefix}" if prefix else f"{rest_url}/v1"
+
+    ns = "amr_b1_smoke_ns"
+    tbl = "smoke_tbl"
+
+    # Best-effort cleanup from any interrupted prior run
+    _http_request(
+        f"{base}/namespaces/{ns}/tables/{tbl}?purgeRequested=true",
+        method="DELETE",
+        headers=headers,
+        retries=1,
+    )
+    _http_request(f"{base}/namespaces/{ns}", method="DELETE", headers=headers, retries=1)
+
+    c_code, c_body = _http_request(
+        f"{base}/namespaces",
+        method="POST",
+        headers=headers,
+        body=json.dumps({"namespace": [ns], "properties": {}}).encode("utf-8"),
+        retries=2,
+    )
+    if c_code not in {200, 201, 409}:
+        raise RuntimeError(f"Create namespace failed (HTTP {c_code}): {c_body[:200]}")
+
+    l_code, l_body = _http_request(f"{base}/namespaces", headers=headers, retries=2)
+    if l_code != 200 or ns not in l_body:
+        raise RuntimeError(f"List namespaces failed (HTTP {l_code}): {l_body[:200]}")
+
+    table_payload = {
+        "name": tbl,
+        "schema": {
+            "type": "struct",
+            "schema-id": 0,
+            "fields": [
+                {"id": 1, "name": "country_iso3", "required": True, "type": "string"},
+                {"id": 2, "name": "tested_n", "required": False, "type": "long"},
+            ],
+        },
+        "properties": {"format-version": "2"},
+    }
+    t_code, t_body = _http_request(
+        f"{base}/namespaces/{ns}/tables",
+        method="POST",
+        headers=headers,
+        body=json.dumps(table_payload).encode("utf-8"),
+        retries=2,
+    )
+    if t_code not in {200, 201}:
+        raise RuntimeError(f"Create Iceberg table failed (HTTP {t_code}): {t_body[:200]}")
+
+    lt_code, lt_body = _http_request(
+        f"{base}/namespaces/{ns}/tables", headers=headers, retries=2
+    )
+    if lt_code != 200 or tbl not in lt_body:
+        raise RuntimeError(f"List Iceberg tables failed (HTTP {lt_code}): {lt_body[:200]}")
+
+    d_code, d_body = _http_request(
+        f"{base}/namespaces/{ns}/tables/{tbl}?purgeRequested=true",
+        method="DELETE",
+        headers=headers,
+        retries=2,
+    )
+    if d_code not in {200, 204}:
+        raise RuntimeError(f"Drop Iceberg table failed (HTTP {d_code}): {d_body[:200]}")
+
+    dn_code, dn_body = _http_request(
+        f"{base}/namespaces/{ns}", method="DELETE", headers=headers, retries=2
+    )
+    if dn_code not in {200, 204}:
+        raise RuntimeError(f"Drop namespace failed (HTTP {dn_code}): {dn_body[:200]}")
+
+    print(
+        f"PASS SeaweedFS Iceberg REST lifecycle verified at {rest_url} "
+        f"(warehouse=s3://{warehouse}, create/list/drop {ns}.{tbl})"
+    )
+
+
 def main() -> int:
     s3_url = os.environ.get("SEAWEED_S3_ENDPOINT", "http://localhost:8333")
     master_url = os.environ.get("SEAWEED_MASTER_URL", "http://localhost:9333")
     rest_url = os.environ.get("SEAWEED_ICEBERG_REST_URI", "http://localhost:8181")
+    warehouse = os.environ.get("SEAWEED_ICEBERG_BUCKET", "amr-iceberg")
+    access_key = os.environ.get("AWS_ACCESS_KEY_ID", "amr_local_key")
+    secret_key = os.environ.get("AWS_SECRET_ACCESS_KEY", "amr_local_secret_change_me")
 
     print("=== 1. Local Parquet + DuckDB Fallback Check ===")
     import duckdb
@@ -45,11 +179,12 @@ def main() -> int:
         assert rows == (2, 215), f"Unexpected DuckDB fallback result: {rows}"
         print(f"PASS DuckDB local Parquet fallback verified: {rows}")
 
-    print("\n=== 2. SeaweedFS Master & Iceberg REST Probes ===")
-    m_code, m_msg = _http_probe(f"{master_url}/cluster/status")
+    print("\n=== 2. SeaweedFS Master Probe ===")
+    m_code, m_msg = _http_request(f"{master_url}/cluster/status")
     print(f"Master ({master_url}/cluster/status): status={m_code} body={m_msg[:120]}")
-    r_code, r_msg = _http_probe(f"{rest_url}/v1/config")
-    print(f"Iceberg REST ({rest_url}/v1/config): status={r_code} body={r_msg[:120]}")
+    if m_code != 200:
+        print("FAIL: SeaweedFS Master did not return HTTP 200.", file=sys.stderr)
+        return 1
 
     print("\n=== 3. SeaweedFS S3 Write/Read/Delete Smoke Test ===")
     import boto3
@@ -58,8 +193,8 @@ def main() -> int:
     s3 = boto3.client(
         "s3",
         endpoint_url=s3_url,
-        aws_access_key_id=os.environ.get("AWS_ACCESS_KEY_ID", "amr_local_key"),
-        aws_secret_access_key=os.environ.get("AWS_SECRET_ACCESS_KEY", "amr_local_secret_change_me"),
+        aws_access_key_id=access_key,
+        aws_secret_access_key=secret_key,
         region_name="us-east-1",
         config=Config(s3={"addressing_style": "path"}),
     )
@@ -74,13 +209,13 @@ def main() -> int:
     s3.delete_object(Bucket=bucket, Key="health.txt")
     print(f"PASS SeaweedFS S3 round-trip verified at {s3_url} (bucket={bucket})")
 
-    if m_code != 200:
-        print("WARN: SeaweedFS Master did not return HTTP 200.", file=sys.stderr)
+    print("\n=== 4. SeaweedFS Iceberg REST Namespace + Table Lifecycle ===")
+    try:
+        _verify_iceberg_rest_lifecycle(rest_url, warehouse, access_key, secret_key)
+    except Exception as exc:
+        print(f"FAIL: Iceberg REST lifecycle check failed: {exc}", file=sys.stderr)
         return 1
-    if r_code is None:
-        print("WARN: Iceberg REST port 8181 unreachable after retries.", file=sys.stderr)
-        return 1
-    print(f"PASS SeaweedFS Iceberg REST reachable at {rest_url} (HTTP {r_code})")
+
     return 0
 
 

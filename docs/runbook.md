@@ -1,55 +1,59 @@
-# Runbook — Day-0 Decoupled Lakehouse + Cloud Hub
+# Runbook — Phase 0 Decoupled Lakehouse + Cloud Hub
 
 ## 1. Configure local environment
 
-Copy .env.example to .env and keep all real credentials out of Git. Windows Git Bash requires Python 3.11.x and uses source .venv/Scripts/activate. WSL2 uses source .venv/bin/activate. Do not share a virtual environment across Windows and WSL2.
+Copy `.env.example` to `.env` and keep all real credentials out of Git. Recommended baseline on Windows 10/11 is Docker Desktop (WSL2 backend) using the pinned Python `3.11.18` + Temurin JDK 17 container.
 
-## 2. Validate code and contracts
+## 2. Start local Wave 1 core profile (SeaweedFS + FastAPI)
 
-~~~bash
-python scripts/check_environment.py
-ruff check .
-ruff format --check .
-pytest tests/unit -q
-pytest tests/contract -q
-python scripts/run_pipeline.py --config config/local.yaml --mode mock --stage all
-python scripts/publish_gold.py --config config/local.yaml --dry-run
-~~~
-
-The mock generator produces synthetic feature fixtures only. Do not interpret them as AMR surveillance evidence.
-
-## 3. Start local core profile
-
-~~~bash
+```bash
+cp .env.example .env
 docker compose --profile core up -d --build
-~~~
+```
 
-Expected services:
-- API docs: http://localhost:8000/docs
-- API health: http://localhost:8000/health
-- MinIO console: http://localhost:9001
+Expected local endpoints:
+- FastAPI docs: `http://localhost:8000/docs`
+- FastAPI health: `http://localhost:8000/health`
+- SeaweedFS S3 API: `http://localhost:8333`
+- SeaweedFS Iceberg REST Catalog: `http://localhost:8181`
+- SeaweedFS Filer UI: `http://localhost:8888`
+- SeaweedFS Master UI: `http://localhost:9333`
 
 Start the web application in another terminal:
 
-~~~bash
+```bash
 cd frontend
-npm install
+npm ci
 npm run dev
-~~~
+```
 
-Open http://localhost:5173.
+Open `http://localhost:5173`.
 
-## 4. Optional profiles
+## 3. Validate code, contracts, and SeaweedFS live runtime
 
-- Streaming: docker compose --profile core --profile stream up -d
-- Orchestration: docker compose --profile core --profile orchestrate up -d
+```bash
+docker compose --profile core exec api bash -c \
+  "ruff check . && PYTHONPATH=src pytest -q && python scripts/phase0_preflight.py && python scripts/smoke_b1_seaweedfs.py"
+```
 
-These are optional and should remain off until the core lakehouse is stable.
+Run an isolated mock pipeline + fail-closed publish dry-run without overwriting tracked sample fixtures:
 
-## 5. Data and publication controls
+```bash
+make docker-mock
+```
 
-Raw source artifacts stay under configured data paths and are never committed. Before acquisition, record source URL, release/version, retrieval date, licence and SHA-256 in docs/source_manifest.csv. Keep clinical, hospital and genomic metrics separate. The R2 publisher refuses a real upload when DATA_MODE=mock unless an explicit controlled-test override is supplied.
+## 4. Optional profiles (Wave 2 / Wave 3)
+
+- MLflow tracking (Wave 2): `docker compose --profile core --profile mlops up -d`
+- Kafka 4.4 KRaft (Wave 3): `docker compose --profile core --profile stream up -d`
+- Airflow 3.4 + MLflow (Wave 3): `docker compose --profile core --profile orchestrate up -d`
+
+Keep optional profiles off until Wave 1 core gates pass.
+
+## 5. Data provenance and publication controls
+
+Raw source files stay under `data/raw/` (gitignored). Stamp every real raw download into `docs/source_manifest.csv` using `scripts/register_raw_source.py` (which verifies SHA-256 and refuses synthetic fixtures). Keep clinical (WHO GLASS / ECDC EARS-Net), hospital, and genomic (NCBI) metrics strictly separate. `scripts/publish_gold.py --target huggingface` blocks synthetic `DATA_MODE=mock`, synthetic Parquet metadata, and non-allowlisted files.
 
 ## 6. Assistant status
 
-POST /v1/ask currently runs deterministic mock mode. It does not invoke a live LLM or RAG index. It provides source-separation explanations and refuses patient-specific diagnosis or antibiotic prescribing. Connect Qdrant/document retrieval and model providers only after the numeric Gold-query tools and citation checks are verified.
+`POST /v1/ask` runs in deterministic `mock` mode during Wave 1. It refuses patient-specific diagnosis and antibiotic prescribing. Live Pydantic AI v2 + RAG tools are gated to Wave 2.
