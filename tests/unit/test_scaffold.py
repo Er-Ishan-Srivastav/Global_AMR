@@ -15,7 +15,7 @@ def test_project_scaffold_and_core_contracts_exist():
 def test_shared_config_contains_memory_cap_and_post_cp2_flags():
     config = load_config()
     assert config["spark"]["spark.driver.memory"] == "3g"
-    assert config["lakehouse"]["object_store"] == "minio"
+    assert config["lakehouse"]["object_store"] == "seaweedfs"
     assert config["lakehouse"]["table_format"] == "iceberg"
     assert config["serving"]["api_port"] == 8000
     assert config["assistant"]["default_provider"] == "mock"

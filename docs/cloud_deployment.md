@@ -2,33 +2,33 @@
 
 ## Separation of concerns
 
-The local workstation lakehouse is the source-processing environment. The web deployment should consume only validated, versioned Gold artifacts and public metadata. Do not expose the MinIO console, REST Catalog, raw data folders or local model server to the public internet.
+The local workstation lakehouse is the source-processing environment. The public web deployment consumes only validated, versioned, allowlisted Gold artifacts and provenance metadata. Never expose SeaweedFS (`:8333`, `:8181`, `:8888`, `:9333`), raw data folders, or local Ollama servers to the public internet.
 
-## Cloudflare R2 publication
+## Hugging Face Datasets (`hf://`) publication — Zero Credit Card
 
-1. Create a private R2 bucket and an access key with only the permissions required for the project bucket.
-2. Configure R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET in the trusted API/publishing runtime.
-3. Keep GOLD_STORAGE_BACKEND=local until the private test-bucket publish has passed.
-4. Run the publisher dry-run and review release_metadata.json and checksums.
-5. Set DATA_MODE=real only after the source adapters and Gold validation are complete.
-6. Publish with make publish-gold. Never publish synthetic fixtures to a public bucket; the script blocks this unless an explicit test override is supplied.
-
-R2 keys must never be placed in VITE_* variables or shipped to the browser.
+1. Create a public (or gated) Hugging Face Dataset repository (e.g., `<org>/global-amr-gold`) and a write-scoped `HF_TOKEN`.
+2. Configure `HF_DATASET_REPO` and `HF_TOKEN` only in the trusted local publishing environment (never commit secrets and never place tokens in `VITE_*` browser variables).
+3. Keep `GOLD_STORAGE_BACKEND=local` until a real-source release passes all contract, quality, and reconciliation checks.
+4. Run a fail-closed dry run first:
+   ```bash
+   DATA_MODE=real PYTHONPATH=src python scripts/publish_gold.py \
+     --gold-dir data/gold --target huggingface --hf-prefix v1 --dry-run
+   ```
+5. `scripts/publish_gold.py` enforces an explicit allowlist of approved Gold Parquet marts and `dq_scorecard.json`, verifies Parquet metadata is not marked `synthetic`, writes SHA-256 `source_manifest.csv` and `release_metadata.json`, and uploads via `huggingface_hub.HfApi`.
 
 ## API hosting
 
-Deploy the FastAPI service on a container-capable host that can reach the R2 endpoint. Configure:
-- CORS_ORIGINS to the exact frontend origin(s).
-- GOLD_STORAGE_BACKEND and R2 environment values.
-- LLM_PROVIDER=mock until a live model is configured and its refusal/evidence tests pass.
-- HTTPS, request rate limits, health checks and least-privilege credentials.
-
-The API currently exposes a local synthetic Gold-feature DuckDB query path. R2-backed read-through of production Gold Parquet is a separate integration task and must be tested before claiming the online API is using R2.
+Deploy the FastAPI service (`Dockerfile`) on a zero-cost/low-cost container host (e.g., Render, Hugging Face Spaces Docker, or equivalent). Configure:
+- `CORS_ORIGINS` set to the exact frontend HTTPS origin(s).
+- `GOLD_STORAGE_BACKEND=huggingface`, `HF_DATASET_REPO=<org>/global-amr-gold`, and optional `HF_TOKEN` (if private).
+- `DATA_MODE=real` only after approved real Gold tables are live on Hugging Face.
+- `LLM_PROVIDER=mock` until Wave 2 grounded assistant tests pass.
+- DuckDB serving queries run strictly through allowlisted Parquet URIs (`query_allowlisted_gold`) with `LocalFileSystem` and community extensions disabled when using remote backends.
 
 ## Frontend hosting
 
-Build the React application from the frontend/ directory and configure VITE_API_BASE_URL to the deployed API HTTPS origin. Deploy to Vercel or Cloudflare Pages. The Vercel SPA rewrite is defined in frontend/vercel.json.
+Build the React 19 / Vite application from `frontend/` and configure `VITE_API_BASE_URL` to the deployed API HTTPS origin. Deploy to Vercel Hobby or Cloudflare Pages (`frontend/vercel.json` handles SPA routing).
 
 ## Cost and availability
 
-Do not promise a permanent zero-cost deployment. Provider free tiers, request limits, egress rules and pricing can change. Re-check current platform terms before making the public service available.
+Provider free tiers, request limits, and cold-start behavior can change. Verify current platform quotas and test live `/health` + `/v1/gold/clinical` latency before public launch.

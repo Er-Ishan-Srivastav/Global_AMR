@@ -18,7 +18,7 @@
 
 **Discover. Compare. Understand. Trace the evidence.**
 
-[Product vision](#-the-product) · [Platform architecture](#-under-the-hood) · [Free local run](docs/PHASE0_FREE_STACK_COMPLETION.md) · [Roadmap](#-product-roadmap) · [Contribute](#-build-with-us)
+[Team quickstart](docs/TEAM_QUICKSTART.md) · [Product vision](#the-product) · [Platform architecture](#a-look-inside-the-platform) · [Roadmap](#product-roadmap) · [Contribute](#build-with-us)
 
 </div>
 
@@ -72,7 +72,7 @@ The target experience is backed by a two-zone architecture with a controlled pub
 ```mermaid
 flowchart TB
     subgraph INPUTS["01 · TRUSTED EVIDENCE SOURCES"]
-      A["WHO GLASS-AMR / AMC"]
+      A["WHO GLASS-AMR / AMC + ECDC EARS-Net"]
       B["NCBI Isolates + MicroBIGG-E"]
       C["CARD / ARO reference data"]
     end
@@ -92,7 +92,7 @@ flowchart TB
     subgraph RELEASE["03 · CONTROLLED RELEASE"]
       J["Fail-closed release validation"]
       K["Manifest · Metadata · DQ scorecards"]
-      L[("Cloudflare R2 · Approved Gold only")]
+      L[("Hugging Face Datasets · hf:// Approved Gold only")]
       J --> K --> L
     end
 
@@ -124,10 +124,9 @@ flowchart TB
 A local, resource-aware Lakehouse ingests and validates source data before producing analytical marts.
 
 - **Processing:** PySpark 3.5.7
-- **Object storage:** MinIO S3
-- **Table format/catalog:** Apache Iceberg REST Catalog
+- **Object storage & catalog:** SeaweedFS (`weed mini`: S3 API `:8333` + Apache Iceberg REST `:8181`)
 - **File format:** Parquet
-- **Data quality:** Great Expectations and contract tests
+- **Data quality:** Fail-closed contract + PyArrow/Pandera quality checks (Great Expectations checkpoints planned in Wave 1)
 - **Transformations:** dbt-duckdb
 - **Analytics:** DuckDB, statistical confidence and evaluated anomaly methods
 
@@ -141,7 +140,7 @@ Approved release artifacts include Gold datasets, `source_manifest.csv`, `releas
 
 A separately deployable, read-only serving plane is designed to power the web experience.
 
-- **Storage access:** Cloudflare R2
+- **Storage access:** Hugging Face Datasets (`hf://`, zero credit card) or local Gold Parquet
 - **Query engine:** DuckDB 2.0 LTS, read-only
 - **API:** FastAPI, OpenAPI and slowapi
 - **Frontend:** React 19, Vite, TypeScript, Tailwind and shadcn/ui
@@ -228,7 +227,7 @@ Workstream ownership and hand-offs are governed by the [team workstream register
 - [Contract index](docs/contract_index.md) · [Data dictionary](docs/data_dictionary.md)
 - [Source feasibility register](docs/SOURCE_FEASIBILITY_REGISTER.md)
 - [P1–P6 task board](docs/P1_P6_TASK_BOARD.md) · [Team workstreams](docs/team_workstreams.md)
-- [Day-0 readiness](docs/day0_readiness.md) · [Branch workflow](docs/branch_workflow.md)
+- [Team Quickstart (P1–P6 onboarding)](docs/TEAM_QUICKSTART.md) · [Day-0 readiness](docs/day0_readiness.md) · [Branch workflow](docs/branch_workflow.md)
 
 ### Contribution flow
 

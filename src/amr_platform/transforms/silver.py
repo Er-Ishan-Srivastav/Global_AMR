@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -235,7 +235,7 @@ def build_silver(
         "silver_format_version": "1",
         "bronze_isolates_sha256": isolate_meta.get("source_sha256", ""),
         "bronze_findings_sha256": finding_meta.get("source_sha256", ""),
-        "transformed_at_utc": datetime.utcnow().isoformat(timespec="seconds") + "Z",
+        "transformed_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "data_status": "synthetic" if data_source.upper() == "SYNTHETIC_FIXTURE" else "source",
     }
 

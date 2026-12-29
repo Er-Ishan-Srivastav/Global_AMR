@@ -1,4 +1,5 @@
-.git
+.git/
+!.gitignore
 .venv
 venv
 __pycache__
@@ -18,11 +19,10 @@ data/silver
 data/gold
 data/quarantine
 data/tmp
-minio_data
+seaweedfs_data
 mlruns
 airflow_data
 .env
-.gitignore
 *.log
 *.parquet
 *.db

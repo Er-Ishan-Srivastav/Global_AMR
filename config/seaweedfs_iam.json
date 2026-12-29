@@ -1,0 +1,34 @@
+{
+  "identities": [
+    {
+      "name": "amr_local_admin",
+      "credentials": [
+        {
+          "accessKey": "amr_local_admin_key",
+          "secretKey": "amr_local_admin_secret_change_me"
+        }
+      ],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    },
+    {
+      "name": "amr_spark_writer",
+      "credentials": [
+        {
+          "accessKey": "amr_spark_key",
+          "secretKey": "amr_spark_secret_change_me"
+        }
+      ],
+      "actions": ["Read", "List", "Tagging", "Write"]
+    },
+    {
+      "name": "amr_api_reader",
+      "credentials": [
+        {
+          "accessKey": "amr_api_key",
+          "secretKey": "amr_api_secret_change_me"
+        }
+      ],
+      "actions": ["Read", "List"]
+    }
+  ]
+}

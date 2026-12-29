@@ -1,92 +1,96 @@
-# Resource-bounded profiles:
-#   Core:        docker compose --profile core up -d --build
-#   Streaming:   docker compose --profile core --profile stream up -d
-#   Orchestration: docker compose --profile core --profile orchestrate up -d
+# Zero-Cost / No-Credit-Card Modular Docker Compose Profiles
+# Tuned for 16 GB Windows 11 (10 GB WSL2 cap) + native Windows Ollama on RTX 4060 (8 GB VRAM).
+#
+# Replaces archived MinIO Community Edition + separate Iceberg REST with SeaweedFS (weed mini):
+#   - S3 Object Storage Gateway : http://127.0.0.1:8333
+#   - Apache Iceberg REST API   : http://127.0.0.1:8181
+#   - Filer / Master UI         : http://127.0.0.1:8888 / :9333
+#
+# Usage:
+#   Wave 1 Core Lakehouse + API : docker compose --profile core up -d --build
+#   Wave 2 MLflow Tracking      : docker compose --profile core --profile mlops up -d
+#   Wave 3 Kafka 4.4 Streaming  : docker compose --profile core --profile stream up -d
+#   Wave 3 Airflow 3.4 DAGs     : docker compose --profile core --profile orchestrate up -d
+
 services:
-  minio:
-    image: minio/minio:RELEASE.2025-02-07T23-21-09Z
+  seaweedfs:
+    image: chrislusf/seaweedfs@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
     profiles: ["core"]
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-amr_admin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-change_me_locally}
+    command: >
+      mini
+      -dir=/data
+      -ip.bind=0.0.0.0
+      -s3.port=8333
+      -s3.port.iceberg=8181
+      -s3.externalUrl=http://seaweedfs:8333
+      -s3.config=/etc/seaweedfs/iam_config.json
+      -bucket=amr-b1-smoke
+      -tableBucket=${SEAWEED_ICEBERG_BUCKET:-amr-iceberg}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:8333:8333"
+      - "127.0.0.1:8181:8181"
+      - "127.0.0.1:8888:8888"
+      - "127.0.0.1:9333:9333"
     volumes:
-      - minio_data:/data
+      - seaweedfs_data:/data
+      - ./config/seaweedfs_iam.json:/etc/seaweedfs/iam_config.json:ro
     mem_limit: 1g
-
-  minio-init:
-    image: minio/mc:RELEASE.2025-02-04T04-57-56Z
-    profiles: ["core"]
-    depends_on:
-      - minio
-    entrypoint: >
-      /bin/sh -c "
-      until mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-amr_admin} ${MINIO_ROOT_PASSWORD:-change_me_locally}; do sleep 2; done;
-      mc mb -p local/${MINIO_BUCKET:-amr-lakehouse} || true;
-      exit 0;
-      "
-
-  iceberg-rest:
-    image: tabulario/iceberg-rest:1.6.0
-    profiles: ["core"]
-    depends_on:
-      - minio
-    environment:
-      CATALOG_WAREHOUSE: s3://${MINIO_BUCKET:-amr-lakehouse}/warehouse
-      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
-      CATALOG_S3_ENDPOINT: http://minio:9000
-      CATALOG_S3_PATH_STYLE_ACCESS: "true"
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-amr_admin}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-change_me_locally}
-      AWS_REGION: us-east-1
-    ports:
-      - "8181:8181"
-    mem_limit: 512m
 
   api:
     build:
       context: .
       dockerfile: Dockerfile
-    image: global-amr-data-hub:day0
+    image: global-amr-data-hub:w1
     profiles: ["core"]
     depends_on:
-      - minio
-      - iceberg-rest
+      - seaweedfs
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
+      AMR_ENV: ${AMR_ENV:-local}
       DATA_MODE: ${DATA_MODE:-mock}
       AMR_CONFIG: ${AMR_CONFIG:-config/local.yaml}
       AMR_DATA_DIR: ${AMR_DATA_DIR:-data}
       AMR_GOLD_DIR: ${AMR_GOLD_DIR:-data/gold}
       AMR_DUCKDB_MEMORY_LIMIT: ${AMR_DUCKDB_MEMORY_LIMIT:-2GB}
+      AMR_SPARK_STORAGE_MODE: ${AMR_SPARK_STORAGE_MODE:-parquet_local}
       GOLD_STORAGE_BACKEND: ${GOLD_STORAGE_BACKEND:-local}
-      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
-      MINIO_BUCKET: ${MINIO_BUCKET:-amr-lakehouse}
-      ICEBERG_REST_URI: ${ICEBERG_REST_URI:-http://iceberg-rest:8181}
-      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
-      R2_ENDPOINT: ${R2_ENDPOINT:-}
-      R2_BUCKET: ${R2_BUCKET:-global-amr-gold}
-      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
-      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      SEAWEED_S3_ENDPOINT: http://seaweedfs:8333
+      SEAWEED_MASTER_URL: http://seaweedfs:9333
+      SEAWEED_ICEBERG_REST_URI: http://seaweedfs:8181
+      SEAWEED_ICEBERG_BUCKET: ${SEAWEED_ICEBERG_BUCKET:-amr-iceberg}
+      AWS_REGION: us-east-1
+      # Least-privilege identities: API uses read-only key; Spark batch uses writer key (no Admin)
+      SEAWEED_API_ACCESS_KEY: ${SEAWEED_API_ACCESS_KEY:-amr_api_key}
+      SEAWEED_API_SECRET_KEY: ${SEAWEED_API_SECRET_KEY:-amr_api_secret_change_me}
+      SEAWEED_SPARK_ACCESS_KEY: ${SEAWEED_SPARK_ACCESS_KEY:-amr_spark_key}
+      SEAWEED_SPARK_SECRET_KEY: ${SEAWEED_SPARK_SECRET_KEY:-amr_spark_secret_change_me}
+      HF_DATASET_REPO: ${HF_DATASET_REPO:-}
+      HF_TOKEN: ${HF_TOKEN:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-mock}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
-      CLOUD_LLM_BASE_URL: ${CLOUD_LLM_BASE_URL:-}
-      CLOUD_LLM_MODEL: ${CLOUD_LLM_MODEL:-}
-      CLOUD_LLM_API_KEY: ${CLOUD_LLM_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     ports:
-      - "8000:8000"
+      - "${API_BIND_HOST:-127.0.0.1}:8000:8000"
     volumes:
       - ./data:/app/data
       - ./config:/app/config:ro
       - ./docs:/app/docs:ro
       - ./knowledge:/app/knowledge:ro
     mem_limit: 4g
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.19.0
+    profiles: ["mlops", "orchestrate"]
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlflow/mlflow.db --default-artifact-root /mlflow/artifacts
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    mem_limit: 1g
 
   kafka:
     image: apache/kafka-native:4.4.0
@@ -103,17 +107,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
     ports:
-      - "9092:9092"
-    mem_limit: 1g
-
-  mlflow:
-    image: ghcr.io/mlflow/mlflow:v2.19.0
-    profiles: ["orchestrate"]
-    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlflow/mlflow.db --default-artifact-root /mlflow/artifacts
-    ports:
-      - "5000:5000"
-    volumes:
-      - mlflow_data:/mlflow
+      - "127.0.0.1:9092:9092"
     mem_limit: 1g
 
   airflow:
@@ -123,11 +117,11 @@ services:
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./dags:/opt/airflow/dags
     mem_limit: 3g
 
 volumes:
-  minio_data:
+  seaweedfs_data:
   mlflow_data:
