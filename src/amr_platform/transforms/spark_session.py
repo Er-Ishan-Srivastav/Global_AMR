@@ -62,6 +62,13 @@ def create_spark(config: dict[str, Any] | None = None) -> SparkSession:
             .config(f"spark.sql.catalog.{catalog}", "org.apache.iceberg.spark.SparkCatalog")
             .config(f"spark.sql.catalog.{catalog}.type", "rest")
             .config(f"spark.sql.catalog.{catalog}.uri", rest_uri)
+            .config(
+                f"spark.sql.catalog.{catalog}.credential", f"{access_key}:{secret_key}"
+            )
+            .config(
+                f"spark.sql.catalog.{catalog}.oauth2-server-uri",
+                f"{rest_uri.rstrip('/')}/v1/oauth/tokens",
+            )
             .config(f"spark.sql.catalog.{catalog}.warehouse", f"s3://{warehouse_bucket}")
             .config(f"spark.sql.catalog.{catalog}.io-impl", "org.apache.iceberg.aws.s3.S3FileIO")
             .config(f"spark.sql.catalog.{catalog}.s3.endpoint", s3_endpoint)

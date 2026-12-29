@@ -229,6 +229,37 @@ def main() -> int:
         print(f"FAIL: Iceberg REST lifecycle check failed: {exc}", file=sys.stderr)
         return 1
 
+    # Verify read-only API identity is blocked from creating Iceberg namespaces
+    api_headers = _get_iceberg_headers(rest_url, api_key, api_secret)
+    w_q = urllib.parse.quote(f"s3://{warehouse}", safe="")
+    cfg_code, cfg_body = _http_request(
+        f"{rest_url}/v1/config?warehouse={w_q}", headers=api_headers, retries=2
+    )
+    if cfg_code == 200:
+        cfg = json.loads(cfg_body)
+        prefix = (
+            cfg.get("overrides", {}).get("prefix")
+            or cfg.get("defaults", {}).get("prefix")
+            or ""
+        ).strip("/")
+        base = f"{rest_url}/v1/{prefix}" if prefix else f"{rest_url}/v1"
+        deny_code, _ = _http_request(
+            f"{base}/namespaces",
+            method="POST",
+            headers=api_headers,
+            body=json.dumps({"namespace": ["amr_forbidden_ns"], "properties": {}}).encode(
+                "utf-8"
+            ),
+            retries=1,
+        )
+        if deny_code != 403:
+            print(
+                f"FAIL: amr_api_reader CreateNamespace expected 403, got {deny_code}",
+                file=sys.stderr,
+            )
+            return 1
+        print("PASS Least-privilege Iceberg verified: amr_api_reader blocked (HTTP 403)")
+
     return 0
 
 
