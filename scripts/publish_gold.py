@@ -11,10 +11,12 @@ import os
 import shutil
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-ALLOWED_EXTENSIONS = {".parquet", ".csv", ".json", ".jsonl"}
-PUBLIC_GOLD_ALLOWLIST = frozenset(
+
+# Unified relative-path allowlist enforced for BOTH local and Hugging Face releases
+ALLOWED_GOLD_RELATIVE_PATHS = frozenset(
     {
         # Canonical Wave 1 Gold marts
         "gold_clinical_glass.parquet",
@@ -32,6 +34,8 @@ PUBLIC_GOLD_ALLOWLIST = frozenset(
         "dq_scorecard.json",
     }
 )
+SYNTHETIC_LOCAL_ONLY_PATHS = frozenset({"gold_feat_country_year.csv"})
+IGNORED_METADATA_FILES = frozenset({"release_metadata.json", "source_manifest.csv"})
 
 
 def sha256_file(path: Path) -> str:
@@ -51,15 +55,86 @@ def _validate_contracts() -> list[str]:
     return validate_all_contract_fixtures(ROOT)
 
 
-def _inspect_parquet(path: Path, *, block_synthetic: bool) -> None:
+def _inspect_parquet(path: Path, *, block_synthetic: bool) -> dict[str, str]:
     import pyarrow.parquet as pq
 
     pf = pq.ParquetFile(path)
+    if len(pf.schema_arrow.names) == 0:
+        raise ValueError(f"Parquet artifact {path.name} has an empty schema")
     meta = pf.schema_arrow.metadata or {}
-    status = meta.get(b"data_status", b"").decode("utf-8", errors="replace").strip().casefold()
-    source = meta.get(b"data_source", b"").decode("utf-8", errors="replace").strip().casefold()
-    if block_synthetic and (status == "synthetic" or "synthetic" in source or "mock" in source):
+    status = meta.get(b"data_status", b"").decode("utf-8", errors="replace").strip()
+    source = meta.get(b"data_source", b"").decode("utf-8", errors="replace").strip()
+    release = meta.get(b"source_release", b"").decode("utf-8", errors="replace").strip()
+    if block_synthetic and (
+        status.casefold() == "synthetic"
+        or "synthetic" in source.casefold()
+        or "mock" in source.casefold()
+        or "synthetic" in release.casefold()
+    ):
         raise ValueError(f"Synthetic/mock Parquet metadata detected in {path.name}")
+    return {"data_source": source, "source_release": release, "data_status": status}
+
+
+def _read_provenance_summary(manifest_path: Path) -> list[dict[str, str]]:
+    if not manifest_path.is_file():
+        return []
+    summary: list[dict[str, str]] = []
+    with manifest_path.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            if not row.get("source_id"):
+                continue
+            summary.append(
+                {
+                    "source_id": row.get("source_id", ""),
+                    "release_version": row.get("release_version", ""),
+                    "licence": row.get("licence", ""),
+                    "sha256": row.get("sha256", ""),
+                }
+            )
+    return summary
+
+
+def _collect_validated_artifacts(
+    gold_root: Path, *, target: str, allow_synthetic: bool
+) -> list[tuple[str, Path]]:
+    """Walk gold_root strictly: reject symlinks, traversal, and any non-allowlisted relpath."""
+    if gold_root.is_symlink():
+        raise ValueError("Refusing symlinked gold directory")
+
+    allowed = set(ALLOWED_GOLD_RELATIVE_PATHS)
+    if target == "local" and allow_synthetic:
+        allowed |= SYNTHETIC_LOCAL_ONLY_PATHS
+
+    collected: list[tuple[str, Path]] = []
+    disallowed: list[str] = []
+
+    for root_str, dirnames, filenames in os.walk(gold_root, followlinks=False):
+        cur_dir = Path(root_str)
+        for dname in dirnames:
+            dpath = cur_dir / dname
+            if dpath.is_symlink():
+                raise ValueError(f"Refusing symlinked directory inside gold root: {dname}")
+        for fname in filenames:
+            fpath = cur_dir / fname
+            if fpath.is_symlink():
+                raise ValueError(f"Refusing symlinked file inside gold root: {fname}")
+            resolved = fpath.resolve(strict=True)
+            if gold_root not in resolved.parents:
+                raise ValueError(f"Artifact path escapes gold directory: {fname}")
+            rel_path = resolved.relative_to(gold_root).as_posix()
+            if rel_path in IGNORED_METADATA_FILES:
+                continue
+            if rel_path not in allowed:
+                disallowed.append(rel_path)
+                continue
+            collected.append((rel_path, resolved))
+
+    if disallowed:
+        raise ValueError(
+            "Refusing to publish non-allowlisted artifact path(s): "
+            + ", ".join(sorted(disallowed))
+        )
+    return sorted(collected, key=lambda item: item[0])
 
 
 def main() -> int:
@@ -73,6 +148,8 @@ def main() -> int:
     parser.add_argument("--allow-synthetic", action="store_true")
     args = parser.parse_args()
 
+    if args.gold_dir.is_symlink():
+        parser.error("Gold directory cannot be a symlink.")
     gold = args.gold_dir.resolve()
     if not gold.is_dir():
         parser.error(f"Gold directory does not exist: {gold}")
@@ -88,39 +165,34 @@ def main() -> int:
     except Exception as exc:
         parser.error(f"Fail-closed contract gate failed: {exc}")
 
-    candidate_files = sorted(
-        path
-        for path in gold.rglob("*")
-        if path.is_file()
-        and path.suffix.lower() in ALLOWED_EXTENSIONS
-        and path.name not in {"release_metadata.json", "source_manifest.csv"}
-    )
-    if args.target == "huggingface":
-        disallowed = [p.name for p in candidate_files if p.name not in PUBLIC_GOLD_ALLOWLIST]
-        if disallowed:
-            parser.error(
-                "Refusing to publish non-allowlisted files to Hugging Face: "
-                + ", ".join(sorted(set(disallowed)))
-            )
-    files = candidate_files
-    if not files:
-        parser.error(f"No eligible Gold artifacts found in {gold}")
+    try:
+        validated_pairs = _collect_validated_artifacts(
+            gold, target=args.target, allow_synthetic=args.allow_synthetic
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    if not validated_pairs:
+        parser.error(f"No eligible allowlisted Gold artifacts found in {gold}")
 
     block_synthetic = args.target == "huggingface" or not args.allow_synthetic
-    for path in files:
+    source_releases: dict[str, dict[str, str]] = {}
+    for rel_path, path in validated_pairs:
         if path.suffix.lower() == ".parquet":
             try:
-                _inspect_parquet(path, block_synthetic=block_synthetic)
+                source_releases[rel_path] = _inspect_parquet(
+                    path, block_synthetic=block_synthetic
+                )
             except Exception as exc:
-                parser.error(f"Parquet gate failed for {path}: {exc}")
+                parser.error(f"Parquet gate failed for {rel_path}: {exc}")
 
     entries = [
         {
-            "path": path.relative_to(gold).as_posix(),
+            "path": rel_path,
             "sha256": sha256_file(path),
             "size_bytes": path.stat().st_size,
         }
-        for path in files
+        for rel_path, path in validated_pairs
     ]
     hf_repo = args.hf_repo.strip()
     hf_token = os.environ.get("HF_TOKEN", "").strip()
@@ -136,7 +208,7 @@ def main() -> int:
     release_id = dt.datetime.now(dt.timezone.utc).strftime("gold-%Y%m%dT%H%M%SZ")
     hf_prefix = (args.hf_prefix or release_id).strip("/")
     output = args.output_dir.resolve() / release_id
-    metadata = {
+    metadata: dict[str, Any] = {
         "release_id": release_id,
         "created_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "data_mode": data_mode,
@@ -144,7 +216,10 @@ def main() -> int:
         "huggingface_repo": hf_repo if args.target == "huggingface" else None,
         "huggingface_prefix": hf_prefix if args.target == "huggingface" else None,
         "validated_contract_groups": len(contract_checks),
-        "source_gold_directory": str(gold),
+        "source_releases": source_releases,
+        "provenance_manifest_sources": _read_provenance_summary(
+            ROOT / "docs" / "source_manifest.csv"
+        ),
         "artifacts": entries,
         "synthetic_data_warning": (
             "Synthetic fixtures only; not real surveillance evidence."
@@ -155,7 +230,7 @@ def main() -> int:
     if args.dry_run:
         dest = f"hf://datasets/{hf_repo}/{hf_prefix}" if args.target == "huggingface" else output
         print(
-            f"[DRY RUN] {len(files)} artifacts & {len(contract_checks)} contract groups "
+            f"[DRY RUN] {len(validated_pairs)} artifacts & {len(contract_checks)} contract groups "
             f"validated; destination would be {dest}"
         )
         print("No directories, manifests or metadata were written.")
@@ -172,8 +247,8 @@ def main() -> int:
         (output / "release_metadata.json").write_text(
             json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
         )
-        for source in files:
-            destination = output / source.relative_to(gold)
+        for rel_path, source in validated_pairs:
+            destination = output / rel_path
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, destination)
         if args.target == "huggingface":
@@ -188,7 +263,7 @@ def main() -> int:
                 commit_message=f"Publish verified Gold release {release_id}",
             )
         print(f"Release created: {output}")
-        print(f"Artifacts: {len(files)}; target: {args.target}")
+        print(f"Artifacts: {len(validated_pairs)}; target: {args.target}")
         return 0
     except Exception:
         shutil.rmtree(output, ignore_errors=True)

@@ -2,9 +2,9 @@
 # Tuned for 16 GB Windows 11 (10 GB WSL2 cap) + native Windows Ollama on RTX 4060 (8 GB VRAM).
 #
 # Replaces archived MinIO Community Edition + separate Iceberg REST with SeaweedFS (weed mini):
-#   - S3 Object Storage Gateway : http://localhost:8333
-#   - Apache Iceberg REST API   : http://localhost:8181
-#   - Filer / Master UI         : http://localhost:8888 / :9333
+#   - S3 Object Storage Gateway : http://127.0.0.1:8333
+#   - Apache Iceberg REST API   : http://127.0.0.1:8181
+#   - Filer / Master UI         : http://127.0.0.1:8888 / :9333
 #
 # Usage:
 #   Wave 1 Core Lakehouse + API : docker compose --profile core up -d --build
@@ -24,12 +24,13 @@ services:
       -s3.port.iceberg=8181
       -s3.externalUrl=http://seaweedfs:8333
       -s3.config=/etc/seaweedfs/iam_config.json
+      -bucket=amr-b1-smoke
       -tableBucket=${SEAWEED_ICEBERG_BUCKET:-amr-iceberg}
     ports:
-      - "8333:8333"
-      - "8181:8181"
-      - "8888:8888"
-      - "9333:9333"
+      - "127.0.0.1:8333:8333"
+      - "127.0.0.1:8181:8181"
+      - "127.0.0.1:8888:8888"
+      - "127.0.0.1:9333:9333"
     volumes:
       - seaweedfs_data:/data
       - ./config/seaweedfs_iam.json:/etc/seaweedfs/iam_config.json:ro
@@ -46,6 +47,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
+      AMR_ENV: ${AMR_ENV:-local}
       DATA_MODE: ${DATA_MODE:-mock}
       AMR_CONFIG: ${AMR_CONFIG:-config/local.yaml}
       AMR_DATA_DIR: ${AMR_DATA_DIR:-data}
@@ -56,8 +58,13 @@ services:
       SEAWEED_S3_ENDPOINT: http://seaweedfs:8333
       SEAWEED_MASTER_URL: http://seaweedfs:9333
       SEAWEED_ICEBERG_REST_URI: http://seaweedfs:8181
-      AWS_ACCESS_KEY_ID: ${SEAWEED_ACCESS_KEY:-amr_local_key}
-      AWS_SECRET_ACCESS_KEY: ${SEAWEED_SECRET_KEY:-amr_local_secret_change_me}
+      SEAWEED_ICEBERG_BUCKET: ${SEAWEED_ICEBERG_BUCKET:-amr-iceberg}
+      AWS_REGION: us-east-1
+      # Least-privilege identities: API uses read-only key; Spark batch uses writer key (no Admin)
+      SEAWEED_API_ACCESS_KEY: ${SEAWEED_API_ACCESS_KEY:-amr_api_key}
+      SEAWEED_API_SECRET_KEY: ${SEAWEED_API_SECRET_KEY:-amr_api_secret_change_me}
+      SEAWEED_SPARK_ACCESS_KEY: ${SEAWEED_SPARK_ACCESS_KEY:-amr_spark_key}
+      SEAWEED_SPARK_SECRET_KEY: ${SEAWEED_SPARK_SECRET_KEY:-amr_spark_secret_change_me}
       HF_DATASET_REPO: ${HF_DATASET_REPO:-}
       HF_TOKEN: ${HF_TOKEN:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-mock}
@@ -67,7 +74,7 @@ services:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     ports:
-      - "8000:8000"
+      - "${API_BIND_HOST:-127.0.0.1}:8000:8000"
     volumes:
       - ./data:/app/data
       - ./config:/app/config:ro
@@ -80,7 +87,7 @@ services:
     profiles: ["mlops", "orchestrate"]
     command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlflow/mlflow.db --default-artifact-root /mlflow/artifacts
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     volumes:
       - mlflow_data:/mlflow
     mem_limit: 1g
@@ -100,7 +107,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
     mem_limit: 1g
 
   airflow:
@@ -110,7 +117,7 @@ services:
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./dags:/opt/airflow/dags
     mem_limit: 3g
