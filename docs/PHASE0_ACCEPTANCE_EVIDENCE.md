@@ -1,11 +1,11 @@
 # Phase 0 Acceptance Evidence Record
 
 **Verification date:** 2026-12-29  
-**Verified integration baseline (develop):** 3e1ab22f57d0fed36c810d27a6c838b871d493f6 (PR #15 merge; CI and branch-policy runs successful)  
-**Release promotion (main):** 5f7ffcedc077310a374719b003d12f461d52abbd (PR #16 merge)  
+**Current integration baseline (develop):** `aa3e909d2c4a9bfd344c99a1142bea24fbed6d8a` (promoted by PR #23)  
+**Current release baseline (main):** `9095699db7ed2ae31df0e0aed5367ba26292603e` (PR #23 merge)  
 **Classification:** **Phase 0 Platform Baseline Complete and Frozen — GO for Wave 1 (Not Production-Deployed)**
 
-> Commit references distinguish the verified development baseline from its subsequent promotion to main. The successful CI runs cited below are attached to the develop integration commit, not to the final main merge commit.
+> Commit references distinguish the verified development baseline from its subsequent promotion to main. The latest successful CI evidence is attached to the develop PR head: CI run `52480575421` and branch-policy run `52480575378`. These are PR checks, not separate post-merge push runs on main.
 
 ---
 
@@ -93,3 +93,4 @@ It does **not** certify:
 - Production security, load, penetration, backup/restore or disaster-recovery acceptance.
 
 These are subsequent Wave 1 or production-release gates, not reasons to reopen the Phase 0 architecture baseline.
+\n\n## 5. Repository consistency audit — 2026-12-29\n\n- `main` and `develop` each contain 170 tracked files with identical path sets at the audit baseline.\n- Latest release promotion: PR #23, merge commit `9095699db7ed2ae31df0e0aed081f70ed06a45671` (see repository PR record for canonical SHA).\n- Latest PR checks: CI `52480575421` and Branch policy `52480575378`, both successful on develop PR head `aa3e909d2c4a9bfd344c99a1142bea24fbed6d8a`.\n- Human approval enforcement remains an administrator action: the active main/develop rulesets currently require zero approving reviews. Do not claim one human approval is enforced until corrected and re-audited.\n- Remote contributor/documentation branches require cleanup after confirming their work is integrated; this evidence record does not assert they have been deleted.\n

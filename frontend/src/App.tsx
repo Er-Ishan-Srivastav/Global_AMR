@@ -223,7 +223,7 @@ export default function App() {
             <h2 className="text-lg font-semibold text-slate-950">Implementation status</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               The frontend and API currently provide a synthetic-fixture development path. Live
-              source ingestion, R2-backed production queries, vector retrieval and model-backed
+              source ingestion, Hugging Face Datasets (`hf://`)-backed production queries, vector retrieval and model-backed
               answers require their respective integration and release checks.
             </p>
             <a

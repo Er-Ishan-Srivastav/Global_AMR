@@ -27,10 +27,10 @@ Detailed evidence and limitations are maintained in [PHASE0_ACCEPTANCE_EVIDENCE.
 
 ## Governance qualifications retained
 
-- PR #14 and PR #16 have no submitted review records in the audit evidence. This gap is documented, not represented as reviewer approval.
+- PR #14, PR #16 and PR #23 have no submitted human review records in the audit evidence. No reviewer approval is inferred. This gap is documented, not represented as reviewer approval.
 - Green CI and branch-policy evidence is recorded for the verified develop integration commit. No separate post-merge workflow run was returned for the final main merge commit.
-- Contributor branch cleanup remains housekeeping and must not delete unique or unpushed work.
-- Future pull requests must complete their validation, safeguard and reviewer checklists. This freeze record does not waive normal review controls.
+- Contributor branch cleanup remains outstanding. The current audit found stale branches and six contributor branches diverged from main; verify each branch against current develop before deletion or reset.
+- Future pull requests must complete their validation and safeguard checklists. Active rulesets currently require zero human approvals; administrator action is required before the documented one-approval policy is enforced. This freeze record does not waive normal review controls.
 
 These qualifications do not block the start of Wave 1, but remain visible for auditability.
 
@@ -61,3 +61,4 @@ The following remain Wave 1 or later production-release work:
 Phase 0 should only be reopened for a material defect in the accepted baseline, a security issue, a broken contract or a demonstrated architectural blocker. New platform capabilities belong in Wave 1 and must not be added retrospectively to Phase 0.
 
 **Final disposition:** Phase 0 baseline accepted as sufficient; Phase 0 frozen; Wave 1 implementation authorized.
+\n\n## Current repository baseline (2026-12-29)\n\n- `develop`: `aa3e909d2c4a9bfd344c99a1142bea24fbed6d8a`.\n- `main`: `9095699db7ed2ae31df0e0aed081f70ed06a45671`.\n- PR #23 is the latest release promotion.\n- CI run `52480575421` and branch-policy run `52480575378` passed on the develop PR head.\n
