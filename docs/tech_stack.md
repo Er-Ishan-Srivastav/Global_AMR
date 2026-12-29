@@ -6,7 +6,7 @@ The authoritative scope and version policy are in docs/PHASE0_ARCHITECTURE_FREEZ
 |---|---|---|
 | Runtime | Python 3.11.x, Eclipse Temurin JDK 17, Node.js 22 LTS, uv | Local and containers |
 | Ingestion/contracts | Python source adapters, HTTPX/Requests, JSON Schema, Pydantic, SHA-256 manifests | Wave 1 |
-| Lakehouse storage | MinIO S3, Apache Iceberg REST Catalog, Parquet | Local core |
+| Lakehouse storage | SeaweedFS S3, Apache Iceberg REST Catalog, Parquet | Local core |
 | Distributed processing | Apache Spark / PySpark 3.5.7 | Local core |
 | Data quality | JSON Schema, Great Expectations, pytest | Wave 1 |
 | Gold transformation | dbt-duckdb | Wave 1 |
@@ -16,7 +16,7 @@ The authoritative scope and version policy are in docs/PHASE0_ARCHITECTURE_FREEZ
 | Model tracking | MLflow | Wave 2 |
 | Event streaming | Apache Kafka 4.4 KRaft + Spark Structured Streaming | Wave 3 conditional |
 | Workflow orchestration | Apache Airflow 3.4 | Wave 3 conditional |
-| Gold publication | boto3 S3 client, Cloudflare R2 | Wave 1 |
+| Gold publication | boto3 S3 client, Hugging Face Datasets (`hf://`) | Wave 1 |
 | Assistant | Pydantic AI v2; Ollama Qwen2.5-7B local/offline option; hosted LLM online option | Wave 2 |
 | RAG | Versioned knowledge corpus, retrieval/index technology selected by P6 after evaluation | Wave 2 |
 | Frontend | React 19, Vite, TypeScript, Tailwind, shadcn/ui, Apache ECharts 6.1, TanStack Query/Table | Wave 1 |
