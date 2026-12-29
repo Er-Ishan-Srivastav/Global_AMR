@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Validate shared JSONL contract fixtures and source-shaped sample CSV files."""
+
 from __future__ import annotations
 
 import sys

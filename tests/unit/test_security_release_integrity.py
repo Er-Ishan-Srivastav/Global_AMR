@@ -47,9 +47,7 @@ def test_default_s3_credentials_rejected_outside_local_env(monkeypatch):
 
     monkeypatch.setenv("AMR_ENV", "local")
     with pytest.raises(RuntimeError, match="forbidden outside AMR_ENV=local"):
-        validate_s3_credentials(
-            "amr_api_key", "amr_api_secret_change_me", "https://s3.example.org"
-        )
+        validate_s3_credentials("amr_api_key", "amr_api_secret_change_me", "https://s3.example.org")
 
 
 def test_publish_gold_enforces_path_allowlist_for_local_rejects_nested_and_omits_abs_path(

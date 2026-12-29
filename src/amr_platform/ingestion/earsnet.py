@@ -5,6 +5,7 @@ percentage resistant from total tested isolates) and flat tabular CSV exports.
 Enforces strict integer validation, controlled ISO-2/name -> ISO-3 country mapping
 with unmapped quarantine metadata, and NULL vs. 0 preservation.
 """
+
 from __future__ import annotations
 
 import csv
@@ -110,6 +111,7 @@ def _normalize_long_rows(
     source_release: str,
     strict_integrity: bool,
     pct_tolerance: float,
+    default_specimen_group: str | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     grouped: dict[tuple[str, str, int, str, str], dict[str, Any]] = {}
     warnings: list[str] = []
@@ -151,7 +153,8 @@ def _normalize_long_rows(
                 "year": year,
                 "pathogen": pathogen,
                 "antimicrobial": antimicrobial,
-                "specimen_group": _pick(src, ("specimen_group", "specimen")) or "BLOOD_OR_CSF",
+                "specimen_group": _pick(src, ("specimen_group", "specimen"))
+                or default_specimen_group,
                 "measure_type": "percent_resistant",
                 "resistant_count": None,
                 "tested_count": None,
@@ -199,6 +202,7 @@ def normalize_earsnet_clinical(
     source_release: str = "unspecified",
     strict_integrity: bool = False,
     pct_tolerance: float = 1.0,
+    default_specimen_group: str | None = None,
 ) -> dict[str, Any]:
     """Normalize ECDC EARS-Net export (long or flat CSV) into canonical clinical grain."""
     source, output = Path(input_path), Path(output_path)
@@ -219,6 +223,7 @@ def normalize_earsnet_clinical(
                 source_release=source_release,
                 strict_integrity=strict_integrity,
                 pct_tolerance=pct_tolerance,
+                default_specimen_group=default_specimen_group,
             )
         else:
             fmt = "flat"
@@ -268,7 +273,7 @@ def normalize_earsnet_clinical(
                         "year": year,
                         "pathogen": mapped["pathogen"],
                         "antimicrobial": mapped["antimicrobial"],
-                        "specimen_group": mapped["specimen_group"] or "BLOOD_OR_CSF",
+                        "specimen_group": mapped["specimen_group"] or default_specimen_group,
                         "measure_type": "percent_resistant",
                         "resistant_count": res,
                         "tested_count": tested,

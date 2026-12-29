@@ -1,4 +1,5 @@
 """Build local Silver tables from the NCBI Isolates Browser Bronze Parquet."""
+
 from __future__ import annotations
 
 import argparse
@@ -13,8 +14,12 @@ from amr_platform.ingestion.ncbi_isolates_browser import (
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Bronze NCBI Parquet")
-    parser.add_argument("--output-dir", type=Path, required=True, help="New Silver output directory")
-    parser.add_argument("--source-release", required=True, help="Immutable source snapshot identifier")
+    parser.add_argument(
+        "--output-dir", type=Path, required=True, help="New Silver output directory"
+    )
+    parser.add_argument(
+        "--source-release", required=True, help="Immutable source snapshot identifier"
+    )
     parser.add_argument("--cohort-id", default="who-relevant-50k-phase0")
     parser.add_argument("--expected-isolates", type=int, default=50_000)
     args = parser.parse_args()

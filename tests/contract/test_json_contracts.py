@@ -9,6 +9,7 @@ def test_all_contract_groups_and_sample_csvs_validate():
     checks = validate_all_contract_fixtures(Path(__file__).resolve().parents[2])
     assert len(checks) == 12
 
+
 def test_every_required_schema_is_exercised():
     required = {
         "who_glass.schema.json",
@@ -51,8 +52,7 @@ def test_canonical_dimensions_match_mock_generator_keys():
 
     countries = {row["country_iso3"]: row["country_name"] for row in rows("dim_country_iso3.csv")}
     organisms = {
-        row["organism_id"]: row["organism_name"]
-        for row in rows("dim_organism_taxonomy.csv")
+        row["organism_id"]: row["organism_name"] for row in rows("dim_organism_taxonomy.csv")
     }
     classes = {
         row["antibiotic_class_id"]: row["antibiotic_class_name"]

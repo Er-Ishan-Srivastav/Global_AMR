@@ -17,12 +17,16 @@ def _bronze_pair(tmp_path, isolates_csv, findings_csv):
     bronze = tmp_path / "bronze"
     bronze.mkdir()
     build_bronze(
-        isolates, bronze / "isolates.parquet",
-        data_source="SYNTHETIC_FIXTURE", source_release="test-release",
+        isolates,
+        bronze / "isolates.parquet",
+        data_source="SYNTHETIC_FIXTURE",
+        source_release="test-release",
     )
     build_bronze(
-        findings, bronze / "findings.parquet",
-        data_source="SYNTHETIC_FIXTURE", source_release="test-release",
+        findings,
+        bronze / "findings.parquet",
+        data_source="SYNTHETIC_FIXTURE",
+        source_release="test-release",
     )
     return bronze / "isolates.parquet", bronze / "findings.parquet"
 
@@ -77,14 +81,17 @@ def test_silver_rejects_mismatched_bronze_release_metadata(tmp_path):
     )
     # Rebuild findings with a different release.
     from amr_platform.transforms.bronze import build_bronze
+
     source = tmp_path / "source" / "findings.csv"
     source.write_text(
         "isolate_id,finding_type,data_source,source_release,ingested_at\n",
         encoding="utf-8",
     )
     build_bronze(
-        source, tmp_path / "bronze" / "other.parquet",
-        data_source="SYNTHETIC_FIXTURE", source_release="other-release",
+        source,
+        tmp_path / "bronze" / "other.parquet",
+        data_source="SYNTHETIC_FIXTURE",
+        source_release="other-release",
     )
     with pytest.raises(ValueError, match="source_release metadata mismatch"):
         build_silver(isolates, tmp_path / "bronze" / "other.parquet", tmp_path / "silver")

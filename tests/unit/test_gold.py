@@ -18,11 +18,35 @@ def _write_parquet(path: Path, rows: list[dict], metadata: dict[str, str]) -> No
 
 
 def _clinical(path: Path) -> None:
-    fields = ["country_name", "country_code", "year", "pathogen", "antimicrobial", "specimen_group", "resistant_count", "tested_count", "data_source", "source_release"]
+    fields = [
+        "country_name",
+        "country_code",
+        "year",
+        "pathogen",
+        "antimicrobial",
+        "specimen_group",
+        "resistant_count",
+        "tested_count",
+        "data_source",
+        "source_release",
+    ]
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
-        writer.writerow(dict(country_name="India", country_code="IND", year=2024, pathogen="E. coli", antimicrobial="Drug A", specimen_group="blood", resistant_count=4, tested_count=10, data_source="SYNTHETIC_FIXTURE", source_release="who-fixture-1"))
+        writer.writerow(
+            dict(
+                country_name="India",
+                country_code="IND",
+                year=2024,
+                pathogen="E. coli",
+                antimicrobial="Drug A",
+                specimen_group="blood",
+                resistant_count=4,
+                tested_count=10,
+                data_source="SYNTHETIC_FIXTURE",
+                source_release="who-fixture-1",
+            )
+        )
 
 
 def test_gold_uses_all_eligible_isolates_including_zero_hit_isolates(tmp_path: Path) -> None:
@@ -33,9 +57,30 @@ def test_gold_uses_all_eligible_isolates_including_zero_hit_isolates(tmp_path: P
     output = tmp_path / "gold"
     _clinical(clinical)
     isolates = [
-        {"isolate_id": "I1", "organism_name": "E. coli", "country_code": "IND", "collection_year": 2024, "asm_acc": "GCA_1", "assembly_eligible": True},
-        {"isolate_id": "I2", "organism_name": "E. coli", "country_code": "IND", "collection_year": 2024, "asm_acc": "GCA_2", "assembly_eligible": True},
-        {"isolate_id": "I3", "organism_name": "E. coli", "country_code": "IND", "collection_year": 2024, "asm_acc": None, "assembly_eligible": False},
+        {
+            "isolate_id": "I1",
+            "organism_name": "E. coli",
+            "country_code": "IND",
+            "collection_year": 2024,
+            "asm_acc": "GCA_1",
+            "assembly_eligible": True,
+        },
+        {
+            "isolate_id": "I2",
+            "organism_name": "E. coli",
+            "country_code": "IND",
+            "collection_year": 2024,
+            "asm_acc": "GCA_2",
+            "assembly_eligible": True,
+        },
+        {
+            "isolate_id": "I3",
+            "organism_name": "E. coli",
+            "country_code": "IND",
+            "collection_year": 2024,
+            "asm_acc": None,
+            "assembly_eligible": False,
+        },
     ]
     finding_rows = [
         {"isolate_id": "I1", "gene_symbol": "blaEXAMPLE", "is_amr_gene_finding": True},
@@ -70,15 +115,9 @@ def test_gold_uses_all_eligible_isolates_including_zero_hit_isolates(tmp_path: P
     assert clinical_coverage["missing_date_pct"] is None
 
     # Gold Parquet metadata must preserve independent source provenance.
-    clinical_meta = pq.read_metadata(
-        output / "clinical_trend.parquet"
-    ).metadata
-    genomic_meta = pq.read_metadata(
-        output / "genomic_gene_summary.parquet"
-    ).metadata
-    coverage_meta = pq.read_metadata(
-        output / "data_coverage.parquet"
-    ).metadata
+    clinical_meta = pq.read_metadata(output / "clinical_trend.parquet").metadata
+    genomic_meta = pq.read_metadata(output / "genomic_gene_summary.parquet").metadata
+    coverage_meta = pq.read_metadata(output / "data_coverage.parquet").metadata
 
     assert clinical_meta[b"data_source"] == b"WHO_GLASS"
     assert clinical_meta[b"source_release"] == b"who-fixture-1"

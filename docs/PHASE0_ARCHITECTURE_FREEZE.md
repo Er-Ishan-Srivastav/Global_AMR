@@ -1,3 +1,8 @@
+> **Status Amendment (2026-12-29 — Phase 0 Complete / Wave 1 Active):** This Day-0 charter is retained as the historical architecture-freeze record. Phase 0 platform implementation is now complete on `develop` (`ceb837b`) and `main` (`71b5d9f`). Two ratified zero-cost amendments supersede the original Day-0 infrastructure references below (see `docs/decisions.md`):
+> - **ADR-002:** Digest-pinned **SeaweedFS** (`weed mini`: S3 `:8333` + Iceberg REST `:8181`) replaces archived MinIO Community Edition.
+> - **ADR-008:** Fail-closed **Hugging Face Datasets (`hf://`)** replaces credit-card-gated Cloudflare R2.
+> - See `docs/PHASE0_ACCEPTANCE_EVIDENCE.md` and `docs/STAGE_ITERATION_LOG.md` for current implementation status and explicit non-claims.
+
 # Phase 0 — Architecture & Project Readiness Freeze
 
 **Project:** Global AMR Data Hub — Decoupled Lakehouse & Cloud Serving Platform  

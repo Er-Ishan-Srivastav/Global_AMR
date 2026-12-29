@@ -5,6 +5,7 @@ Column aliases are explicit and can be extended when a specific GLASS release is
 Supports optional WHO GLASS dashboard preamble skipping (e.g., 8 metadata lines) and
 printed-versus-recomputed percentage integrity checks without misusing TotalSpecimenIsolates.
 """
+
 from __future__ import annotations
 
 import csv

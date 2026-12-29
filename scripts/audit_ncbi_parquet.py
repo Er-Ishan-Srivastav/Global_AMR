@@ -1,4 +1,3 @@
-
 import json
 from pathlib import Path
 
@@ -24,9 +23,7 @@ def main():
     table = pq.read_table(FILE)
     df = table.to_pandas()
 
-    df["genotype_record_count"] = (
-        df["AMR_genotypes"].apply(count_genotypes)
-    )
+    df["genotype_record_count"] = df["AMR_genotypes"].apply(count_genotypes)
 
     print("\n=== DATASET ===")
     print("Rows:", len(df))
@@ -54,9 +51,7 @@ def main():
 
     print("\n=== GENOTYPE CONSISTENCY ===")
 
-    df["count_matches"] = (
-        df["number_amr_genes"] == df["genotype_record_count"]
-    )
+    df["count_matches"] = df["number_amr_genes"] == df["genotype_record_count"]
 
     mismatches = df.loc[
         ~df["count_matches"],
@@ -68,12 +63,9 @@ def main():
         ],
     ]
 
-    print("Total nested genotype records:",
-          int(df["genotype_record_count"].sum()))
-    print("Records with findings:",
-          int((df["genotype_record_count"] > 0).sum()))
-    print("Zero-hit isolates:",
-          int((df["number_amr_genes"] == 0).sum()))
+    print("Total nested genotype records:", int(df["genotype_record_count"].sum()))
+    print("Records with findings:", int((df["genotype_record_count"] > 0).sum()))
+    print("Zero-hit isolates:", int((df["number_amr_genes"] == 0).sum()))
     print("Count mismatches:", len(mismatches))
 
     mismatches.to_csv(
@@ -87,9 +79,7 @@ def main():
         "50k_records": len(df) == 50000,
         "10_taxonomic_groups": df["taxgroup_name"].nunique() == 10,
         "5000_per_group": bool((summary["isolates"] == 5000).all()),
-        "unique_assembly_accessions": (
-            df["asm_acc"].nunique() == len(df)
-        ),
+        "unique_assembly_accessions": (df["asm_acc"].nunique() == len(df)),
         "genotype_count_consistency": len(mismatches) == 0,
     }
 
@@ -99,15 +89,9 @@ def main():
     report = {
         "rows": len(df),
         "columns": len(table.column_names),
-        "total_genotype_records": int(
-            df["genotype_record_count"].sum()
-        ),
-        "isolates_with_findings": int(
-            (df["genotype_record_count"] > 0).sum()
-        ),
-        "zero_hit_isolates": int(
-            (df["number_amr_genes"] == 0).sum()
-        ),
+        "total_genotype_records": int(df["genotype_record_count"].sum()),
+        "isolates_with_findings": int((df["genotype_record_count"] > 0).sum()),
+        "zero_hit_isolates": int((df["number_amr_genes"] == 0).sum()),
         "genotype_count_mismatches": len(mismatches),
         "checks": checks,
     }

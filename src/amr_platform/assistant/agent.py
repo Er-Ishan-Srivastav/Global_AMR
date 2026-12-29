@@ -1,4 +1,5 @@
 """Safe deterministic assistant fallback; live RAG/LLM tools are future integration work."""
+
 from __future__ import annotations
 
 import os

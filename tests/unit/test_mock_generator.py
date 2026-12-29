@@ -13,7 +13,5 @@ def test_mock_generator_is_deterministic_and_explicitly_synthetic(tmp_path: Path
     with first.open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
     assert rows
-    assert {row["data_source"] for row in rows} == {
-        "SYNTHETIC_FIXTURE_NOT_REAL_SURVEILLANCE"
-    }
+    assert {row["data_source"] for row in rows} == {"SYNTHETIC_FIXTURE_NOT_REAL_SURVEILLANCE"}
     assert {row["data_confidence"] for row in rows}.issubset({"low", "medium", "high"})

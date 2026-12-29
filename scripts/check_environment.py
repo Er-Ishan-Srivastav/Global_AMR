@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fail fast unless the local runtime is Python 3.11.x and Eclipse Temurin JDK 17."""
+
 from __future__ import annotations
 
 import shutil
@@ -31,7 +32,9 @@ def main() -> int:
     major_ok = "java.specification.version = 17" in output or 'version "17' in output
     vendor_ok = "Eclipse Adoptium" in output or "Temurin" in output
     if result.returncode != 0 or not major_ok or not vendor_ok:
-        print("Eclipse Temurin JDK 17 is required. Detected Java details:\n" + output, file=sys.stderr)
+        print(
+            "Eclipse Temurin JDK 17 is required. Detected Java details:\n" + output, file=sys.stderr
+        )
         return 1
 
     uv_status = "installed" if shutil.which("uv") else "not found (pip fallback active)"

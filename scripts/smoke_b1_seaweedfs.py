@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Gate B1/G2 smoke check: DuckDB fallback, SeaweedFS least-privilege IAM, S3, and Iceberg REST."""
+
 from __future__ import annotations
 
 import json
@@ -76,9 +77,7 @@ def _verify_iceberg_rest_lifecycle(
         raise RuntimeError(f"Iceberg REST /v1/config returned HTTP {code}: {body[:200]}")
     cfg: dict[str, Any] = json.loads(body)
     prefix = (
-        cfg.get("overrides", {}).get("prefix")
-        or cfg.get("defaults", {}).get("prefix")
-        or ""
+        cfg.get("overrides", {}).get("prefix") or cfg.get("defaults", {}).get("prefix") or ""
     ).strip("/")
     base = f"{rest_url}/v1/{prefix}" if prefix else f"{rest_url}/v1"
 
@@ -129,9 +128,7 @@ def _verify_iceberg_rest_lifecycle(
     if t_code not in {200, 201}:
         raise RuntimeError(f"Create Iceberg table failed (HTTP {t_code}): {t_body[:200]}")
 
-    lt_code, lt_body = _http_request(
-        f"{base}/namespaces/{ns}/tables", headers=headers, retries=2
-    )
+    lt_code, lt_body = _http_request(f"{base}/namespaces/{ns}/tables", headers=headers, retries=2)
     if lt_code != 200 or tbl not in lt_body:
         raise RuntimeError(f"List Iceberg tables failed (HTTP {lt_code}): {lt_body[:200]}")
 
@@ -174,9 +171,11 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         pq_path = Path(tmp) / "smoke.parquet"
         pq.write_table(pa.table({"country_iso3": ["IND", "GBR"], "tested_n": [120, 95]}), pq_path)
-        rows = duckdb.connect(":memory:").execute(
-            "SELECT COUNT(*), SUM(tested_n) FROM read_parquet(?)", [str(pq_path)]
-        ).fetchone()
+        rows = (
+            duckdb.connect(":memory:")
+            .execute("SELECT COUNT(*), SUM(tested_n) FROM read_parquet(?)", [str(pq_path)])
+            .fetchone()
+        )
         assert rows == (2, 215), f"Unexpected DuckDB fallback result: {rows}"
         print(f"PASS DuckDB local Parquet fallback verified: {rows}")
 
@@ -219,6 +218,12 @@ def main() -> int:
         return 1
     except ClientError:
         print("PASS Least-privilege IAM verified: amr_api_reader blocked from S3 PutObject")
+    try:
+        s3_reader.delete_object(Bucket=bucket, Key="health.txt")
+        print("FAIL: Read-only API identity unexpectedly deleted an S3 object!", file=sys.stderr)
+        return 1
+    except ClientError:
+        print("PASS Least-privilege IAM verified: amr_api_reader blocked from S3 DeleteObject")
     s3_writer.delete_object(Bucket=bucket, Key="health.txt")
     print(f"PASS SeaweedFS S3 write(spark)/read(api)/delete verified at {s3_url}")
 
@@ -238,18 +243,14 @@ def main() -> int:
     if cfg_code == 200:
         cfg = json.loads(cfg_body)
         prefix = (
-            cfg.get("overrides", {}).get("prefix")
-            or cfg.get("defaults", {}).get("prefix")
-            or ""
+            cfg.get("overrides", {}).get("prefix") or cfg.get("defaults", {}).get("prefix") or ""
         ).strip("/")
         base = f"{rest_url}/v1/{prefix}" if prefix else f"{rest_url}/v1"
         deny_code, _ = _http_request(
             f"{base}/namespaces",
             method="POST",
             headers=api_headers,
-            body=json.dumps({"namespace": ["amr_forbidden_ns"], "properties": {}}).encode(
-                "utf-8"
-            ),
+            body=json.dumps({"namespace": ["amr_forbidden_ns"], "properties": {}}).encode("utf-8"),
             retries=1,
         )
         if deny_code != 403:
@@ -259,6 +260,45 @@ def main() -> int:
             )
             return 1
         print("PASS Least-privilege Iceberg verified: amr_api_reader blocked (HTTP 403)")
+
+    # Verify Spark batch writer cannot escalate privileges via PutTableBucketPolicy
+    from botocore.auth import SigV4Auth
+    from botocore.awsrequest import AWSRequest
+    from botocore.credentials import Credentials
+
+    pol_body = json.dumps(
+        {
+            "tableBucketARN": f"arn:aws:s3tables:us-east-1:000000000000:bucket/{warehouse}",
+            "resourcePolicy": json.dumps({"Version": "2012-10-17", "Statement": []}),
+        }
+    ).encode("utf-8")
+    aws_req = AWSRequest(
+        method="POST",
+        url=s3_url.rstrip("/") + "/",
+        data=pol_body,
+        headers={
+            "Content-Type": "application/x-amz-json-1.1",
+            "X-Amz-Target": "S3Tables.PutTableBucketPolicy",
+        },
+    )
+    SigV4Auth(Credentials(spark_key, spark_secret), "s3tables", "us-east-1").add_auth(aws_req)
+    esc_code, _ = _http_request(
+        s3_url.rstrip("/") + "/",
+        method="POST",
+        headers=dict(aws_req.headers.items()),
+        body=pol_body,
+        retries=1,
+    )
+    if esc_code not in {401, 403}:
+        print(
+            f"FAIL: amr_spark_writer PutTableBucketPolicy expected 403, got {esc_code}",
+            file=sys.stderr,
+        )
+        return 1
+    print(
+        f"PASS Least-privilege Admin guard verified: amr_spark_writer blocked from "
+        f"PutTableBucketPolicy (HTTP {esc_code})"
+    )
 
     return 0
 
