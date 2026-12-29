@@ -2,47 +2,44 @@
 
 ## Authoritative runtime
 
-- Python 3.11.x (pinned by .python-version, Docker image and CI).
-- Eclipse Temurin JDK 17 for Spark.
-- PySpark 3.5.7, Py4J 0.10.9.7, DuckDB 2.0.1. PyArrow is pinned to 12.0.1 to remain within the documented PySpark 3.5.7 Arrow integration range.
-- dbt-duckdb 1.11.1 is the maintained adapter pin; avoid the yanked 1.9.1 release.
-- Node.js 22 for the React/Vite frontend.
-- Windows 10/11 contributors should use Docker Desktop with WSL2 backend. Native Windows PySpark is not the supported batch baseline.
+- **Python 3.11.18** (pinned by `.python-version`, `Dockerfile`, and GitHub Actions CI).
+- **Eclipse Temurin JDK 17** for PySpark 3.5.7.
+- **Core Python pins (`requirements.txt`):** `pyspark==3.5.7`, `pyarrow==17.0.0`, `duckdb==2.0.1`, `dbt-duckdb==1.11.1`, `huggingface-hub==0.27.1`, `fastapi==0.115.6`, `pytest==8.3.4`, `ruff==0.9.6`.
+- **Node.js 22** with `frontend/package-lock.json` (`npm ci`) for React 19 / Vite 6 / Apache ECharts 6.1.
+- **Windows 10/11 contributors:** Use Docker Desktop with WSL2 backend (`docker compose --profile core`). Native Windows PySpark is not the supported batch baseline.
 
-## Windows Git Bash setup
+## Docker-first verification (recommended for all 6 team members)
 
-Python virtual environments created on Windows use Scripts, not bin.
-
-~~~bash
-cd /d/amr_implementation_kit
-py -3.11 -m venv .venv
-source .venv/Scripts/activate
-python --version
-python -m pip install --upgrade pip setuptools wheel
-python -m pip install -r requirements.txt
-python scripts/check_environment.py
-pytest tests/unit -q
-pytest tests/contract -q
-python scripts/run_pipeline.py --config config/local.yaml --mode mock --stage all
-~~~
-
-GNU Make is not required for Windows Git Bash. Run the Python commands directly, or install GNU Make separately. WSL2 uses .venv/bin/activate and may use the Makefile targets.
-
-## Core services
-
-~~~bash
+```bash
 cp .env.example .env
 docker compose --profile core up -d --build
-cd frontend && npm install && npm run dev
-~~~
+docker compose --profile core exec api bash -c \
+  "python --version && ruff check . && PYTHONPATH=src pytest -q && python scripts/smoke_b1_seaweedfs.py"
+```
 
-- React frontend: http://localhost:5173
-- FastAPI and OpenAPI: http://localhost:8000/docs
-- Health: http://localhost:8000/health
-- MinIO console: http://localhost:9001
+## Optional local Python virtual environment (Windows Git Bash / WSL2)
 
-The stream profile adds Kafka 4.4 KRaft. The orchestrate profile adds Airflow 3.4 and MLflow. Do not enable these profiles during initial core bring-up.
+Do not share a `.venv` across Windows and WSL2.
+
+```bash
+# Windows Git Bash: source .venv/Scripts/activate | WSL2/Linux: source .venv/bin/activate
+uv venv .venv --python 3.11
+source .venv/Scripts/activate
+uv pip install -r requirements.txt
+python scripts/check_environment.py
+PYTHONPATH=src pytest -q
+```
+
+## Core services (`--profile core`)
+
+- React frontend: `http://localhost:5173`
+- FastAPI & OpenAPI: `http://localhost:8000/docs` (`/health`)
+- SeaweedFS S3 Gateway: `http://localhost:8333`
+- SeaweedFS Apache Iceberg REST Catalog: `http://localhost:8181`
+- SeaweedFS Filer / Master UI: `http://localhost:8888` / `http://localhost:9333`
+
+Optional profiles: `mlops` (MLflow `:5000`, Wave 2), `stream` (Kafka 4.4 KRaft `:9092`, Wave 3), and `orchestrate` (Airflow 3.4 `:8080`, Wave 3).
 
 ## Memory and path policy
 
-config/local.yaml is authoritative for pilot filters and relative data paths. Spark driver memory is capped at 3g; DuckDB is configured for 2GB. Do not hardcode machine-specific paths. .env.example contains environment placeholders only; never commit real secrets.
+`config/local.yaml` is authoritative for relative data paths and hardware caps (`spark.driver.memory: 3g`, `duckdb_memory_limit: 2GB`, `seaweedfs` `1g`, `api` `4g`). Never hardcode machine-specific paths or personal GCP project IDs in source code.

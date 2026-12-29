@@ -20,19 +20,16 @@ spark:
 
 lakehouse:
   object_store: seaweedfs
+  table_format: iceberg
   s3_endpoint: http://localhost:8333
   iceberg_rest_uri: http://localhost:8181
   warehouse_bucket: amr-iceberg
   catalog_name: lakehouse
-  bucket: amr-lakehouse
-  table_format: iceberg
-  rest_catalog_uri: http://localhost:8181
 
 cloud:
   provider: huggingface_datasets
   dataset_repo: ""
-  bucket: global-amr-gold
-  publish_prefix: gold/v1
+  publish_prefix: v1
 
 pilot_filters:
   country_iso3: [IND, GBR]
@@ -67,10 +64,9 @@ ml:
     min_child_weight: 5
     subsample: 0.8
     reg_lambda: 2.0
-  min_forecast_years: 6
   mlflow_tracking_uri: http://localhost:5000
 
-# Higher-resource or later-stage features remain opt-in.
+# Higher-resource or out-of-scope features remain disabled.
 optional:
   wastewater_enabled: false
   forecasting_enabled: false

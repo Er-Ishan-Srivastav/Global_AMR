@@ -13,6 +13,7 @@ from slowapi.util import get_remote_address
 from amr_platform.assistant.agent import answer_hub_question
 from amr_platform.assistant.schemas import AskRequest, AskResponse
 from amr_platform.config import PROJECT_ROOT, load_config, resolve_data_path
+from amr_platform.serving.duckdb import query_allowlisted_gold
 
 limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(
@@ -93,21 +94,9 @@ def _query_feature_rows(
 
 
 def _gold_parquet_query(filename: str, limit: int) -> list[dict[str, Any]]:
-    """Read a single curated Gold Parquet table with a bounded read-only query."""
-    config = load_config()
-    gold_dir = resolve_data_path(config, "gold")
-    path = (gold_dir / filename).resolve()
-    if gold_dir.resolve() not in path.parents or not path.is_file():
-        return []
-    escaped = path.as_posix().replace("'", "''")
-    memory_limit = os.environ.get(
-        "AMR_DUCKDB_MEMORY_LIMIT",
-        config.get("serving", {}).get("duckdb_memory_limit", "2GB"),
-    )
-    with duckdb.connect(database=":memory:", config={"memory_limit": str(memory_limit)}) as db:
-        return db.execute(
-            f"SELECT * FROM read_parquet('{escaped}') LIMIT ?", [limit]
-        ).fetchdf().to_dict(orient="records")
+    """Read an allowlisted Gold Parquet table via the hardened DuckDB helper."""
+    table_name = filename.removesuffix(".parquet")
+    return query_allowlisted_gold(table_name, limit=limit)
 
 
 @app.get("/v1/gold/clinical")
@@ -167,6 +156,12 @@ def get_catalog() -> dict[str, Any]:
                 "id": "who_glass",
                 "name": "WHO GLASS-AMR / AMC",
                 "grain": "Country x year x organism x antibiotic x specimen",
+                "phase": "Core",
+            },
+            {
+                "id": "ecdc_earsnet",
+                "name": "ECDC EARS-Net (Surveillance Atlas)",
+                "grain": "Country x year x organism x antimicrobial (blood/CSF benchmark)",
                 "phase": "Core",
             },
             {

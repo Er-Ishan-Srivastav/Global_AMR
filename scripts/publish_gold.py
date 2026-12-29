@@ -13,7 +13,25 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ALLOWED = {".parquet", ".csv", ".json", ".jsonl"}
+ALLOWED_EXTENSIONS = {".parquet", ".csv", ".json", ".jsonl"}
+PUBLIC_GOLD_ALLOWLIST = frozenset(
+    {
+        # Canonical Wave 1 Gold marts
+        "gold_clinical_glass.parquet",
+        "gold_benchmark_earsnet.parquet",
+        "gold_genomic_ncbi.parquet",
+        "gold_gene_sharing.parquet",
+        "gold_contig_cooccurrence.parquet",
+        "gold_coverage_matrix.parquet",
+        "gold_trend_reliability.parquet",
+        # Phase 0 Gold builder marts
+        "clinical_trend.parquet",
+        "genomic_gene_summary.parquet",
+        "data_coverage.parquet",
+        # Approved quality scorecard
+        "dq_scorecard.json",
+    }
+)
 
 
 def sha256_file(path: Path) -> str:
@@ -31,6 +49,17 @@ def _validate_contracts() -> list[str]:
     from amr_platform.contract_validation import validate_all_contract_fixtures
 
     return validate_all_contract_fixtures(ROOT)
+
+
+def _inspect_parquet(path: Path, *, block_synthetic: bool) -> None:
+    import pyarrow.parquet as pq
+
+    pf = pq.ParquetFile(path)
+    meta = pf.schema_arrow.metadata or {}
+    status = meta.get(b"data_status", b"").decode("utf-8", errors="replace").strip().casefold()
+    source = meta.get(b"data_source", b"").decode("utf-8", errors="replace").strip().casefold()
+    if block_synthetic and (status == "synthetic" or "synthetic" in source or "mock" in source):
+        raise ValueError(f"Synthetic/mock Parquet metadata detected in {path.name}")
 
 
 def main() -> int:
@@ -59,23 +88,32 @@ def main() -> int:
     except Exception as exc:
         parser.error(f"Fail-closed contract gate failed: {exc}")
 
-    files = sorted(
+    candidate_files = sorted(
         path
         for path in gold.rglob("*")
         if path.is_file()
-        and path.suffix.lower() in ALLOWED
+        and path.suffix.lower() in ALLOWED_EXTENSIONS
         and path.name not in {"release_metadata.json", "source_manifest.csv"}
     )
+    if args.target == "huggingface":
+        disallowed = [p.name for p in candidate_files if p.name not in PUBLIC_GOLD_ALLOWLIST]
+        if disallowed:
+            parser.error(
+                "Refusing to publish non-allowlisted files to Hugging Face: "
+                + ", ".join(sorted(set(disallowed)))
+            )
+    files = candidate_files
     if not files:
         parser.error(f"No eligible Gold artifacts found in {gold}")
+
+    block_synthetic = args.target == "huggingface" or not args.allow_synthetic
     for path in files:
         if path.suffix.lower() == ".parquet":
             try:
-                import pyarrow.parquet as pq
-
-                pq.read_metadata(path)
+                _inspect_parquet(path, block_synthetic=block_synthetic)
             except Exception as exc:
-                parser.error(f"Unreadable Parquet artifact {path}: {exc}")
+                parser.error(f"Parquet gate failed for {path}: {exc}")
+
     entries = [
         {
             "path": path.relative_to(gold).as_posix(),
