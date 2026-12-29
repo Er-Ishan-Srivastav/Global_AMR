@@ -1,9 +1,11 @@
 # Phase 0 Acceptance Evidence Record
 
 **Verification date:** 2026-12-29  
-**Verified integration commit (`develop`):** `ceb837bf61efb4fe38863c4196354baacf81615a` (PR #13)  
-**Verified baseline promotion (`main`):** `71b5d9fc4efeb3b4a1cdf4f57188684f91d8722a` (PR #14)  
-**Classification:** **Phase 0 Platform Baseline Complete — Wave 1 Implementation Active (Not Production-Deployed)**
+**Verified integration baseline (develop):** 3e1ab22f57d0fed36c810d27a6c838b871d493f6 (PR #15 merge; CI and branch-policy runs successful)  
+**Release promotion (main):** 5f7ffcedc077310a374719b003d12f461d52abbd (PR #16 merge)  
+**Classification:** **Phase 0 Platform Baseline Complete and Frozen — GO for Wave 1 (Not Production-Deployed)**
+
+> Commit references distinguish the verified development baseline from its subsequent promotion to main. The successful CI runs cited below are attached to the develop integration commit, not to the final main merge commit.
 
 ---
 
@@ -11,22 +13,22 @@
 
 | Capability | Status | Evidence |
 |---|---|---|
-| Python 3.11.18 + Temurin JDK 17 + Node 22 CI | **CI-verified** | GitHub Actions CI (`ruff check .`, unit/contract tests, isolated mock pipeline, `npm ci`, `tsc --noEmit`, `vite build`) |
-| Loopback binding + 3-role least-privilege SeaweedFS IAM | **Locally runtime-verified** | `docker-compose.yml` (`127.0.0.1` binds); `scripts/smoke_b1_seaweedfs.py` verifies `amr_api_reader` blocked from S3 `PutObject`/`DeleteObject` and Iceberg `CreateNamespace` (HTTP `403`), and `amr_spark_writer` blocked from `PutTableBucketPolicy` (HTTP `403`) |
-| Arbitrary SQL removal & non-local startup fail-fast | **CI-verified** | `query_gold` removed from `duckdb.py`; `validate_runtime_security()` blocks insecure CORS, dev S3 credentials, and mock mode in `AMR_ENV=production` |
-| Live Gate G2: PySpark 3.5 -> SeaweedFS Iceberg v2 commit & restart persistence | **Locally runtime-verified** | `scripts/verify_spark_iceberg_seaweedfs.py` (`--phase write`, `docker compose restart seaweedfs`, `--phase verify-persist`, `--phase cleanup`) |
-| Unified release-publisher allowlist & synthetic metadata block | **CI-verified** | `scripts/publish_gold.py` enforces identical relative-path allowlist for local & Hugging Face, blocks symlinks/traversal, strips absolute machine paths |
-| Real-shape adapters (WHO GLASS, ECDC EARS-Net, NCBI/MicroBIGG-E, ISO-3 geo) | **Unit-tested** | 50k NCBI Parquet audited (`50,000` unique `target_acc`/`asm_acc`, `0` genotype mismatches) and stamped in `docs/source_manifest.csv` |
-| Full WHO GLASS + EARS-Net + CARD/ARO provenance & reconciliation | **Wave 1 pending** | Only `ncbi_isolates_browser_50k` is registered in `docs/source_manifest.csv` to date |
-| Complete 7 `dbt-duckdb` Gold `.sql` models + Great Expectations checkpoints | **Wave 1 pending** | `dbt/` currently contains project/schema config only; PyArrow/Pandera checks active |
-| Reliability rule engine & 6-baseline held-out reversal benchmark (`ml/anomaly.py`) | **Wave 1 pending** | Wilson 95% CI verified; `ml/anomaly.py` remains a Wave 1 deliverable |
-| Live Hugging Face Dataset publication & public API/frontend deployment | **Wave 1 pending** | Dry-run and allowlist verified; live public upload & Vercel/Render deploy pending real Gold marts |
+| Python 3.11.18 + Temurin JDK 17 + Node 22 CI | **CI-verified on develop** | GitHub Actions CI (Ruff lint/format, unit and contract tests, isolated mock pipeline, Compose profile validation, npm ci, TypeScript and Vite build) |
+| Loopback binding + 3-role least-privilege SeaweedFS IAM | **Locally runtime-verified** | docker-compose.yml loopback host bindings; scripts/smoke_b1_seaweedfs.py checks API reader write/delete/create denials and Spark writer policy-escalation denial |
+| Arbitrary SQL removal & non-local startup fail-fast | **Implemented; CI-validated** | query_gold removed from DuckDB serving surface; runtime security validation rejects insecure production configuration |
+| Live Gate G2: PySpark 3.5 -> SeaweedFS Iceberg v2 commit & restart persistence | **Locally runtime-verified** | scripts/verify_spark_iceberg_seaweedfs.py write, restart, verify-persist and cleanup sequence |
+| Unified release-publisher allowlist & synthetic metadata block | **CI-validated** | scripts/publish_gold.py applies relative-path allowlisting, symlink/traversal protections and synthetic publication safeguards |
+| Real-shape adapters (WHO GLASS, ECDC EARS-Net, NCBI/MicroBIGG-E, ISO-3 geo) | **Unit-tested** | 50k NCBI Parquet cohort audited (50,000 unique target/assembly accession records; zero reported genotype count mismatches) and registered in docs/source_manifest.csv |
+| Full WHO GLASS + EARS-Net + CARD/ARO provenance & reconciliation | **Wave 1 pending** | Only ncbi_isolates_browser_50k is registered in the source manifest |
+| Complete 7 dbt-duckdb Gold SQL models + Great Expectations checkpoints | **Wave 1 pending** | dbt project/schema configuration exists; canonical SQL marts and Great Expectations checkpoints remain Wave 1 |
+| Reliability rule engine & 6-baseline held-out reversal benchmark | **Wave 1 pending** | Wilson 95% CI/confidence-tier foundation exists; anomaly engine and benchmark remain Wave 1 |
+| Live Hugging Face Dataset publication & public API/frontend deployment | **Wave 1 pending** | Publisher dry-run and safeguards are verified; live release and public deployment remain Wave 1 |
 
----
+## 2. Recorded Local Gate G2 Persistence Evidence
 
-## 2. Recorded Local Gate G2 Persistence Evidence (2026-12-29T05:56Z)
+The recorded verification used digest-pinned SeaweedFS (chrislusf/seaweedfs@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef).
 
-Exact commands executed against digest-pinned SeaweedFS (`chrislusf/seaweedfs@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef`):
+The documented sequence:
 
 ```bash
 docker compose --profile core up -d --build
@@ -41,7 +43,7 @@ docker compose --profile core exec api python scripts/verify_spark_iceberg_seawe
 docker compose --profile core exec api python scripts/verify_spark_iceberg_seaweedfs.py --phase cleanup
 ```
 
-Observed snapshot survival across `global_amr-seaweedfs-1` container restart:
+Observed snapshot survival across the global_amr-seaweedfs-1 container restart:
 
 ```json
 {
@@ -61,8 +63,33 @@ Observed snapshot survival across `global_amr-seaweedfs-1` container restart:
 }
 ```
 
----
+## 3. CI Evidence and Scope
 
-## 3. Explicit Non-Claims
+Successful GitHub Actions runs associated with the verified develop integration commit 3e1ab22f57d0fed36c810d27a6c838b871d493f6:
 
-Passing Phase 0 gates proves a secure, reproducible, Iceberg-capable developer and CI baseline. It does **not** certify full real-source epidemiological reconciliation, completed dbt Gold marts, benchmarked reliability scoring, or production public deployment. Those remain gated Wave 1 deliverables prior to production release.
+- [CI run #41](https://github.com/Er-Ishan-Srivastav/Global_AMR/actions/runs/52465297074) — success.
+- [Branch policy run #19](https://github.com/Er-Ishan-Srivastav/Global_AMR/actions/runs/52465297160) — success.
+
+No separate workflow run was returned for final main promotion commit 5f7ffcedc077310a374719b003d12f461d52abbd during this audit. The successful checks above are therefore attributed to the development integration commit only.
+
+## 4. Governance Closeout
+
+- PR #14 and PR #16 are merged.
+- No submitted review records were returned for PR #14 or PR #16 during the audit. This is recorded as an evidence gap; no reviewer approval is inferred or backfilled.
+- The repository pull-request template retains required per-PR validation and reviewer checklists. Those checklists must be completed on future pull requests; they are not evidence that the historical PRs received reviews.
+- The long-lived branch model remains develop for integration and main for release. The final promotion is recorded as PR #16; branch refs are not claimed to point to the same commit.
+- Six contributor branches remained at audit time. Their deletion is housekeeping and is not a technical Phase 0 blocker. Delete only after confirming no unpushed or unique work.
+
+## 5. Explicit Non-Claims
+
+Phase 0 completion certifies a reproducible, locally executable, security-hardened and CI-validated engineering baseline, including the documented local Spark/Iceberg persistence gate.
+
+It does **not** certify:
+- Full real-source epidemiological reconciliation.
+- Completed Bronze -> Silver -> Quarantine processing for all intended sources.
+- Seven completed Gold dbt marts or Great Expectations checkpoints.
+- A benchmarked reliability/anomaly engine.
+- Live public Hugging Face publication or production hosting.
+- Production security, load, penetration, backup/restore or disaster-recovery acceptance.
+
+These are subsequent Wave 1 or production-release gates, not reasons to reopen the Phase 0 architecture baseline.
