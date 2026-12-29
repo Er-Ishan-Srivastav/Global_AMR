@@ -12,8 +12,8 @@
 **A unified workspace for exploring antimicrobial resistance evidence — from global surveillance signals to genomic context.**
 
 [![Project](https://img.shields.io/badge/PROJECT-GLOBAL_AMR-0F766E?style=for-the-badge)](https://github.com/Er-Ishan-Srivastav/Global_AMR)
-[![Stage](https://img.shields.io/badge/STAGE-ARCHITECTURE_FREEZE-2563EB?style=for-the-badge)](docs/PHASE0_ARCHITECTURE_FREEZE.md)
-[![Build](https://img.shields.io/badge/BUILD-PRE--IMPLEMENTATION-F59E0B?style=for-the-badge)](docs/day0_readiness.md)
+[![Stage](https://img.shields.io/badge/STAGE-PHASE_0_COMPLETE-2563EB?style=for-the-badge)](docs/PHASE0_ACCEPTANCE_EVIDENCE.md)
+[![Build](https://img.shields.io/badge/BUILD-WAVE_1_ACTIVE-0D9488?style=for-the-badge)](docs/STAGE_ITERATION_LOG.md)
 [![Governance](https://img.shields.io/badge/GOVERNANCE-PR--PROTECTED-15803D?style=for-the-badge)](docs/branch_workflow.md)
 
 **Discover. Compare. Understand. Trace the evidence.**
@@ -202,25 +202,26 @@ Workstream ownership and hand-offs are governed by the [team workstream register
 
 <div align="center">
 
-| Foundation milestone | State |
-|---|---|
-| Proposal and scope alignment | Complete |
-| Phase 0 architecture freeze | Complete |
-| Scientific guardrails and contracts | Documented |
-| Branch governance and PR workflow | Configured |
-| Source feasibility and implementation gates | Prepared |
-| End-to-end ingestion and serving | **Upcoming** |
-| Public SaaS deployment | **Future milestone** |
+| Milestone | Verification level | State |
+|---|---|---|
+| Proposal, scope & scientific guardrails | Documented | Complete |
+| Python 3.11.18 + JDK 17 + Node 22 CI & branch rulesets | CI-verified | Complete |
+| SeaweedFS loopback + 3-role least-privilege IAM + fail-closed publisher | CI & locally verified | Complete |
+| Live Gate G2: PySpark 3.5 -> SeaweedFS Iceberg v2 commit & restart persistence | Locally verified | Complete |
+| WHO GLASS, ECDC EARS-Net & NCBI adapters + 50k NCBI Silver audit | Unit-tested & local slice | Phase 0 Complete |
+| Full real-source manifests, 7 dbt Gold SQL models, GE checkpoints & P5 reversal benchmark | Wave 1 backlog | **In Progress** |
+| Live Hugging Face Gold upload, governed frontend integration & public deployment | Pre-production | **Upcoming** |
 
 </div>
 
-**Current stage: Day 0 — architecture and project-readiness freeze.** This repository may contain starter scaffolds, API/UI shells or synthetic fixtures. Their presence does not mean an end-to-end pipeline, production SaaS service or validated surveillance dataset is operational.
+**Current stage: Phase 0 Complete — Wave 1 Implementation Active (not production-deployed).** See [Phase 0 Acceptance Evidence](docs/PHASE0_ACCEPTANCE_EVIDENCE.md) and the [Serving & API Contract](docs/serving_contract.md) for the exact boundary between verified Phase 0 infrastructure and remaining Wave 1 / pre-production deliverables.
 
 ## Build with us
 
 ### First, understand the system
 
 - [Phase 0 Architecture Freeze](docs/PHASE0_ARCHITECTURE_FREEZE.md)
+- [Phase 0 Acceptance Evidence](docs/PHASE0_ACCEPTANCE_EVIDENCE.md) · [Serving & API Contract](docs/serving_contract.md)
 - [Project Execution Blueprint](docs/PROJECT_EXECUTION_BLUEPRINT.md)
 - [Requirements Traceability](docs/REQUIREMENTS_TRACEABILITY.md)
 - [Architecture overview](docs/architecture.md) · [Architecture diagram source](docs/architecture_diagram.md)

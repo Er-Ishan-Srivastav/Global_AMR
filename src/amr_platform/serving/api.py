@@ -1,6 +1,8 @@
 """Read-only FastAPI interface for Global AMR Data Hub."""
+
 import json
 import os
+from contextlib import asynccontextmanager
 from typing import Any
 
 import duckdb
@@ -13,7 +15,63 @@ from slowapi.util import get_remote_address
 from amr_platform.assistant.agent import answer_hub_question
 from amr_platform.assistant.schemas import AskRequest, AskResponse
 from amr_platform.config import PROJECT_ROOT, load_config, resolve_data_path
-from amr_platform.serving.duckdb import query_allowlisted_gold
+from amr_platform.serving.duckdb import query_allowlisted_gold, validate_s3_credentials
+
+
+def _parse_cors_origins(raw: str | None = None) -> list[str]:
+    source = (
+        raw
+        if raw is not None
+        else os.environ.get("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+    )
+    return [item.strip() for item in source.split(",") if item.strip()]
+
+
+def validate_runtime_security() -> None:
+    """Fail fast on insecure defaults outside AMR_ENV=local."""
+    env_mode = os.environ.get("AMR_ENV", "local").strip().casefold()
+    if env_mode == "local":
+        return
+
+    cors_list = _parse_cors_origins()
+    if not cors_list or any(origin == "*" for origin in cors_list):
+        raise RuntimeError(
+            f"Wildcard or empty CORS_ORIGINS is forbidden when AMR_ENV={env_mode!r}."
+        )
+    if env_mode == "production":
+        for origin in cors_list:
+            lowered = origin.casefold()
+            if (
+                not lowered.startswith("https://")
+                or "localhost" in lowered
+                or "127.0.0.1" in lowered
+            ):
+                raise RuntimeError(
+                    f"Production CORS_ORIGINS must use explicit HTTPS non-loopback origins; "
+                    f"got {origin!r}."
+                )
+        data_mode = os.environ.get("DATA_MODE", "mock").strip().casefold()
+        allow_mock = os.environ.get("ALLOW_MOCK_IN_PROD", "false").strip().casefold() == "true"
+        if data_mode == "mock" and not allow_mock:
+            raise RuntimeError(
+                "DATA_MODE=mock is forbidden in AMR_ENV=production unless "
+                "ALLOW_MOCK_IN_PROD=true is explicitly set."
+            )
+
+    backend = os.environ.get("GOLD_STORAGE_BACKEND", "local").strip().casefold()
+    if backend == "seaweedfs":
+        validate_s3_credentials(
+            os.environ.get("SEAWEED_API_ACCESS_KEY", "amr_api_key"),
+            os.environ.get("SEAWEED_API_SECRET_KEY", "amr_api_secret_change_me"),
+            os.environ.get("SEAWEED_S3_ENDPOINT", "http://127.0.0.1:8333"),
+        )
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    validate_runtime_security()
+    yield
+
 
 limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(
@@ -23,17 +81,12 @@ app = FastAPI(
         "Read-only surveillance exploration API. Clinical, hospital and genomic metrics "
         "remain at separate analytical grains."
     ),
+    lifespan=_lifespan,
 )
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-origins = [
-    item.strip()
-    for item in os.environ.get(
-        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-    ).split(",")
-    if item.strip()
-]
+origins = _parse_cors_origins()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -103,24 +156,42 @@ def _gold_parquet_query(filename: str, limit: int) -> list[dict[str, Any]]:
 def get_gold_clinical(limit: int = Query(default=200, ge=1, le=2000)) -> dict[str, Any]:
     """Return clinical Gold rows; clinical grain is not merged with genomic grain."""
     records = _gold_parquet_query("clinical_trend.parquet", limit)
-    return {"table": "clinical_trend", "count": len(records), "records": records,
-            "data_mode": os.environ.get("DATA_MODE", "mock")}
+    return {
+        "table": "clinical_trend",
+        "grain": "country x year x pathogen x antimicrobial x specimen",
+        "storage_backend": os.environ.get("GOLD_STORAGE_BACKEND", "local"),
+        "data_mode": os.environ.get("DATA_MODE", "mock"),
+        "count": len(records),
+        "records": records,
+    }
 
 
 @app.get("/v1/gold/genomic")
 def get_gold_genomic(limit: int = Query(default=200, ge=1, le=2000)) -> dict[str, Any]:
     """Return genomic Gold rows with eligible-assembled-isolate denominators."""
     records = _gold_parquet_query("genomic_gene_summary.parquet", limit)
-    return {"table": "genomic_gene_summary", "count": len(records), "records": records,
-            "data_mode": os.environ.get("DATA_MODE", "mock")}
+    return {
+        "table": "genomic_gene_summary",
+        "grain": "country x year x organism x gene_symbol (eligible assembled isolates)",
+        "storage_backend": os.environ.get("GOLD_STORAGE_BACKEND", "local"),
+        "data_mode": os.environ.get("DATA_MODE", "mock"),
+        "count": len(records),
+        "records": records,
+    }
 
 
 @app.get("/v1/gold/coverage")
 def get_gold_coverage(limit: int = Query(default=200, ge=1, le=2000)) -> dict[str, Any]:
     """Return source coverage separately from clinical and genomic outcome measures."""
     records = _gold_parquet_query("data_coverage.parquet", limit)
-    return {"table": "data_coverage", "count": len(records), "records": records,
-            "data_mode": os.environ.get("DATA_MODE", "mock")}
+    return {
+        "table": "data_coverage",
+        "grain": "source x country x year x pathogen",
+        "storage_backend": os.environ.get("GOLD_STORAGE_BACKEND", "local"),
+        "data_mode": os.environ.get("DATA_MODE", "mock"),
+        "count": len(records),
+        "records": records,
+    }
 
 
 @app.get("/health")

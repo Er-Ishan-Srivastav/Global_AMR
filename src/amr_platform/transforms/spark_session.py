@@ -1,4 +1,5 @@
 """Shared Spark 3.5 session factory supporting local Parquet fallback and SeaweedFS Iceberg REST."""
+
 from __future__ import annotations
 
 import os
@@ -15,9 +16,7 @@ def create_spark(config: dict[str, Any] | None = None) -> SparkSession:
     spark_cfg = runtime_config.get("spark", {})
     lakehouse_cfg = runtime_config.get("lakehouse", {})
 
-    mode = os.environ.get(
-        "AMR_SPARK_STORAGE_MODE", spark_cfg.get("storage_mode", "parquet_local")
-    )
+    mode = os.environ.get("AMR_SPARK_STORAGE_MODE", spark_cfg.get("storage_mode", "parquet_local"))
     builder = (
         SparkSession.builder.appName(spark_cfg.get("app_name", "global-amr-data-hub"))
         .master(spark_cfg.get("master", "local[*]"))
@@ -62,9 +61,7 @@ def create_spark(config: dict[str, Any] | None = None) -> SparkSession:
             .config(f"spark.sql.catalog.{catalog}", "org.apache.iceberg.spark.SparkCatalog")
             .config(f"spark.sql.catalog.{catalog}.type", "rest")
             .config(f"spark.sql.catalog.{catalog}.uri", rest_uri)
-            .config(
-                f"spark.sql.catalog.{catalog}.credential", f"{access_key}:{secret_key}"
-            )
+            .config(f"spark.sql.catalog.{catalog}.credential", f"{access_key}:{secret_key}")
             .config(
                 f"spark.sql.catalog.{catalog}.oauth2-server-uri",
                 f"{rest_uri.rstrip('/')}/v1/oauth/tokens",

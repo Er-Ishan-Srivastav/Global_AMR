@@ -1,4 +1,5 @@
 """Typed, validated Silver transformations for NCBI isolate and finding datasets."""
+
 from __future__ import annotations
 
 import json
@@ -22,11 +23,26 @@ BRONZE_COLUMNS = {
 INTEGER_FIELDS = {"collection_year", "contig_start", "contig_stop"}
 NUMBER_FIELDS = {"pct_coverage_ref", "pct_identity_ref"}
 NULLABLE_TEXT_FIELDS = {
-    "biosample_acc", "asm_acc", "date_precision", "isolation_type",
-    "country_code", "country_name_raw", "isolation_source", "source_accession",
-    "amrfinderplus_version", "refgene_db_version", "contig_acc", "element_type",
-    "scope", "gene_symbol", "mutation", "drug_class", "drug_subclass",
-    "antimicrobial", "phenotype_result", "evidence_method",
+    "biosample_acc",
+    "asm_acc",
+    "date_precision",
+    "isolation_type",
+    "country_code",
+    "country_name_raw",
+    "isolation_source",
+    "source_accession",
+    "amrfinderplus_version",
+    "refgene_db_version",
+    "contig_acc",
+    "element_type",
+    "scope",
+    "gene_symbol",
+    "mutation",
+    "drug_class",
+    "drug_subclass",
+    "antimicrobial",
+    "phenotype_result",
+    "evidence_method",
 }
 
 
@@ -49,8 +65,10 @@ def _atomic_parquet(table: pa.Table, output: Path) -> None:
     temporary: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(
-            prefix=f".{output.stem}.", suffix=".tmp.parquet",
-            dir=output.parent, delete=False,
+            prefix=f".{output.stem}.",
+            suffix=".tmp.parquet",
+            dir=output.parent,
+            delete=False,
         ) as handle:
             temporary = Path(handle.name)
         pq.write_table(table, temporary, compression="snappy")
@@ -97,9 +115,7 @@ def _normalise_record(
                 return None, "invalid_date:collection_date"
         year = record.get("collection_year")
         if year is None and record.get("collection_date"):
-            record["collection_year"] = date.fromisoformat(
-                record["collection_date"]
-            ).year
+            record["collection_year"] = date.fromisoformat(record["collection_date"]).year
         elif year is not None and record.get("collection_date"):
             if year != date.fromisoformat(record["collection_date"]).year:
                 return None, "date_year_mismatch:collection_year"
@@ -119,8 +135,6 @@ def _normalise_record(
     return record, None
 
 
-
-
 def _write_records(
     records: list[dict[str, Any]],
     metadata: dict[str, str],
@@ -134,12 +148,8 @@ def _write_records(
     else:
         table = pa.table({})
 
-    encoded_metadata = {
-        str(key).encode(): str(value).encode()
-        for key, value in metadata.items()
-    }
+    encoded_metadata = {str(key).encode(): str(value).encode() for key, value in metadata.items()}
     return table.replace_schema_metadata(encoded_metadata)
-
 
 
 def build_silver(
@@ -212,10 +222,7 @@ def build_silver(
             elif normal.get("asm_acc") and normal.get("asm_acc") != isolate.get("asm_acc"):
                 reason = "assembly_accession_mismatch"
             else:
-                key = tuple(sorted(
-                    (field, repr(value))
-                    for field, value in normal.items()
-                ))
+                key = tuple(sorted((field, repr(value)) for field, value in normal.items()))
                 if key in seen_findings:
                     reason = "duplicate_finding"
                 else:
@@ -239,15 +246,11 @@ def build_silver(
         "data_status": "synthetic" if data_source.upper() == "SYNTHETIC_FIXTURE" else "source",
     }
 
-    isolate_quarantine_schema = (
-        isolate_table.schema
-        .remove_metadata()
-        .append(pa.field("_quarantine_reason", pa.string()))
+    isolate_quarantine_schema = isolate_table.schema.remove_metadata().append(
+        pa.field("_quarantine_reason", pa.string())
     )
-    finding_quarantine_schema = (
-        finding_table.schema
-        .remove_metadata()
-        .append(pa.field("_quarantine_reason", pa.string()))
+    finding_quarantine_schema = finding_table.schema.remove_metadata().append(
+        pa.field("_quarantine_reason", pa.string())
     )
 
     outputs = {
@@ -264,7 +267,9 @@ def build_silver(
     # Preflight all destinations before writing any output.
     existing = [str(path) for path in outputs if path.exists()]
     if existing:
-        raise FileExistsError("Silver outputs already exist; refusing partial overwrite: " + ", ".join(existing))
+        raise FileExistsError(
+            "Silver outputs already exist; refusing partial overwrite: " + ", ".join(existing)
+        )
     written: list[Path] = []
     try:
         for path, table in outputs.items():

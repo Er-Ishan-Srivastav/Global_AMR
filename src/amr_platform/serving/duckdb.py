@@ -3,6 +3,7 @@
 Arbitrary SQL execution is intentionally omitted from the serving layer. All serving
 queries run fixed, parameterized SELECTs against allowlisted Gold relations.
 """
+
 from __future__ import annotations
 
 import os
@@ -147,7 +148,7 @@ def _configure_backend(
                 SECRET ?,
                 ENDPOINT ?,
                 URL_STYLE 'path',
-                USE_SSL {'true' if use_ssl else 'false'}
+                USE_SSL {"true" if use_ssl else "false"}
             );
             """,
             [access_key, secret_key, endpoint],

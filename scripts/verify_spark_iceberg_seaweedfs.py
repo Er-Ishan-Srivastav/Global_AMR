@@ -7,6 +7,7 @@ Phases:
   --phase cleanup        Drop test Iceberg table and namespace
   --phase full           Run write -> verify-persist (in-process) -> cleanup
 """
+
 from __future__ import annotations
 
 import argparse

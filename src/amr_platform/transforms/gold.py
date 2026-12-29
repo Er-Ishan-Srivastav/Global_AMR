@@ -1,4 +1,5 @@
 """Build separate clinical and genomic Gold marts from canonical inputs."""
+
 from __future__ import annotations
 
 import csv
@@ -53,8 +54,7 @@ def _missing_pct(rows: list[dict[str, Any]], field: str) -> float | None:
     if not rows:
         return None
     missing = sum(
-        row.get(field) is None
-        or (isinstance(row.get(field), str) and not row[field].strip())
+        row.get(field) is None or (isinstance(row.get(field), str) and not row[field].strip())
         for row in rows
     )
     return missing / len(rows) * 100.0
@@ -167,7 +167,9 @@ def build_gold(
     clinical_rows: list[dict[str, Any]] = []
     clinical_releases: set[str] = set()
     for line_number, raw in enumerate(clinical_raw, start=2):
-        row = {key: value.strip() if value and value.strip() else None for key, value in raw.items()}
+        row = {
+            key: value.strip() if value and value.strip() else None for key, value in raw.items()
+        }
         try:
             year = _validate_year(_int(row.get("year"), "year"))
             resistant = _int(row.get("resistant_count"), "resistant_count", nullable=True)
@@ -193,20 +195,22 @@ def build_gold(
             else:
                 resistance_pct = ci_low = ci_high = None
 
-            clinical_rows.append({
-                "country_name": row["country_name"],
-                "country_code": row.get("country_code"),
-                "year": year,
-                "pathogen": row["pathogen"],
-                "antimicrobial": row["antimicrobial"],
-                "specimen_group": row.get("specimen_group"),
-                "resistance_pct": resistance_pct,
-                "resistant_count": resistant,
-                "tested_count": tested,
-                "ci_low": ci_low,
-                "ci_high": ci_high,
-                "source_release": row_release,
-            })
+            clinical_rows.append(
+                {
+                    "country_name": row["country_name"],
+                    "country_code": row.get("country_code"),
+                    "year": year,
+                    "pathogen": row["pathogen"],
+                    "antimicrobial": row["antimicrobial"],
+                    "specimen_group": row.get("specimen_group"),
+                    "resistance_pct": resistance_pct,
+                    "resistant_count": resistant,
+                    "tested_count": tested,
+                    "ci_low": ci_low,
+                    "ci_high": ci_high,
+                    "source_release": row_release,
+                }
+            )
         except ValueError as exc:
             raise ValueError(f"Clinical CSV row {line_number}: {exc}") from exc
 
@@ -216,7 +220,9 @@ def build_gold(
 
     # Genomic denominator: all eligible assembled isolates, including zero-hit.
     isolates = isolate_table.to_pylist()
-    eligible = [row for row in isolates if row.get("assembly_eligible") is True and row.get("asm_acc")]
+    eligible = [
+        row for row in isolates if row.get("assembly_eligible") is True and row.get("asm_acc")
+    ]
     denominator: dict[tuple[Any, Any, Any], set[str]] = defaultdict(set)
     isolate_groups: dict[str, tuple[Any, Any, Any]] = {}
     for row in eligible:
@@ -245,18 +251,20 @@ def build_gold(
             raise ValueError(f"Genomic detections exceed eligible denominator for {key!r}")
         rate = successes / trials if trials else None
         ci_low, ci_high = wilson_95_ci(successes, trials) if trials else (None, None)
-        genomic_rows.append({
-            "country_code": country,
-            "year": year,
-            "organism_name": organism,
-            "gene_symbol": gene,
-            "detections": successes,
-            "eligible_isolates": trials,
-            "detection_rate": rate,
-            "ci_low": ci_low,
-            "ci_high": ci_high,
-            "source_release": release,
-        })
+        genomic_rows.append(
+            {
+                "country_code": country,
+                "year": year,
+                "organism_name": organism,
+                "gene_symbol": gene,
+                "detections": successes,
+                "eligible_isolates": trials,
+                "detection_rate": rate,
+                "ci_low": ci_low,
+                "ci_high": ci_high,
+                "source_release": release,
+            }
+        )
 
     # Coverage reports all ingested isolates separately from eligibility.
     total_isolates = len(isolates)
@@ -324,8 +332,7 @@ def build_gold(
     ]
 
     detected_synthetic = any(
-        is_synthetic_marker(value)
-        for value in metadata_statuses + clinical_markers
+        is_synthetic_marker(value) for value in metadata_statuses + clinical_markers
     )
 
     if data_mode is not None and data_mode not in {"real", "synthetic"}:
@@ -335,16 +342,11 @@ def build_gold(
 
     # A real-mode declaration must never override detected synthetic markers.
     if data_mode == "real" and detected_synthetic:
-        raise ValueError(
-            "Synthetic/mock provenance detected despite data_mode='real'"
-        )
+        raise ValueError("Synthetic/mock provenance detected despite data_mode='real'")
 
     data_status = "synthetic" if synthetic else "source"
     built_at = (
-        datetime.now(timezone.utc)
-        .isoformat(timespec="seconds")
-        .replace("+00:00", "Z")
-        .encode()
+        datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z").encode()
     )
 
     # Each Gold mart receives metadata for its own source.
@@ -385,7 +387,9 @@ def build_gold(
     }
     existing = [str(path) for path in outputs if path.exists()]
     if existing:
-        raise FileExistsError("Gold outputs already exist; refusing overwrite: " + ", ".join(existing))
+        raise FileExistsError(
+            "Gold outputs already exist; refusing overwrite: " + ", ".join(existing)
+        )
 
     written: list[Path] = []
     try:

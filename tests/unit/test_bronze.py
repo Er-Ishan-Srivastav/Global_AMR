@@ -7,9 +7,7 @@ from amr_platform.transforms.bronze import build_bronze
 def test_build_bronze_preserves_source_values_and_adds_provenance(tmp_path):
     source = tmp_path / "isolates.csv"
     source.write_text(
-        "isolate_id,collection_date,asm_acc\n"
-        "SYN_001,2024-01-15,\n"
-        "SYN_002,2024-03-02,\n",
+        "isolate_id,collection_date,asm_acc\nSYN_001,2024-01-15,\nSYN_002,2024-03-02,\n",
         encoding="utf-8",
     )
     output = tmp_path / "bronze" / "isolates.parquet"

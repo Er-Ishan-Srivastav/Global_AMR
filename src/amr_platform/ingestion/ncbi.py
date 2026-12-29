@@ -5,6 +5,7 @@ Header aliases are deliberately explicit; unknown columns are not silently guess
 Supports BigQuery pdbrowser.isolates / pdbrowser.microbigge columns (target_acc,
 scientific_name, start_on_contig, end_on_contig, type='AMR', class/subclass).
 """
+
 from __future__ import annotations
 
 import csv

@@ -1,4 +1,5 @@
 """Immutable source-aligned Bronze ingestion to local Parquet."""
+
 from __future__ import annotations
 
 import csv
@@ -58,9 +59,7 @@ def build_bronze(
         raise FileExistsError(f"Bronze output already exists; refusing overwrite: {output}")
 
     source_hash = _sha256_file(source)
-    ingested_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace(
-        "+00:00", "Z"
-    )
+    ingested_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
     with source.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)

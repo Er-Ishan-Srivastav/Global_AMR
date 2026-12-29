@@ -4,6 +4,7 @@ The orchestrate profile is intentionally disabled during the core MVP. The produ
 will chain source acquisition, Bronze, Silver/Quarantine, dbt Gold, model evaluation and R2
 publication. This module remains import-safe without Airflow installed.
 """
+
 from __future__ import annotations
 
 PIPELINE_ASSETS = (

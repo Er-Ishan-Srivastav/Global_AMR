@@ -16,9 +16,9 @@ def test_earsnet_long_format_pairs_pct_and_tested_without_guessing_numerator(tmp
     raw = tmp_path / "earsnet_atlas.csv"
     raw.write_text(
         "HealthTopic,Population,Indicator,Unit,Time,RegionCode,RegionName,NumValue\n"
-        'Antimicrobial resistance,Escherichia coli|Carbapenems,'
+        "Antimicrobial resistance,Escherichia coli|Carbapenems,"
         '"R - resistant isolates, percentage",%,2023,FR,France,0.4\n'
-        'Antimicrobial resistance,Escherichia coli|Carbapenems,'
+        "Antimicrobial resistance,Escherichia coli|Carbapenems,"
         '"Total tested isolates",N,2023,FR,France,12450\n',
         encoding="utf-8",
     )

@@ -1,4 +1,5 @@
 """Source-file provenance checks and SHA-256 manifest helpers across CSV, JSONL, and Parquet."""
+
 from __future__ import annotations
 
 import csv

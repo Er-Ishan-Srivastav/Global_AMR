@@ -1,4 +1,5 @@
 """Shared configuration loading and path resolution for all application entrypoints."""
+
 from __future__ import annotations
 
 import os
