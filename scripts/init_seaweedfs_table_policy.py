@@ -29,10 +29,18 @@ SPARK_ACTIONS = [
     "s3tables:GetTable",
     "s3tables:ListTables",
     "s3tables:DeleteTable",
+    "s3tables:RenameTable",
+    "s3tables:UpdateTable",
+    "s3tables:CommitTable",
     "s3tables:GetTableMetadataLocation",
     "s3tables:UpdateTableMetadataLocation",
+    "s3tables:PutTableMetadata",
     "s3tables:GetTableData",
     "s3tables:PutTableData",
+    "s3tables:DeleteTableData",
+    "s3tables:GetTableMaintenanceConfiguration",
+    "s3tables:PutTableMaintenanceConfiguration",
+    "s3tables:GetTableMaintenanceJobStatus",
 ]
 
 API_READONLY_ACTIONS = [
