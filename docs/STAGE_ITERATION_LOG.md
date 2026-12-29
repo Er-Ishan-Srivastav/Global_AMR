@@ -1,8 +1,8 @@
 # Stage Iteration Log
 
 **Current phase:** Phase 0 Frozen — Wave 1 Implementation Authorized  
-**Verified integration baseline:** develop @ 3e1ab22f57d0fed36c810d27a6c838b871d493f6  
-**Release promotion:** main @ 5f7ffcedc077310a374719b003d12f461d52abbd (PR #16)  
+**Verified integration baseline:** develop @ aa3e909d2c4a9bfd344c99a1142bea24fbed6d8a  
+**Release promotion:** main @ 9095699db7ed2ae31df0e0aed081f70ed06a45671 (PR #23)  
 **Production status:** Not production-deployed; Wave 1 real-data, Gold marts, reliability benchmark and public serving remain pending  
 **Integration branch:** develop  
 **Release branch:** main
@@ -16,15 +16,15 @@
 - [x] Audited and registered the 50,000-isolate NCBI cohort (ncbi_isolates_browser_50k) in docs/source_manifest.csv (zero reported genotype count mismatches).
 - [x] Implemented local security controls: loopback bindings, three-role least-privilege SeaweedFS IAM, arbitrary DuckDB SQL removal, startup security validation and publisher path/symlink protections (PR #12, PR #13).
 - [x] Verified local Gate G2 Spark 3.5 -> SeaweedFS Iceberg v2 write, commit, restart persistence (snapshot_id=7060913791441468657) and cleanup.
-- [x] Verified CI and branch-policy workflows on the documented develop integration commit (runs #41 and #19).
+- [x] Verified CI and branch-policy workflows on the documented develop integration commit (CI run `52480575421` and branch-policy run `52480575378`).
 - [x] Promoted the Phase 0 baseline to main through PR #14 and subsequent PR #16.
 - [x] Recorded Phase 0 freeze decision and Wave 1 start authorization in docs/PHASE0_FREEZE_SIGNOFF.md.
 
 ## Phase 0 governance notes
 
-- Historical review evidence for PR #14 and PR #16 was not present in the audit results. No reviewer approval is inferred or backfilled.
+- Historical review evidence for PR #14, PR #16 and PR #23 was not present in the audit results. No reviewer approval is inferred or backfilled.
 - The PR template's validation/reviewer checklists remain mandatory for future changes.
-- Six contributor branches remained at audit time. Their deletion is housekeeping only and requires a final check for unique or unpushed work.
+- Seven feature branches plus the two primary branches were present at the audit snapshot. Six contributor branches diverged from main by two commits and were six commits behind; two documentation branches were stale. Cleanup is pending and must preserve any unmerged work.
 - The final main merge commit did not have a separately returned CI run in the audit. The recorded green CI and branch-policy runs are tied to the develop integration commit.
 
 ## Wave 1 active backlog
@@ -51,3 +51,4 @@ Phase 0 establishes the reproducible engineering, security, contract, CI and loc
 | 2026-12-28 | Phase 0 | Stabilized baseline and 50k NCBI Parquet Silver pilot verification. |
 | 2026-12-29 | Phase 0 | SeaweedFS/HF baseline, real-shape adapters, security hardening, local Spark/Iceberg persistence gate, CI validation and release promotion (PR #10–#16). |
 | 2026-12-29 | Phase 0 closeout | Reconciled acceptance evidence, recorded governance evidence gaps, froze Phase 0 and authorized Wave 1. |
+\n- [x] Re-audited repository consistency on 2026-12-29; recorded current SHAs, CI evidence, infrastructure terminology drift and governance gaps.\n- [ ] Complete remote branch cleanup and active ruleset human-approval enforcement; both require GitHub administrative/write capabilities.\n
