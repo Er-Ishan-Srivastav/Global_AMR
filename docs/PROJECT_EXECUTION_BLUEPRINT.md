@@ -1,7 +1,7 @@
 # Global AMR Data Hub — Project Execution Blueprint
 
 **Purpose:** translate the frozen architecture into an implementation path the six-person team can execute without ambiguity.  
-**Phase:** Day 0 / Pre-Build. No feature coding is started or implied by this plan.
+**Status:** Historical planning baseline. Phase 0 is frozen; Wave 1 implementation is active. This document describes target capabilities and must not override the current implementation status in the acceptance evidence.
 
 ## 1. Product definition
 
@@ -34,9 +34,9 @@ The product has two deployment zones: local workstation Lakehouse for ingestion/
 
 ## 3. Data-to-product dependency chain
 
-`Source inventory → acquisition → immutable raw snapshot → Bronze → canonical Silver → DQ/quarantine → Gold marts → statistical outputs → release validation → R2 publication → DuckDB/API → frontend → assistant`
+`Source inventory → acquisition → immutable raw snapshot → Bronze → canonical Silver → DQ/quarantine → Gold marts → statistical outputs → release validation → Hugging Face Datasets publication → DuckDB/API → frontend → assistant`
 
-No downstream component may invent or infer an upstream dataset. A blocked upstream gate means the dependent view must display unavailable/not implemented, not synthetic evidence.
+No downstream component may invent or infer an upstream dataset. Completed and pending capabilities are classified in `PHASE0_ACCEPTANCE_EVIDENCE.md`. A blocked upstream gate means the dependent view must display unavailable/not implemented, not synthetic evidence.
 
 ## 4. Workstream hand-offs
 
@@ -46,7 +46,7 @@ No downstream component may invent or infer an upstream dataset. A blocked upstr
 | P3 | NCBI isolates, MicroBIGG-E findings, CARD/ARO mapping tables | P4 | Query definition, extraction timestamp, eligible denominator, source IDs and mapping confidence |
 | P4 | Bronze/Silver/Iceberg tables, quarantine, DQ scorecards, tested Gold marts | P5, P1, P6 | Schema, row reconciliation, dbt tests, DQ thresholds, release-ready artifact inventory |
 | P5 | Wilson interval/confidence fields and anomaly review outputs | P4, P6 | Formula tests, eligibility policy, synthetic-shift tests, model card and non-forecasting caveat |
-| P1 | Reproducible environment, MinIO/Iceberg config, release publisher, API contract | P4, P6 | Clean startup, fail-closed publish gate, read-only API contract and security review |
+| P1 | Reproducible environment, SeaweedFS/Iceberg config, release publisher, API contract | P4, P6 | Clean startup, fail-closed publish gate, read-only API contract and security review |
 | P6 | Frontend page/API contract, assistant evaluation plan, QA evidence | All | UI consumes API only; exact numeric parity; accessibility and clean-clone checklist |
 
 ## 5. Delivery gates and sequencing
@@ -59,7 +59,7 @@ Dates are relative to the agreed kickoff. Do not infer calendar dates until the 
 | S1 — Source feasibility | Days 1–2 | Source access and representative slices | Licences, query/access paths, data profiles and extraction limits documented |
 | CP1 — First vertical slice | Days 3–5 | One source through Silver to one Gold output | Provenance, denominator, DQ/quarantine, reproducible query |
 | CP2 — Wave 1 data core | Days 6–10 | Both core sources and required Gold marts | GLASS + NCBI contracts; DQ/dbt pass; statistical outputs; release manifest |
-| CP3 — Serving integration | Days 11–13 | Public read-only hub over approved release | R2 publish/read-through, API/React integration, security and clean-clone checks |
+| CP3 — Serving integration | Days 11–13 | Public read-only hub over approved release | Hugging Face `hf://` publish/read-through, API/React integration, security and clean-clone checks |
 | Wave 2 gate | After CP3 | Assistant and optional ARMD | 15–20 question benchmark, grounded citations, refusal tests; ARMD licence/access approval |
 | Wave 3 gate | Only if time/capacity remain | Kafka/Airflow/NCDC | Core release stable; independent resource and acceptance plan |
 | v1.0 | Final delivery window | Release candidate, viva and handover | All mandatory DoD evidence and tagged release |
@@ -87,7 +87,7 @@ A green mock pipeline proves only that the mock path works. It does not prove re
 | Clinical and genomic rates blended | Critical | Separate marts, explicit numerator/denominator, UI labelling and contract tests |
 | Small sample volatility | High | Wilson interval and pre-agreed reliability tier; display n and coverage |
 | Workstation memory pressure | High | 10 GB WSL cap, 3 GB Spark driver, modular Compose profiles, bounded data slices |
-| R2 release leaks raw/PHI or synthetic data | Critical | allowlisted release directory, manifest gate, fail-closed publisher, private test bucket first |
+| Hugging Face release leaks raw/PHI or synthetic data | Critical | allowlisted release directory, manifest gate, fail-closed publisher, private test bucket first |
 | API exposes arbitrary SQL or credentials | Critical | read-only parameterized views, no client secrets, restrictive CORS and rate limits |
 | Assistant hallucinates numbers or prescribes | High | numeric answers from Gold query tools only; fixed eval and pre-tool refusal |
 | Team contract drift | High | one contract index, owner/reviewer sign-off and controlled ADR changes |

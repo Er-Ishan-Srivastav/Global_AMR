@@ -19,12 +19,12 @@ This checklist defines future implementation hand-offs. It is not a Day-0 build 
 - [ ] NCBI Isolates universe includes eligible assembled isolates with zero AMR findings.
 - [ ] MicroBIGG-E findings join to eligible isolates without dropping zero-hit isolates from denominator.
 - [ ] CARD/ARO mappings are versioned and retain mapping provenance/confidence.
-- [ ] Spark writes Bronze, Silver and quarantine to MinIO/Iceberg.
+- [ ] Spark writes Bronze, Silver and quarantine to SeaweedFS/Iceberg.
 - [ ] Great Expectations gates and DQ scorecards run with documented thresholds.
 - [ ] dbt Gold marts pass tests and retain separate clinical/genomic/hospital grains.
 - [ ] Wilson intervals and documented confidence tiers pass formula tests.
 - [ ] Historical anomaly methods pass synthetic-shift tests and are labelled review signals.
-- [ ] Release publisher fails closed and publishes only approved Gold artifacts to R2.
+- [ ] Release publisher fails closed and publishes only approved Gold artifacts to Hugging Face Datasets (`hf://`).
 - [ ] DuckDB/FastAPI reads the approved release; no arbitrary SQL or mutation tools.
 - [ ] React pages consume API contracts and display source, denominator, release, coverage and uncertainty.
 

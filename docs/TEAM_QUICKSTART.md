@@ -1,10 +1,10 @@
 # Team Quickstart — Global AMR Data Hub (Phase 0 -> Wave 1)
 
-Welcome to the **Global AMR Data Hub** engineering baseline. Phase 0 is complete on `develop` and `main`; all 6 contributors branch off `develop`, run the identical Python `3.11.18` + SeaweedFS Docker stack, and merge through PRs with CI + 1 peer review.
+Welcome to the **Global AMR Data Hub** engineering baseline. Phase 0 is complete on `develop` and `main`; contributors create scoped feature branches from current `develop`, run the Python `3.11.18` + SeaweedFS Docker stack, and integrate through PRs. CI is required; human approval must be verified in active rulesets before it can be described as enforced.
 
 ---
 
-## 1. Sync Your Branch From `develop`
+## 1. Sync Your Branch From `develop`\n\nNamed ownership is maintained in `team_workstreams.md`. P1 Ishan; P2 Rutik; P3 Siddhi (Wave 1 genomic ingestion; streaming is conditional); P4 Kshitij; P5 Ankita; P6 Harshavardhan. Follow the workstream register and paired-review matrix rather than assuming role titles imply implementation completion.
 
 GitHub branch policy enforces:
 - Feature PRs **must** match `^feature/[a-z0-9][a-z0-9-]*$` and target **`develop`** (never `main`).
