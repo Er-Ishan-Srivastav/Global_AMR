@@ -54,7 +54,7 @@ def test_earsnet_does_not_fabricate_missing_specimen_group(tmp_path: Path):
     raw = tmp_path / "earsnet_no_specimen.csv"
     raw.write_text(
         "HealthTopic,Population,Indicator,Unit,Time,RegionCode,RegionName,NumValue\n"
-        'Antimicrobial resistance,Escherichia coli|Carbapenems,'
+        "Antimicrobial resistance,Escherichia coli|Carbapenems,"
         '"R - resistant isolates, percentage",%,2023,FR,France,0.4\n',
         encoding="utf-8",
     )

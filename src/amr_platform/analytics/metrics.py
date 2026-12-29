@@ -1,5 +1,5 @@
-
 """Statistically grounded descriptive AMR metrics."""
+
 from __future__ import annotations
 
 import math
@@ -23,11 +23,7 @@ def wilson_95_ci(successes: int, trials: int) -> tuple[float, float]:
     z2 = Z_95**2
     denominator = 1.0 + z2 / trials
     center = (p + z2 / (2.0 * trials)) / denominator
-    half_width = (
-        Z_95
-        * math.sqrt((p * (1.0 - p) + z2 / (4.0 * trials)) / trials)
-        / denominator
-    )
+    half_width = Z_95 * math.sqrt((p * (1.0 - p) + z2 / (4.0 * trials)) / trials) / denominator
 
     return (
         max(0.0, round(center - half_width, 6)),

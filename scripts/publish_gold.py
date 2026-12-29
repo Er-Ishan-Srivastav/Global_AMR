@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Create a fail-closed, checksum-manifested Gold release; Hugging Face upload is optional."""
+
 from __future__ import annotations
 
 import argparse
@@ -131,8 +132,7 @@ def _collect_validated_artifacts(
 
     if disallowed:
         raise ValueError(
-            "Refusing to publish non-allowlisted artifact path(s): "
-            + ", ".join(sorted(disallowed))
+            "Refusing to publish non-allowlisted artifact path(s): " + ", ".join(sorted(disallowed))
         )
     return sorted(collected, key=lambda item: item[0])
 
@@ -180,9 +180,7 @@ def main() -> int:
     for rel_path, path in validated_pairs:
         if path.suffix.lower() == ".parquet":
             try:
-                source_releases[rel_path] = _inspect_parquet(
-                    path, block_synthetic=block_synthetic
-                )
+                source_releases[rel_path] = _inspect_parquet(path, block_synthetic=block_synthetic)
             except Exception as exc:
                 parser.error(f"Parquet gate failed for {rel_path}: {exc}")
 

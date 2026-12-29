@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Gate B1/G2 smoke check: DuckDB fallback, SeaweedFS least-privilege IAM, S3, and Iceberg REST."""
+
 from __future__ import annotations
 
 import json
@@ -76,9 +77,7 @@ def _verify_iceberg_rest_lifecycle(
         raise RuntimeError(f"Iceberg REST /v1/config returned HTTP {code}: {body[:200]}")
     cfg: dict[str, Any] = json.loads(body)
     prefix = (
-        cfg.get("overrides", {}).get("prefix")
-        or cfg.get("defaults", {}).get("prefix")
-        or ""
+        cfg.get("overrides", {}).get("prefix") or cfg.get("defaults", {}).get("prefix") or ""
     ).strip("/")
     base = f"{rest_url}/v1/{prefix}" if prefix else f"{rest_url}/v1"
 
@@ -129,9 +128,7 @@ def _verify_iceberg_rest_lifecycle(
     if t_code not in {200, 201}:
         raise RuntimeError(f"Create Iceberg table failed (HTTP {t_code}): {t_body[:200]}")
 
-    lt_code, lt_body = _http_request(
-        f"{base}/namespaces/{ns}/tables", headers=headers, retries=2
-    )
+    lt_code, lt_body = _http_request(f"{base}/namespaces/{ns}/tables", headers=headers, retries=2)
     if lt_code != 200 or tbl not in lt_body:
         raise RuntimeError(f"List Iceberg tables failed (HTTP {lt_code}): {lt_body[:200]}")
 
@@ -174,9 +171,11 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         pq_path = Path(tmp) / "smoke.parquet"
         pq.write_table(pa.table({"country_iso3": ["IND", "GBR"], "tested_n": [120, 95]}), pq_path)
-        rows = duckdb.connect(":memory:").execute(
-            "SELECT COUNT(*), SUM(tested_n) FROM read_parquet(?)", [str(pq_path)]
-        ).fetchone()
+        rows = (
+            duckdb.connect(":memory:")
+            .execute("SELECT COUNT(*), SUM(tested_n) FROM read_parquet(?)", [str(pq_path)])
+            .fetchone()
+        )
         assert rows == (2, 215), f"Unexpected DuckDB fallback result: {rows}"
         print(f"PASS DuckDB local Parquet fallback verified: {rows}")
 
@@ -244,18 +243,14 @@ def main() -> int:
     if cfg_code == 200:
         cfg = json.loads(cfg_body)
         prefix = (
-            cfg.get("overrides", {}).get("prefix")
-            or cfg.get("defaults", {}).get("prefix")
-            or ""
+            cfg.get("overrides", {}).get("prefix") or cfg.get("defaults", {}).get("prefix") or ""
         ).strip("/")
         base = f"{rest_url}/v1/{prefix}" if prefix else f"{rest_url}/v1"
         deny_code, _ = _http_request(
             f"{base}/namespaces",
             method="POST",
             headers=api_headers,
-            body=json.dumps({"namespace": ["amr_forbidden_ns"], "properties": {}}).encode(
-                "utf-8"
-            ),
+            body=json.dumps({"namespace": ["amr_forbidden_ns"], "properties": {}}).encode("utf-8"),
             retries=1,
         )
         if deny_code != 403:

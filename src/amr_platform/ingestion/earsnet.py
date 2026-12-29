@@ -5,6 +5,7 @@ percentage resistant from total tested isolates) and flat tabular CSV exports.
 Enforces strict integer validation, controlled ISO-2/name -> ISO-3 country mapping
 with unmapped quarantine metadata, and NULL vs. 0 preservation.
 """
+
 from __future__ import annotations
 
 import csv
@@ -272,8 +273,7 @@ def normalize_earsnet_clinical(
                         "year": year,
                         "pathogen": mapped["pathogen"],
                         "antimicrobial": mapped["antimicrobial"],
-                        "specimen_group": mapped["specimen_group"]
-                        or default_specimen_group,
+                        "specimen_group": mapped["specimen_group"] or default_specimen_group,
                         "measure_type": "percent_resistant",
                         "resistant_count": res,
                         "tested_count": tested,

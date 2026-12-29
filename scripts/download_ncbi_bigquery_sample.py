@@ -4,6 +4,7 @@
 Requires optional `google-cloud-bigquery` package and an explicit GCP project ID
 passed via `--project` or `GCP_PROJECT_ID` (never hardcoded in source).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -45,9 +46,7 @@ def main() -> int:
     print(f"Source table: {args.table} ({table.num_rows:,} rows)")
 
     if args.expected_rows and table.num_rows != args.expected_rows:
-        raise RuntimeError(
-            f"Expected {args.expected_rows:,} rows, found {table.num_rows:,}"
-        )
+        raise RuntimeError(f"Expected {args.expected_rows:,} rows, found {table.num_rows:,}")
 
     arrow_table = client.list_rows(table).to_arrow(create_bqstorage_client=False)
     pq.write_table(arrow_table, args.output, compression="snappy")

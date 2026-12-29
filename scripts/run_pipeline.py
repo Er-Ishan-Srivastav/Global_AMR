@@ -1,4 +1,5 @@
 """Run deterministic mock fixtures or a local, subscription-free source pipeline."""
+
 from __future__ import annotations
 
 import argparse
@@ -16,8 +17,12 @@ def main() -> int:
     parser.add_argument("--mode", choices=["mock", "real"], default="mock")
     parser.add_argument("--stage", choices=["mock", "all"], default="all")
     parser.add_argument("--glass-csv", type=Path, help="User-downloaded WHO GLASS CSV export")
-    parser.add_argument("--ncbi-isolates-csv", type=Path, help="User-downloaded NCBI isolate export")
-    parser.add_argument("--ncbi-findings-csv", type=Path, help="User-downloaded MicroBIGG-E findings export")
+    parser.add_argument(
+        "--ncbi-isolates-csv", type=Path, help="User-downloaded NCBI isolate export"
+    )
+    parser.add_argument(
+        "--ncbi-findings-csv", type=Path, help="User-downloaded MicroBIGG-E findings export"
+    )
     parser.add_argument(
         "--ncbi-isolates-browser-parquet",
         type=Path,
@@ -39,7 +44,8 @@ def main() -> int:
     parser.add_argument("--source-release", help="Exact source release/export identifier")
     parser.add_argument("--run-id", help="Optional unique output run identifier")
     parser.add_argument(
-        "--allow-synthetic", action="store_true",
+        "--allow-synthetic",
+        action="store_true",
         help="Explicitly permit source CSVs marked as synthetic/mock fixtures",
     )
     args = parser.parse_args()
@@ -72,20 +78,19 @@ def main() -> int:
             return 0
 
         missing = [
-            name for name, value in (
+            name
+            for name, value in (
                 ("--glass-csv", args.glass_csv),
                 ("--ncbi-isolates-csv", args.ncbi_isolates_csv),
                 ("--ncbi-findings-csv", args.ncbi_findings_csv),
                 ("--source-release", args.source_release),
-            ) if value is None
+            )
+            if value is None
         ]
         if missing:
             parser.error("real mode requires " + ", ".join(missing))
         if args.ncbi_isolates_browser_parquet and not args.ncbi_browser_source_release:
-            parser.error(
-                "--ncbi-isolates-browser-parquet requires "
-                "--ncbi-browser-source-release"
-            )
+            parser.error("--ncbi-isolates-browser-parquet requires --ncbi-browser-source-release")
 
         if args.ncbi_browser_expected_isolates < 1:
             parser.error("--ncbi-browser-expected-isolates must be positive")
@@ -130,23 +135,32 @@ def main() -> int:
         release = args.source_release.strip()
         if not release:
             raise ValueError("source-release must not be empty")
-        glass = normalize_glass_clinical(args.glass_csv, normalized / "glass_clinical.csv",
-                                         source_release=release)
-        isolates = normalize_ncbi_isolates(args.ncbi_isolates_csv, normalized / "ncbi_isolates.csv",
-                                           source_release=release)
-        findings = normalize_ncbi_findings(args.ncbi_findings_csv, normalized / "ncbi_findings.csv",
-                                           source_release=release)
+        glass = normalize_glass_clinical(
+            args.glass_csv, normalized / "glass_clinical.csv", source_release=release
+        )
+        isolates = normalize_ncbi_isolates(
+            args.ncbi_isolates_csv, normalized / "ncbi_isolates.csv", source_release=release
+        )
+        findings = normalize_ncbi_findings(
+            args.ncbi_findings_csv, normalized / "ncbi_findings.csv", source_release=release
+        )
         clinical_bronze = build_bronze(
-            normalized / "glass_clinical.csv", bronze_dir / "glass_clinical.parquet",
-            data_source="WHO_GLASS", source_release=release,
+            normalized / "glass_clinical.csv",
+            bronze_dir / "glass_clinical.parquet",
+            data_source="WHO_GLASS",
+            source_release=release,
         )
         isolate_bronze = build_bronze(
-            normalized / "ncbi_isolates.csv", bronze_dir / "ncbi_isolates.parquet",
-            data_source="NCBI_Pathogen_Detection", source_release=release,
+            normalized / "ncbi_isolates.csv",
+            bronze_dir / "ncbi_isolates.parquet",
+            data_source="NCBI_Pathogen_Detection",
+            source_release=release,
         )
         finding_bronze = build_bronze(
-            normalized / "ncbi_findings.csv", bronze_dir / "ncbi_findings.parquet",
-            data_source="NCBI_Pathogen_Detection", source_release=release,
+            normalized / "ncbi_findings.csv",
+            bronze_dir / "ncbi_findings.parquet",
+            data_source="NCBI_Pathogen_Detection",
+            source_release=release,
         )
         # Silver consumes immutable Bronze isolate/finding files.
         silver_result = build_silver(
@@ -191,17 +205,20 @@ def main() -> int:
         artifacts = []
         for path in sorted(run_root.rglob("*")):
             if path.is_file() and path.name != "release_metadata.json":
-                artifacts.append({
-                    "path": path.relative_to(run_root).as_posix(),
-                    "size_bytes": path.stat().st_size,
-                })
+                artifacts.append(
+                    {
+                        "path": path.relative_to(run_root).as_posix(),
+                        "size_bytes": path.stat().st_size,
+                    }
+                )
         metadata = {
             "release_id": run_id,
             "created_at_utc": datetime.now(timezone.utc).isoformat(),
             "data_mode": data_mode,
             "synthetic_data_warning": (
                 "Synthetic/mock fixtures only; not real surveillance evidence."
-                if data_mode == "synthetic" else None
+                if data_mode == "synthetic"
+                else None
             ),
             "source_release": release,
             "sources": {

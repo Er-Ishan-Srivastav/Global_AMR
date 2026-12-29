@@ -6,6 +6,7 @@ so long-lived application identities (`amr_spark_writer`, `amr_api_reader`) neve
 Admin privileges while still allowing Spark to manage Iceberg namespaces and tables inside
 `amr-iceberg`.
 """
+
 from __future__ import annotations
 
 import json
@@ -86,9 +87,7 @@ def main() -> int:
     s3_url = os.environ.get("SEAWEED_S3_ENDPOINT", "http://127.0.0.1:8333")
     bucket = os.environ.get("SEAWEED_ICEBERG_BUCKET", "amr-iceberg")
     admin_key = os.environ.get("SEAWEED_ADMIN_ACCESS_KEY", "amr_local_admin_key")
-    admin_secret = os.environ.get(
-        "SEAWEED_ADMIN_SECRET_KEY", "amr_local_admin_secret_change_me"
-    )
+    admin_secret = os.environ.get("SEAWEED_ADMIN_SECRET_KEY", "amr_local_admin_secret_change_me")
     spark_principal = os.environ.get("SEAWEED_SPARK_PRINCIPAL", "amr_spark_writer")
     api_principal = os.environ.get("SEAWEED_API_PRINCIPAL", "amr_api_reader")
 

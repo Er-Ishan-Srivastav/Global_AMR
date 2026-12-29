@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Register a real raw dataset snapshot in docs/source_manifest.csv with SHA-256 provenance."""
+
 from __future__ import annotations
 
 import argparse

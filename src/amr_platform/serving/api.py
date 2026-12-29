@@ -1,4 +1,5 @@
 """Read-only FastAPI interface for Global AMR Data Hub."""
+
 from __future__ import annotations
 
 import json

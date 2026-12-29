@@ -1,4 +1,5 @@
 """Normalize NCBI Pathogen Detection Isolates Browser Parquet into Silver tables."""
+
 from __future__ import annotations
 
 import hashlib
@@ -181,7 +182,9 @@ def build_ncbi_isolates_browser_silver(
         context = {key: row.get(key) for key in asm_context}
 
         for item in _list_value(row.get("AMR_genotypes"), "AMR_genotypes", row_number):
-            item = _validate_nested_record(item, ("element", "method", "plus"), "AMR_genotypes", asm_acc)
+            item = _validate_nested_record(
+                item, ("element", "method", "plus"), "AMR_genotypes", asm_acc
+            )
             amr_records.append(_with_provenance({**context, **item}, provenance))
 
         for raw in _list_value(row.get("AMR_genotypes_core"), "AMR_genotypes_core", row_number):
@@ -190,9 +193,12 @@ def build_ncbi_isolates_browser_silver(
             element, separator, method = raw.rpartition("=")
             if not separator or not element or not method:
                 raise ValueError(f"Invalid AMR_genotypes_core record for {asm_acc}: {raw!r}")
-            core_records.append(_with_provenance(
-                {**context, "element": element, "method": method, "source_value": raw}, provenance
-            ))
+            core_records.append(
+                _with_provenance(
+                    {**context, "element": element, "method": method, "source_value": raw},
+                    provenance,
+                )
+            )
 
         for field, target, required in (
             ("virulence_genotypes", virulence_records, ("element", "method")),
@@ -213,9 +219,12 @@ def build_ncbi_isolates_browser_silver(
         ):
             if identifier is None or not str(identifier).strip():
                 raise ValueError(f"Empty isolate identifier for {asm_acc}")
-            identifier_records.append(_with_provenance(
-                {**context, "identifier": str(identifier), "identifier_ordinal": ordinal}, provenance
-            ))
+            identifier_records.append(
+                _with_provenance(
+                    {**context, "identifier": str(identifier), "identifier_ordinal": ordinal},
+                    provenance,
+                )
+            )
 
         computed = row.get("computed_types")
         if computed is not None:
@@ -226,43 +235,134 @@ def build_ncbi_isolates_browser_silver(
 
     schemas_and_records: dict[str, tuple[pa.Schema, list[dict[str, Any]]]] = {
         "ncbi_isolates": (isolate_schema, isolate_records),
-        "ncbi_amr_findings": (_records_schema([
-            *[pa.field(key, table.schema.field(key).type if key in table.column_names else pa.string())
-              for key in asm_context],
-            pa.field("element", pa.string()), pa.field("method", pa.string()),
-            pa.field("plus", pa.bool_()),
-        ]), amr_records),
-        "ncbi_core_amr_findings": (_records_schema([
-            *[pa.field(key, table.schema.field(key).type if key in table.column_names else pa.string())
-              for key in asm_context],
-            pa.field("element", pa.string()), pa.field("method", pa.string()),
-            pa.field("source_value", pa.string()),
-        ]), core_records),
-        "ncbi_virulence_findings": (_records_schema([
-            *[pa.field(key, table.schema.field(key).type if key in table.column_names else pa.string())
-              for key in asm_context],
-            pa.field("element", pa.string()), pa.field("method", pa.string()),
-        ]), virulence_records),
-        "ncbi_stress_findings": (_records_schema([
-            *[pa.field(key, table.schema.field(key).type if key in table.column_names else pa.string())
-              for key in asm_context],
-            pa.field("element", pa.string()), pa.field("method", pa.string()),
-        ]), stress_records),
-        "ncbi_ast_phenotypes": (_records_schema([
-            *[pa.field(key, table.schema.field(key).type if key in table.column_names else pa.string())
-              for key in asm_context],
-            pa.field("phenotype", pa.string()), pa.field("antibiotic", pa.string()),
-        ]), ast_records),
-        "ncbi_isolate_identifiers": (_records_schema([
-            *[pa.field(key, table.schema.field(key).type if key in table.column_names else pa.string())
-              for key in asm_context],
-            pa.field("identifier", pa.string()), pa.field("identifier_ordinal", pa.int32()),
-        ]), identifier_records),
-        "ncbi_computed_types": (_records_schema([
-            *[pa.field(key, table.schema.field(key).type if key in table.column_names else pa.string())
-              for key in asm_context],
-            pa.field("antigen_formula", pa.string()), pa.field("serotype", pa.string()),
-        ]), computed_records),
+        "ncbi_amr_findings": (
+            _records_schema(
+                [
+                    *[
+                        pa.field(
+                            key,
+                            table.schema.field(key).type
+                            if key in table.column_names
+                            else pa.string(),
+                        )
+                        for key in asm_context
+                    ],
+                    pa.field("element", pa.string()),
+                    pa.field("method", pa.string()),
+                    pa.field("plus", pa.bool_()),
+                ]
+            ),
+            amr_records,
+        ),
+        "ncbi_core_amr_findings": (
+            _records_schema(
+                [
+                    *[
+                        pa.field(
+                            key,
+                            table.schema.field(key).type
+                            if key in table.column_names
+                            else pa.string(),
+                        )
+                        for key in asm_context
+                    ],
+                    pa.field("element", pa.string()),
+                    pa.field("method", pa.string()),
+                    pa.field("source_value", pa.string()),
+                ]
+            ),
+            core_records,
+        ),
+        "ncbi_virulence_findings": (
+            _records_schema(
+                [
+                    *[
+                        pa.field(
+                            key,
+                            table.schema.field(key).type
+                            if key in table.column_names
+                            else pa.string(),
+                        )
+                        for key in asm_context
+                    ],
+                    pa.field("element", pa.string()),
+                    pa.field("method", pa.string()),
+                ]
+            ),
+            virulence_records,
+        ),
+        "ncbi_stress_findings": (
+            _records_schema(
+                [
+                    *[
+                        pa.field(
+                            key,
+                            table.schema.field(key).type
+                            if key in table.column_names
+                            else pa.string(),
+                        )
+                        for key in asm_context
+                    ],
+                    pa.field("element", pa.string()),
+                    pa.field("method", pa.string()),
+                ]
+            ),
+            stress_records,
+        ),
+        "ncbi_ast_phenotypes": (
+            _records_schema(
+                [
+                    *[
+                        pa.field(
+                            key,
+                            table.schema.field(key).type
+                            if key in table.column_names
+                            else pa.string(),
+                        )
+                        for key in asm_context
+                    ],
+                    pa.field("phenotype", pa.string()),
+                    pa.field("antibiotic", pa.string()),
+                ]
+            ),
+            ast_records,
+        ),
+        "ncbi_isolate_identifiers": (
+            _records_schema(
+                [
+                    *[
+                        pa.field(
+                            key,
+                            table.schema.field(key).type
+                            if key in table.column_names
+                            else pa.string(),
+                        )
+                        for key in asm_context
+                    ],
+                    pa.field("identifier", pa.string()),
+                    pa.field("identifier_ordinal", pa.int32()),
+                ]
+            ),
+            identifier_records,
+        ),
+        "ncbi_computed_types": (
+            _records_schema(
+                [
+                    *[
+                        pa.field(
+                            key,
+                            table.schema.field(key).type
+                            if key in table.column_names
+                            else pa.string(),
+                        )
+                        for key in asm_context
+                    ],
+                    pa.field("antigen_formula", pa.string()),
+                    pa.field("serotype", pa.string()),
+                ]
+            ),
+            computed_records,
+        ),
     }
 
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -271,7 +371,9 @@ def build_ncbi_isolates_browser_silver(
         counts: dict[str, int] = {}
         for name, (schema, records) in schemas_and_records.items():
             arrow_table = pa.Table.from_pylist(records, schema=schema)
-            encoded_metadata = {key.encode(): str(value).encode() for key, value in metadata.items()}
+            encoded_metadata = {
+                key.encode(): str(value).encode() for key, value in metadata.items()
+            }
             arrow_table = arrow_table.replace_schema_metadata(encoded_metadata)
             pq.write_table(arrow_table, staging / f"{name}.parquet", compression="snappy")
             counts[name] = arrow_table.num_rows
@@ -280,12 +382,16 @@ def build_ncbi_isolates_browser_silver(
         for name, expected_count in counts.items():
             actual_count = pq.ParquetFile(staging / f"{name}.parquet").metadata.num_rows
             if actual_count != expected_count:
-                raise RuntimeError(f"Post-write row-count mismatch for {name}: {actual_count} != {expected_count}")
+                raise RuntimeError(
+                    f"Post-write row-count mismatch for {name}: {actual_count} != {expected_count}"
+                )
 
         try:
             os.rename(staging, destination)
         except FileExistsError:
-            raise FileExistsError(f"Silver output appeared during build; refusing overwrite: {destination}") from None
+            raise FileExistsError(
+                f"Silver output appeared during build; refusing overwrite: {destination}"
+            ) from None
     except Exception:
         shutil.rmtree(staging, ignore_errors=True)
         raise
