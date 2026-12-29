@@ -47,7 +47,7 @@ smoke-seaweedfs:
 	docker compose --profile core exec api python scripts/smoke_b1_seaweedfs.py
 
 api:
-	PYTHONPATH=src uvicorn amr_platform.serving.api:app --reload --host 0.0.0.0 --port 8000
+	PYTHONPATH=src uvicorn amr_platform.serving.api:app --reload --host 127.0.0.1 --port 8000
 
 frontend-install:
 	cd frontend && npm ci
