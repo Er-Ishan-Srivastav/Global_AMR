@@ -153,6 +153,14 @@ A Pydantic AI v2 orchestration layer is planned around a finite set of allowlist
 
 ---
 
+## Wave 1 data acquisition — current execution
+
+The solo implementation track is working on branch `demo`. The first acquisition target is a synchronized NCBI Pathogen Detection snapshot: assembly-backed isolate metadata plus AST observation rows, queried from the same ten taxonomic groups and labelled with the same snapshot date. The historical Phase 0 50K isolate snapshot remains immutable baseline evidence; it is not silently replaced.
+
+See [NCBI synchronized extraction guide](docs/extraction_notes/ncbi_synchronized_extraction.md), [extractor](scripts/extract_ncbi_bigquery.py) and [optional extraction dependencies](requirements-extraction.txt). Raw files and metadata sidecars remain local under `data/raw/ncbi/`; only checksums, manifests, SQL/profiling notes and code belong in Git.
+
+Acquisition order follows the Wave 1 playbook: NCBI AST, NCBI Isolates, BV-BRC AMR, WHO GLASS-AMR/AMC, ECDC EARS-Net, ICMR/NCDC reports, then access-controlled Vivli ATLAS when approved. MicroBIGG-E is a subsequent genomic enrichment step. Every source must pass provenance, integrity, schema, semantic and quality profiling before Bronze ingestion.
+
 ## Product roadmap
 
 | Release wave | Product focus | Scope |
