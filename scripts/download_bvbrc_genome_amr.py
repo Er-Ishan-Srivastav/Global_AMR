@@ -59,7 +59,7 @@ def build_query(*, fields: tuple[str, ...], limit: int, start: int) -> str:
     if not fields or any(not field.replace("_", "").isalnum() for field in fields):
         raise ValueError("fields must be non-empty simple field names")
     selection = ",".join(quote(field, safe="_") for field in fields)
-    return f"select({selection})&sort(+id)&limit({limit},{start})&http_accept=application/json"
+    return f"eq(public,true)&select({selection})&sort(+id)&limit({limit},{start})&http_accept=application/json"
 
 
 def parse_records(payload: Any) -> list[dict[str, Any]]:
