@@ -1,61 +1,129 @@
-# NCBI synchronized extraction (demo branch)
+# NCBI complete-organism acquisition (demo branch)
 
-This workflow creates a fresh, same-day pair of NCBI Pathogen Detection snapshots:
-- isolate metadata from `pdbrowser.isolates`, retaining every record with a non-null assembly accession;
-- AST observations by unnesting `AST_phenotypes` from the same isolate source and the same ten taxonomic groups.
+## Scope and data-governance rule
+
+The final Wave 1 NCBI acquisition covers **every taxonomic group available** in
+`ncbi-pathogen-detect.pdbrowser.isolates`. Source acquisition must not apply a
+taxonomic-group allowlist or exclude organism groups. The previous ten-group,
+50,000-isolate Phase 0 cohort is a validation subset, not the complete source
+snapshot.
+
+- The isolate snapshot retains all records with a non-null `asm_acc`, including
+  isolates with zero or null AMR genotype findings.
+- The AST snapshot unnests every non-empty `AST_phenotypes` array across all
+  taxonomic groups. It does not impose the isolate assembly filter.
+- Preserve `taxgroup_name` and `scientific_name` in both datasets.
+- Apply bacterial, clinical, or organism-specific cohort restrictions only in
+  downstream Silver/Gold analytical datasets, and record the exclusion rules.
+- Record row counts, nulls, duplicates, taxonomic-group counts, query job IDs,
+  retrieval timestamps, schemas, file sizes, and SHA-256 hashes.
+
+## Live source schema verified for this extraction
+
+The live nested `AST_phenotypes` schema currently exposes `antibiotic` and
+`phenotype`. Do not claim that this source supplies MIC measurements, units,
+measurement signs, laboratory methods, or testing standards unless a future
+schema inspection confirms those fields.
+
+The isolate query selects fields verified against the live table schema,
+including assembly, collection, location, host, genotype, AST summary,
+sequencing, and assembly metadata. Re-check the live schema before future
+runs because the upstream table can change.
 
 ## Prerequisites
 
-1. A Google account and a Google Cloud project with BigQuery API enabled.
-2. BigQuery Sandbox / applicable free query allowance. Google may still impose quotas or require billing for some project configurations; check your console before running.
-3. Application Default Credentials configured locally:
+1. A Google Cloud project with the BigQuery API enabled.
+2. Application Default Credentials:
    ```bash
    gcloud auth application-default login
    gcloud config set project YOUR_GCP_PROJECT_ID
    ```
-4. Install the optional extraction dependency in your project environment:
-   ```bash
-   python -m pip install "google-cloud-bigquery>=3.25,<4"
+3. The repository Python 3.11 virtual environment with project requirements and
+   optional extraction dependencies installed. The tested compatible extraction
+   dependency set is:
+   ```text
+   google-cloud-bigquery==3.25.0
+   google-api-core>=2.11,<2.28
+   protobuf>=5,<6
    ```
-   PyArrow is already pinned in the project requirements.
+4. Check BigQuery Sandbox eligibility, quota, and billing before running.
+   Public source data does not imply that query processing or result transfer
+   is free.
 
-## Run both datasets
+## Cost-controlled dry run
 
-From the repository root on branch `demo`:
+From the repository root in Git Bash:
 
 ```bash
 export GCP_PROJECT_ID="YOUR_GCP_PROJECT_ID"
-python scripts/extract_ncbi_bigquery.py --dataset both --project "$GCP_PROJECT_ID"
+
+python scripts/extract_ncbi_bigquery.py \
+  --dataset both \
+  --project "$GCP_PROJECT_ID" \
+  --dry-run
 ```
 
-On Windows PowerShell:
+Dry run estimates bytes processed for both queries and does not download rows.
+Review the estimates and your billing/quota position before proceeding.
 
-```powershell
-$env:GCP_PROJECT_ID = "YOUR_GCP_PROJECT_ID"
-python scripts/extract_ncbi_bigquery.py --dataset both --project $env:GCP_PROJECT_ID
+## Complete synchronized extraction
+
+Choose a per-query ceiling that is higher than the dry-run estimate and within
+your acceptable billing limit. The extractor refuses actual execution unless
+`--maximum-bytes-billed` is supplied.
+
+```bash
+python scripts/extract_ncbi_bigquery.py \
+  --dataset both \
+  --project "$GCP_PROJECT_ID" \
+  --maximum-bytes-billed MAX_BYTES_PER_QUERY
 ```
 
-The output is written under `data/raw/ncbi/` using the UTC snapshot date. Each Parquet file receives a JSON sidecar containing the query job ID, row/column counts, query scope, file size and SHA-256. Existing snapshots are never overwritten; choose a new `--snapshot-date` for a new extraction.
+The same UTC snapshot date is applied to both outputs. The extractor checks
+both destination names and dry-runs both queries before downloading either
+dataset. Results are staged as temporary files and published only after both
+Parquet files pass row-count verification. Existing snapshots are immutable
+and are never overwritten.
 
-You can run one dataset at a time with `--dataset isolates` or `--dataset ast`.
+Outputs are written to `data/raw/ncbi/`:
+- `ncbi_isolates_YYYYMMDD.parquet`
+- `ncbi_isolates_YYYYMMDD.metadata.json`
+- `ncbi_ast_YYYYMMDD.parquet`
+- `ncbi_ast_YYYYMMDD.metadata.json`
 
-## Important interpretation and limitations
+Raw files are ignored by Git and must not be committed or publicly redistributed
+without checking current upstream terms.
 
-- The isolate extract is assembly-backed: `asm_acc IS NOT NULL`. It deliberately does not filter out records with zero or null AMR genotype findings.
-- The AST extract is observation-grain: one isolate can contribute multiple antibiotic/measurement rows. Its row count is not an isolate count.
-- Both queries use the same ten taxonomic groups from the Wave 1 extraction playbook.
-- BigQuery result transfer uses the BigQuery REST API (no BigQuery Storage API dependency). Very large results may take time and are subject to service quotas.
-- The script does not automatically register a licence assertion. Confirm the exact current upstream terms, then register each raw file using the repository provenance tool.
-- Do not publish or commit raw files. They are ignored by `.gitignore`.
+## Interpretation
 
-## After extraction
+- Isolates are assembly-backed (`asm_acc IS NOT NULL)); this is an explicit
+  eligibility condition, not a taxonomic filter.
+- AST is observation-grain: one isolate can contribute multiple antibiotic /
+  phenotype observations. Its row count is not an isolate count.
+- AST rows are not guaranteed to have an assembly accession; retain available
+  observations rather than silently dropping them.
+- Categorical phenotype values must not be re-labelled as quantitative MIC
+  measurements or interpreted beyond the source's documented semantics.
+- The ten-group Phase 0 cohort remains a reproducible subset for regression
+  tests and comparison, not the complete NCBI acquisition.
 
-For each file:
-1. Inspect the generated metadata sidecar and Parquet schema.
-2. Run row, key, null, duplicate and taxonomic-group profiling.
-3. Verify isolate assembly accessions are unique (or document expected duplicates).
-4. Verify AST rows retain measurement sign, measurement, units, testing method and standard; do not infer missing MIC values.
-5. Register the raw file with `scripts/register_raw_source.py` using the exact upstream licence wording and source URL.
-6. Write a detailed extraction note including SQL, query job ID, filters, schema and profiling outcomes.
+## Post-extraction acceptance checks
 
-Do not proceed to Bronze ingestion until both snapshots have been reviewed and the shared snapshot date and source coverage are recorded.
+For both files:
+
+1. Verify Parquet schema, row count, file size, SHA-256, and sidecar.
+2. Report all `taxgroup_name` values and their row counts; investigate null or
+   unexpected groups without silently dropping them.
+3. Profile nulls and duplicates at the appropriate grain.
+4. For isolates, assess `asm_acc` uniqueness and quantify zero-hit isolates.
+5. For AST, inspect antibiotic and phenotype distributions, missing identifiers,
+   and duplicate observations. Do not assume one AST row per isolate.
+6. Compare shared accession coverage between isolate and AST datasets without
+   requiring every AST row to have an assembly accession.
+7. Register raw sources with the repository provenance tool using verified
+   upstream licence wording and source URL.
+8. Write a dated extraction note with SQL, query job IDs, schema, filters,
+   source coverage, and profiling results.
+
+Do not begin Bronze ingestion until the paired snapshots have passed these
+checks and their common snapshot date and full taxonomic coverage are recorded.
