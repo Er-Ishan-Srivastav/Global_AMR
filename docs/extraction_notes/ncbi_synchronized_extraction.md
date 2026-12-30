@@ -111,6 +111,49 @@ Outputs are written to `data/raw/ncbi/`:
 Raw files are ignored by Git and must not be committed or publicly redistributed
 without checking current upstream terms.
 
+
+## Relational reconciliation and AST assembly-link classification
+
+After both immutable Parquet snapshots have been downloaded and verified, run
+the streaming relational audit. It builds a temporary SQLite index of isolate
+assembly accessions, reads the AST Parquet in batches, and writes a separate
+classified AST derivative. The original raw AST snapshot is never modified.
+
+From the repository root in Git Bash:
+
+```bash
+python scripts/audit_ncbi_relations.py \\
+  --isolates data/raw/ncbi/ncbi_isolates_20261230.parquet \\
+  --ast data/raw/ncbi/ncbi_ast_20261230.parquet \\
+  --snapshot-date 2026-12-30
+```
+
+The derivative is
+`data/raw/ncbi/ncbi_ast_20261230_assembly_linked.parquet`; the report is
+`data/raw/ncbi/ncbi_relational_audit_20261230.json`. Both outputs are
+immutable and the command refuses to overwrite them.
+
+Every AST observation receives exactly one `assembly_link_status` value:
+
+- `matched_by_asm_acc`: its non-null assembly accession exists in the isolate
+  snapshot.
+- `unmatched_no_asm_acc`: the AST source row has no assembly accession.
+- `unmatched_assembly_not_in_isolates`: it has an assembly accession that is
+  absent from the isolate snapshot.
+
+All AST observations are retained. In particular, an AST row without an
+assembly accession is a source-level linkage limitation, not a failed
+extraction and not a reason to drop the observation. Do not force-match using
+`target_acc` or `biosample_acc`: those identifiers are not guaranteed to be
+unique or equivalent across source records. The report records per-status
+counts, distinct unmatched target count, AST taxonomic-group distribution,
+input/output hashes, and a preservation check.
+
+The classified AST file is a derived audit artifact, not a replacement for the
+immutable raw snapshot. Downstream Bronze ingestion should preserve the status
+field and keep unmatched observations available for analyses that do not
+require an assembly-level join.
+
 ## Interpretation
 
 - Isolates are assembly-backed (`asm_acc IS NOT NULL)); this is an explicit
