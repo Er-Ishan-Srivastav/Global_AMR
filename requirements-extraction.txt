@@ -1,0 +1,3 @@
+# Optional source-extraction dependencies
+# Install only when running scripts/extract_ncbi_bigquery.py.
+google-cloud-bigquery>=3.25,<4
