@@ -9,7 +9,8 @@
 - API endpoint: https://www.bv-brc.org/api/genome_amr/
 - Grain: one BV-BRC genome-AMR record. Do not assume one record per genome; multiple antibiotics, evidence types, and computational methods may create multiple records.
 - Primary key: `id`.
-- The API supports RQL `select`, `sort`, and `limit(COUNT,START)`; extraction sorts by `+id` and uses bounded offset pages.
+- The API supports RQL `select`, `sort`, and `limit(COUNT,START)`; extraction explicitly filters `public=true`, sorts by `+id`, and uses bounded offset pages.
+- Selected fields are schema-verified against the documented `genome_amr` attributes: phenotype/evidence/source, laboratory method and measurement, computational method/version, breakpoint standard, genome and antibiotic identifiers, and timestamps.
 - BV-BRC also distributes release-level metadata and laboratory AMR phenotype data through its FTPS release notes. See https://www.bv-brc.org/docs/quick_references/ftp.html.
 
 ## Run from Git Bash
