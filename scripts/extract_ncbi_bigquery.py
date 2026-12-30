@@ -146,24 +146,58 @@ def extract(
 
     print(f"[{dataset}] Query accepted; waiting for results (job_id={job.job_id})...", flush=True)
     result = job.result()
-    print(f"[{dataset}] Query complete; downloading result pages through BigQuery REST...", flush=True)
-    arrow = result.to_arrow(create_bqstorage_client=False)
-    if arrow.num_rows == 0:
-        raise RuntimeError(f"NCBI {dataset} query returned zero rows; refusing empty snapshot")
+    print(
+        f"[{dataset}] Query complete; streaming result batches through BigQuery REST...",
+        flush=True,
+    )
 
     temporary_path: Path | None = None
+    writer: Any = None
+    row_count = 0
+    columns: list[str] = []
+    group_counts: dict[str, int] = {}
     try:
         with tempfile.NamedTemporaryFile(
             prefix=f".{stem}_", suffix=".parquet.tmp", dir=output_dir, delete=False
         ) as temporary:
             temporary_path = Path(temporary.name)
 
-        print(f"[{dataset}] Writing {arrow.num_rows:,} rows to temporary Parquet...", flush=True)
-        pq.write_table(arrow, temporary_path, compression="zstd")
-        metadata = pq.read_metadata(temporary_path)
-        if metadata.num_rows != arrow.num_rows:
+        # Never materialize the full result in RAM: NCBI isolate rows contain
+        # nested/repeated genotype records and can exceed workstation memory.
+        for batch_number, batch in enumerate(
+            result.to_arrow_iterable(create_bqstorage_client=False), start=1
+        ):
+            if writer is None:
+                columns = list(batch.schema.names)
+                writer = pq.ParquetWriter(temporary_path, batch.schema, compression="zstd")
+
+            writer.write_batch(batch)
+            row_count += batch.num_rows
+
+            if "taxgroup_name" in batch.schema.names:
+                for name in batch.column("taxgroup_name").to_pylist():
+                    key = name if name is not None else "__NULL__"
+                    group_counts[key] = group_counts.get(key, 0) + 1
+
+            print(
+                f"[{dataset}] Batch {batch_number}: {batch.num_rows:,} rows "
+                f"(total {row_count:,})",
+                flush=True,
+            )
+
+        if writer is not None:
+            writer.close()
+            writer = None
+
+        if row_count == 0:
             raise RuntimeError(
-                f"Parquet row-count verification failed: expected {arrow.num_rows}, "
+                f"NCBI {dataset} query returned zero rows; refusing empty snapshot"
+            )
+
+        metadata = pq.read_metadata(temporary_path)
+        if metadata.num_rows != row_count:
+            raise RuntimeError(
+                f"Parquet row-count verification failed: expected {row_count}, "
                 f"found {metadata.num_rows}"
             )
 
@@ -177,13 +211,13 @@ def extract(
             "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
             "project_id": project,
             "row_count": int(metadata.num_rows),
-            "column_count": len(arrow.column_names),
-            "columns": arrow.column_names,
+            "column_count": len(columns),
+            "columns": columns,
             "file": str(output),
             "bytes": temporary_path.stat().st_size,
             "sha256": sha256_file(temporary_path),
             "taxonomic_filter": None,
-            "taxonomic_group_counts": _taxonomic_group_counts(arrow),
+            "taxonomic_group_counts": dict(sorted(group_counts.items())),
             "assembly_filter": "asm_acc IS NOT NULL" if dataset == "isolates" else None,
             "ast_grain": (
                 "one row per unnested AST_phenotypes observation" if dataset == "ast" else None
@@ -206,6 +240,8 @@ def extract(
         print(json.dumps(report, indent=2), flush=True)
         return report
     except Exception:
+        if writer is not None:
+            writer.close()
         if temporary_path is not None:
             temporary_path.unlink(missing_ok=True)
         # If metadata publication failed, remove the data file so an incomplete
