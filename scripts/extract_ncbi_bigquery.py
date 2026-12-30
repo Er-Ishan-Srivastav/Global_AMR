@@ -82,11 +82,23 @@ def _load_dependencies() -> tuple[Any, Any]:
 
 
 def _query_config(bigquery: Any, maximum_bytes_billed: int | None, dry_run: bool) -> Any:
-    return bigquery.QueryJobConfig(
-        dry_run=dry_run,
-        use_query_cache=not dry_run,
-        maximum_bytes_billed=maximum_bytes_billed,
-    )
+    """Build a BigQuery config without serializing an unset optional limit."""
+    kwargs: dict[str, Any] = {
+        "dry_run": dry_run,
+        "use_query_cache": not dry_run,
+    }
+    if maximum_bytes_billed is not None:
+        if maximum_bytes_billed <= 0:
+            raise ValueError("maximum_bytes_billed must be positive")
+        kwargs["maximum_bytes_billed"] = maximum_bytes_billed
+    return bigquery.QueryJobConfig(**kwargs)
+
+
+def _atomic_write_json(path: Path, payload: dict) -> None:
+    """Write a metadata sidecar atomically so interrupted writes are not mistaken for complete."""
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    temporary.replace(path)
 
 
 def extract(
@@ -97,8 +109,23 @@ def extract(
     maximum_bytes_billed: int | None,
     dry_run: bool = False,
 ) -> dict:
+    """Extract and publish one dataset independently.
+
+    A completed isolate snapshot is retained even if the subsequent AST
+    extraction fails. This avoids losing a long successful download because
+    the second dataset encounters a transient API, quota, or network error.
+    """
     bigquery, pq = _load_dependencies()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    stem = f"ncbi_{dataset}_{snapshot_date.replace('-', '')}"
+    output = output_dir / f"{stem}.parquet"
+    sidecar = output.with_suffix(".metadata.json")
+
+    if not dry_run and (output.exists() or sidecar.exists()):
+        raise FileExistsError(f"Refusing to overwrite immutable snapshot: {output}")
+
     client = bigquery.Client(project=project)
+    print(f"[{dataset}] Submitting BigQuery query (dry_run={dry_run})...", flush=True)
     job = client.query(
         QUERIES[dataset],
         job_config=_query_config(bigquery, maximum_bytes_billed, dry_run),
@@ -114,34 +141,34 @@ def extract(
             "taxonomic_filter": None,
             "assembly_filter": "asm_acc IS NOT NULL" if dataset == "isolates" else None,
         }
-        print(json.dumps(report, indent=2))
+        print(json.dumps(report, indent=2), flush=True)
         return report
 
+    print(f"[{dataset}] Query accepted; waiting for results (job_id={job.job_id})...", flush=True)
     result = job.result()
+    print(f"[{dataset}] Query complete; downloading result pages through BigQuery REST...", flush=True)
     arrow = result.to_arrow(create_bqstorage_client=False)
     if arrow.num_rows == 0:
         raise RuntimeError(f"NCBI {dataset} query returned zero rows; refusing empty snapshot")
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"ncbi_{dataset}_{snapshot_date.replace('-', '')}"
-    output = output_dir / f"{stem}.parquet"
-    sidecar = output.with_suffix(".metadata.json")
-    if output.exists() or sidecar.exists():
-        raise FileExistsError(f"Refusing to overwrite immutable snapshot: {output}")
-
-    with tempfile.NamedTemporaryFile(
-        prefix=f".{stem}_", suffix=".parquet.tmp", dir=output_dir, delete=False
-    ) as temporary:
-        temporary_path = Path(temporary.name)
-
+    temporary_path: Path | None = None
     try:
+        with tempfile.NamedTemporaryFile(
+            prefix=f".{stem}_", suffix=".parquet.tmp", dir=output_dir, delete=False
+        ) as temporary:
+            temporary_path = Path(temporary.name)
+
+        print(f"[{dataset}] Writing {arrow.num_rows:,} rows to temporary Parquet...", flush=True)
         pq.write_table(arrow, temporary_path, compression="zstd")
         metadata = pq.read_metadata(temporary_path)
         if metadata.num_rows != arrow.num_rows:
-            raise RuntimeError("Parquet row-count verification failed")
+            raise RuntimeError(
+                f"Parquet row-count verification failed: expected {arrow.num_rows}, "
+                f"found {metadata.num_rows}"
+            )
 
         report = {
-            "source_id": f"{stem}",
+            "source_id": stem,
             "dataset": dataset,
             "source_table": f"{TABLE}.isolates",
             "query_job_id": job.job_id,
@@ -158,17 +185,34 @@ def extract(
             "taxonomic_filter": None,
             "taxonomic_group_counts": _taxonomic_group_counts(arrow),
             "assembly_filter": "asm_acc IS NOT NULL" if dataset == "isolates" else None,
-            "ast_grain": "one row per unnested AST_phenotypes observation" if dataset == "ast" else None,
+            "ast_grain": (
+                "one row per unnested AST_phenotypes observation" if dataset == "ast" else None
+            ),
             "licence_note": (
                 "NCBI Pathogen Detection public data; verify current upstream terms "
                 "before redistribution."
             ),
         }
-        return {"report": report, "temporary_path": temporary_path, "output": output, "sidecar": sidecar}
-    except Exception:
-        temporary_path.unlink(missing_ok=True)
-        raise
 
+        # Publish the data file first, then its sidecar as the completion marker.
+        temporary_path.replace(output)
+        temporary_path = None
+        _atomic_write_json(sidecar, report)
+        print(
+            f"[{dataset}] COMPLETE: {report['row_count']:,} rows, "
+            f"{report['bytes']:,} bytes, sha256={report['sha256']}",
+            flush=True,
+        )
+        print(json.dumps(report, indent=2), flush=True)
+        return report
+    except Exception:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+        # If metadata publication failed, remove the data file so an incomplete
+        # snapshot is not mistaken for a completed immutable acquisition.
+        if output.exists() and not sidecar.exists():
+            output.unlink(missing_ok=True)
+        raise
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -204,57 +248,18 @@ def main() -> int:
         parser.error("--maximum-bytes-billed must be a positive integer")
 
     datasets = ("isolates", "ast") if args.dataset == "both" else (args.dataset,)
-    if args.dry_run:
-        for dataset in datasets:
-            extract(
-                dataset, args.project.strip(), args.output_dir, args.snapshot_date,
-                args.maximum_bytes_billed, dry_run=True,
-            )
-        return 0
-
-    # Preflight both queries and all destination names before either result is
-    # downloaded. Keep outputs temporary until both datasets have completed.
-    bigquery, _ = _load_dependencies()
-    client = bigquery.Client(project=args.project.strip())
+    # Process sequentially and publish each successful dataset immediately.
+    # A failure in AST must not delete a completed isolate snapshot.
     for dataset in datasets:
-        output = args.output_dir / f"ncbi_{dataset}_{args.snapshot_date.replace('-', '')}.parquet"
-        if output.exists() or output.with_suffix(".metadata.json").exists():
-            raise FileExistsError(f"Refusing to overwrite immutable snapshot: {output}")
-        job = client.query(
-            QUERIES[dataset],
-            job_config=_query_config(bigquery, args.maximum_bytes_billed, dry_run=True),
+        extract(
+            dataset,
+            args.project.strip(),
+            args.output_dir,
+            args.snapshot_date,
+            args.maximum_bytes_billed,
+            dry_run=args.dry_run,
         )
-        print(json.dumps({
-            "dataset": dataset,
-            "estimated_bytes_processed": int(job.total_bytes_processed or 0),
-            "maximum_bytes_billed": args.maximum_bytes_billed,
-        }))
-
-    staged: list[dict] = []
-    try:
-        for dataset in datasets:
-            staged.append(
-                extract(
-                    dataset, args.project.strip(), args.output_dir, args.snapshot_date,
-                    args.maximum_bytes_billed,
-                )
-            )
-        # Publish the pair only after both queries and Parquet validations succeed.
-        for item in staged:
-            item["temporary_path"].replace(item["output"])
-        for item in staged:
-            item["sidecar"].write_text(
-                json.dumps(item["report"], indent=2), encoding="utf-8"
-            )
-            print(json.dumps(item["report"], indent=2))
-    except Exception:
-        for item in staged:
-            item["temporary_path"].unlink(missing_ok=True)
-            item["output"].unlink(missing_ok=True)
-            item["sidecar"].unlink(missing_ok=True)
-        raise
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
