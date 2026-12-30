@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 import hashlib
 import json
 import sqlite3
@@ -63,7 +64,7 @@ def audit_snapshots(
     if "asm_acc" not in isolate_names or not {"asm_acc", "target_acc"}.issubset(ast_names):
         raise ValueError("Both snapshots must contain asm_acc; AST must also contain target_acc.")
 
-    status_field = pa.field("assembly_link_status", pa.string(), nullable=False)
+    status_field = pa.field("assembly_link_status", pa.string(), nullable=True)
     output_schema = ast_file.schema_arrow.append(status_field)
     counts: Counter[str] = Counter()
     groups: Counter[str] = Counter()
@@ -74,7 +75,7 @@ def audit_snapshots(
 
     with tempfile.TemporaryDirectory(prefix="ncbi_link_audit_") as temp_dir:
         db_path = Path(temp_dir) / "assemblies.sqlite"
-        with sqlite3.connect(db_path) as connection:
+        with closing(sqlite3.connect(db_path)) as connection:
             connection.execute("CREATE TABLE assemblies (asm_acc TEXT PRIMARY KEY)")
             for batch in isolate_file.iter_batches(
                 batch_size=batch_size, columns=["asm_acc", "taxgroup_name"]
