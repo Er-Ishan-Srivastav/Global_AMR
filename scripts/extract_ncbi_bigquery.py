@@ -59,8 +59,8 @@ def sha256_file(path: Path) -> str:
 
 def extract(dataset: str, project: str, output_dir: Path, snapshot_date: str) -> dict:
     try:
-        from google.cloud import bigquery
         import pyarrow.parquet as pq
+        from google.cloud import bigquery
     except ImportError as exc:
         raise RuntimeError(
             "Install the optional extractor dependencies: "

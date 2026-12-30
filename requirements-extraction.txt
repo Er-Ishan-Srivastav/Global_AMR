@@ -1,3 +1,5 @@
-# Optional source-extraction dependencies
-# Install only when running scripts/extract_ncbi_bigquery.py.
-google-cloud-bigquery>=3.25,<4
+# Optional NCBI BigQuery extraction dependencies.
+# Compatibility constraints: dbt and MLflow require protobuf <6.
+google-cloud-bigquery==3.25.0
+google-api-core[grpc]>=2.11,<2.28
+protobuf>=5,<6
