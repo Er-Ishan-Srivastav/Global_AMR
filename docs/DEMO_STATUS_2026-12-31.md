@@ -1,6 +1,6 @@
 # Global AMR — Demo Branch Progress & Data Acquisition Status
 
-**Snapshot timestamp:** 2026-12-31 01:35:00 IST (UTC+05:30)  
+**Snapshot timestamp:** 2026-12-31 01:37:37 IST (UTC+05:30)  
 **Repository:** `Er-Ishan-Srivastav/Global_AMR`  
 **Branch:** `demo`  
 **Implementation mode:** Independent, self-contained implementation by Ishan Srivastav  
@@ -12,7 +12,7 @@
 
 The demo has moved beyond architecture-only work. It has a working Phase 0 engineering foundation, tested backend/frontend build paths, a complete all-organism NCBI acquisition workflow, and locally downloaded NCBI isolate and AST snapshots.
 
-**The NCBI acquisition is downloaded. The complete multi-source demo dataset collection is not yet complete.** The remaining source families must be acquired, profiled, registered and integrated before the demo can be called a self-contained, multi-source AMR evidence implementation.
+**The NCBI acquisition is downloaded. A bounded BV-BRC Genome AMR extractor and tests have now been added to `demo`; the API sample and full local snapshot have not yet been executed. The complete multi-source demo dataset collection is not yet complete.** The remaining source families must be acquired, profiled, registered and integrated before the demo can be called a self-contained, multi-source AMR evidence implementation.
 
 ## 2. Work completed in the demo track
 
@@ -33,6 +33,14 @@ The demo has moved beyond architecture-only work. It has a working Phase 0 engin
 - Backend test suite: **77 passed**.
 - `pip check`: no broken requirements.
 - One Starlette/AnyIO deprecation warning was observed in the Python 3.11 environment; it did not fail the tests.
+
+### BV-BRC acquisition implementation
+- Added `scripts/download_bvbrc_genome_amr.py` for the public `genome_amr` API collection.
+- Extractor uses documented RQL `select`, unique-key sorting (`+id`) and bounded offset pagination.
+- Requires an explicit `--execute` and `--max-records` cap; supports a non-persistent `--sample-only` connectivity check.
+- Writes immutable JSONL snapshots and metadata sidecars with row counts and SHA-256; refuses overwrite and fails on silent truncation.
+- Added unit tests for query construction, response parsing and input bounds. Tests have been committed but not run in this hosted GitHub editing session.
+- Documented the acquisition workflow in `docs/BV_BRC_ACQUISITION.md`.
 
 ### NCBI complete-organism acquisition implementation
 - Removed the original ten-organism acquisition restriction.
@@ -84,7 +92,7 @@ The solo demo must acquire and document its own source data. It must not assume 
 |---|---|---|
 | NCBI Pathogen Detection — Isolates | **Downloaded** | Finish profiling, zero-hit denominator audit, provenance and manifest registration. |
 | NCBI Pathogen Detection — AST | **Downloaded** | Finish phenotype/antibiotic profiling, relational audit review, provenance and manifest registration. |
-| BV-BRC AMR | Not yet evidenced as downloaded | Confirm public dataset/API scope, release, licence, fields and acquisition method; download and profile. |
+| BV-BRC Genome AMR | Extractor committed; not yet downloaded | Run sample check, review actual response fields, then execute a capacity-bounded snapshot and profile it. |
 | WHO GLASS-AMR | Not yet evidenced as downloaded | Obtain the public release files, document release/year/country/organism/drug coverage and licence/terms. |
 | WHO GLASS-AMC | Not yet evidenced as downloaded | Acquire separately from AMR; preserve consumption units, population denominators and reporting periods. |
 | ECDC EARS-Net | Not yet evidenced as downloaded | Obtain the public annual surveillance release and its metadata; preserve isolate/tested/resistant denominators and reporting scope. |
