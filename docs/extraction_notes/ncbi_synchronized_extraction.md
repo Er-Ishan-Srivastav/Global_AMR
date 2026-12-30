@@ -79,11 +79,28 @@ python scripts/extract_ncbi_bigquery.py \
   --maximum-bytes-billed MAX_BYTES_PER_QUERY
 ```
 
-The same UTC snapshot date is applied to both outputs. The extractor checks
-both destination names and dry-runs both queries before downloading either
-dataset. Results are staged as temporary files and published only after both
-Parquet files pass row-count verification. Existing snapshots are immutable
-and are never overwritten.
+The same UTC snapshot date is applied to both outputs. Each dataset is
+retrieved through paginated BigQuery REST results and appended to one Parquet
+writer, so the full result is never materialized in memory. Each file is
+published only after its row count matches BigQuery's reported total and the
+Parquet metadata. Existing snapshots are immutable and are never overwritten.
+
+If a query completed but local result retrieval failed, recover the existing
+job instead of submitting the query again. For the isolate job already
+submitted on 2026-12-30, use its recorded job ID:
+
+```bash
+python scripts/extract_ncbi_bigquery.py \
+  --dataset isolates \
+  --project "$GCP_PROJECT_ID" \
+  --resume-job-id 1e25f497-4935-4f9d-9a40-ffaee9a4fed6
+```
+
+The resume path validates the project and SQL before retrieving the completed
+job's result pages. It does not submit a new BigQuery query and does not require
+a new maximum-bytes-billed value. After the isolate file and sidecar are
+verified, run the AST extraction normally with a suitable bytes-billed ceiling.
+
 
 Outputs are written to `data/raw/ncbi/`:
 - `ncbi_isolates_YYYYMMDD.parquet`
