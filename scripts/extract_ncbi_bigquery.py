@@ -55,7 +55,7 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _load_dependencies() -> tuple[Any, Any]:
+def _load_dependencies() -> tuple[Any, Any, Any]:
     try:
         from google.cloud import bigquery
         import pyarrow as pa
@@ -227,12 +227,13 @@ def extract(
             temporary_path = Path(temporary.name)
 
         schema = _arrow_schema(result.schema, pa)
+        writer = pq.ParquetWriter(temporary_path, schema, compression="zstd")
         for page_number, page in enumerate(result.pages, start=1):
             records = [_normalise_value(dict(row.items())) for row in page]
             if not records:
                 continue
             table = pa.Table.from_pylist(records, schema=schema)
-            pq.write_table(table, temporary_path, compression="zstd", row_group_size=page_size)
+            writer.write_table(table, row_group_size=page_size)
             row_count += table.num_rows
             if "taxgroup_name" in table.column_names:
                 for name in table.column("taxgroup_name").to_pylist():
@@ -244,6 +245,8 @@ def extract(
                 flush=True,
             )
 
+        writer.close()
+        writer = None
         if row_count != expected_rows:
             raise RuntimeError(
                 f"Incomplete BigQuery download: expected {expected_rows:,} rows, "
