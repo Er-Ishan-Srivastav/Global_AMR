@@ -67,6 +67,7 @@ def audit_snapshots(
     output_schema = ast_file.schema_arrow.append(status_field)
     counts: Counter[str] = Counter()
     groups: Counter[str] = Counter()
+    isolate_groups: Counter[str] = Counter()
     unmatched_targets: set[str] = set()
     total_isolate_rows = int(isolate_file.metadata.num_rows)
     total_ast_rows = int(ast_file.metadata.num_rows)
@@ -76,11 +77,13 @@ def audit_snapshots(
         with sqlite3.connect(db_path) as connection:
             connection.execute("CREATE TABLE assemblies (asm_acc TEXT PRIMARY KEY)")
             for batch in isolate_file.iter_batches(
-                batch_size=batch_size, columns=["asm_acc"]
+                batch_size=batch_size, columns=["asm_acc", "taxgroup_name"]
             ):
                 values = (
                     (value,) for value in batch.column(0).to_pylist() if value
                 )
+                for name in batch.column(1).to_pylist():
+                    isolate_groups[name or "__NULL__"] += 1
                 connection.executemany(
                     "INSERT OR IGNORE INTO assemblies (asm_acc) VALUES (?)", values
                 )
@@ -135,6 +138,8 @@ def audit_snapshots(
         "ast_classified_sha256": sha256_file(classified_path),
         "ast_classified_rows": classified_rows,
         "assembly_link_status_counts": dict(sorted(counts.items())),
+        "isolate_taxonomic_group_count": len(isolate_groups),
+        "isolate_taxonomic_group_counts": dict(sorted(isolate_groups.items())),
         "unmatched_distinct_target_count": len(unmatched_targets),
         "ast_taxonomic_group_counts": dict(sorted(groups.items())),
         "all_ast_rows_preserved": classified_rows == total_ast_rows,
