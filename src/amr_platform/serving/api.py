@@ -831,7 +831,7 @@ def get_gold_glass_amr_sample(
         "gold_glass_amr_sample",
         "country_iso3 x year x pathogen x antimicrobial x specimen (WHO GLASS portal sample)",
         records,
-        caveat="Partial session-filtered portal export (2024 All-Bloodstream & 2018-2024 TS).",
+        caveat="Expanded partial portal export (9 CSVs, 3,915 count rows: Acinetobacter, E. coli, K. pneumoniae, S. aureus); no bulk archive exists.",
     )
 
 

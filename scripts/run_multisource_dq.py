@@ -38,6 +38,13 @@ MANIFEST_PATH_MAP: dict[str, str] = {
     "who_glass_amu_2016_2024": "data/raw/glass/GLASS-AMU_2016-24_dataset.xlsx",
     "who_glass_amr_bloodstream_2024": "data/raw/glass/who_glass_amr_bloodstream_2024.csv",
     "who_glass_amr_ts_blood_2018_2024": "data/raw/glass/who_glass_amr_ts_blood_2018_2024.csv",
+    "who_glass_amr_ecoli_blood_2024": "data/raw/glass/who_glass_amr_ecoli_blood_2024.csv",
+    "who_glass_amr_kpneumo_blood_2024": "data/raw/glass/who_glass_amr_kpneumo_blood_2024.csv",
+    "who_glass_amr_saureus_sdg_2024": "data/raw/glass/who_glass_amr_saureus_sdg_2024.csv",
+    "who_glass_amr_ts_ecoli_doripenem_2018_2024": "data/raw/glass/who_glass_amr_ts_ecoli_doripenem_2018_2024.csv",
+    "who_glass_amr_ts_ecoli_meropenem_2018_2024": "data/raw/glass/who_glass_amr_ts_ecoli_meropenem_2018_2024.csv",
+    "who_glass_amr_ts_kpneumo_meropenem_2018_2024": "data/raw/glass/who_glass_amr_ts_kpneumo_meropenem_2018_2024.csv",
+    "who_glass_amr_ts_saureus_mrsa_2018_2024": "data/raw/glass/who_glass_amr_ts_saureus_mrsa_2018_2024.csv",
     "ecdc_earsnet_20261231": "data/raw/earsnet/ecdc_earsnet_20261231.csv",
     "icmr_amrsn_report_2025": "data/raw/india_reports/icmr_amrsn_2025.pdf",
     "icmr_amrsn_report_2024": "data/raw/india_reports/icmr_amrsn_2024.pdf",
@@ -76,6 +83,7 @@ MANDATORY_DOMAIN_CHECKS: frozenset[str] = frozenset(
         "who_amr_amc_domains_disjoint",
         "glass_amu_excel_row_conservation",
         "glass_amr_sample_valid_counts",
+        "glass_amr_expanded_row_count",
         "glass_amr_percentage_arithmetic",
         "card_aro_composite_pk_unique_non_null",
         "icmr_2025_rows_and_arithmetic_valid",
@@ -626,6 +634,9 @@ def run_scorecard(root: Path = ROOT) -> dict[str, Any]:
             "WHERE tested_count IS NOT NULL AND resistant_count IS NOT NULL AND resistant_count > tested_count"
         ).fetchone()[0]
     )
+    gamr_n = int(
+        con.execute(f"SELECT COUNT(*) FROM read_parquet('{gamr_path.as_posix()}')").fetchone()[0]
+    )
     checks.extend(
         [
             make_check(
@@ -666,6 +677,14 @@ def run_scorecard(root: Path = ROOT) -> dict[str, Any]:
                 0,
                 gamr_bad,
                 "resistant_count <= tested_count.",
+                "who_glass_amr_portal_sample",
+            ),
+            make_check(
+                "glass_amr_expanded_row_count",
+                gamr_n >= 3900,
+                ">=3900",
+                gamr_n,
+                "Expanded WHO GLASS-AMR portal export across 9 CSVs (Acinetobacter, E. coli, K. pneumoniae, S. aureus).",
                 "who_glass_amr_portal_sample",
             ),
             check_glass_amr_arithmetic(gamr_path, tolerance_pp=1.0),

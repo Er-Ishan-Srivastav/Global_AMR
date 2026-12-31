@@ -299,3 +299,139 @@ def parse_glass_amr_portal_csvs(
         "arithmetic_mismatches_gt_1pp": arithmetic_mismatches,
         "source_release": source_release,
     }
+
+
+def _parse_single_glass_amr_csv(
+    path: Path, source_release: str
+) -> tuple[list[dict[str, Any]], int]:
+    """Parse one WHO GLASS-AMR Shiny portal CSV (either boxplot cross-section or TS line plot)."""
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    records: list[dict[str, Any]] = []
+    mismatches = 0
+
+    box_start = next(
+        (i + 1 for i, ln in enumerate(lines) if ln.strip() == "Data for boxplots"), None
+    )
+    if box_start is not None:
+        reader = csv.DictReader(lines[box_start:])
+        for r in reader:
+            if not r.get("Iso3"):
+                continue
+            tested = _to_int(r.get("InterpretableAST"))
+            resistant = _to_int(r.get("Resistant"))
+            pct = _to_float(r.get("ResistancePercentage") or r.get("PercentResistant"))
+            if tested and resistant is not None and pct is not None and tested > 0:
+                if abs(pct - (resistant * 100.0 / tested)) > 1.0:
+                    mismatches += 1
+            records.append(
+                {
+                    "export_section": "2024_bloodstream_cross_section",
+                    "country_iso3": r.get("Iso3", "").strip().upper(),
+                    "country_name": r.get("CountryTerritoryArea", "").strip(),
+                    "who_region": r.get("WHORegionName", "").strip(),
+                    "year": _to_int(r.get("Year")) or 2024,
+                    "specimen_group": r.get("Specimen", "").strip(),
+                    "pathogen": r.get("PathogenName", "").strip(),
+                    "antimicrobial": (r.get("AntibioticName") or r.get("AbTargets") or "").strip(),
+                    "total_specimen_isolates": _to_int(r.get("TotalSpecimenIsolates")),
+                    "tested_count": tested,
+                    "resistant_count": resistant,
+                    "reported_resistance_pct": pct,
+                    "source_file": path.name,
+                    "data_source": "WHO_GLASS_AMR_PORTAL_SAMPLE",
+                    "source_release": source_release,
+                }
+            )
+        return records, mismatches
+
+    ts_start = next(
+        (i + 1 for i, ln in enumerate(lines) if "Data for line plots for individual CTAs" in ln),
+        None,
+    )
+    if ts_start is not None:
+        reader = csv.DictReader(lines[ts_start:])
+        for r in reader:
+            if not r.get("Iso3"):
+                continue
+            tested = _to_int(r.get("InterpretableAST"))
+            resistant = _to_int(r.get("Resistant"))
+            pct = _to_float(r.get("PercentResistant") or r.get("ResistancePercentage"))
+            if tested and resistant is not None and pct is not None and tested > 0:
+                if abs(pct - (resistant * 100.0 / tested)) > 1.0:
+                    mismatches += 1
+            records.append(
+                {
+                    "export_section": "2018_2024_bloodstream_timeseries",
+                    "country_iso3": r.get("Iso3", "").strip().upper(),
+                    "country_name": r.get("CountryTerritoryArea", "").strip(),
+                    "who_region": r.get("WHORegionName", "").strip(),
+                    "year": _to_int(r.get("Year")),
+                    "specimen_group": r.get("Specimen", "").strip(),
+                    "pathogen": r.get("PathogenName", "").strip(),
+                    "antimicrobial": (r.get("AbTargets") or r.get("AntibioticName") or "").strip(),
+                    "total_specimen_isolates": _to_int(r.get("TotalSpecimenIsolates")),
+                    "tested_count": tested,
+                    "resistant_count": resistant,
+                    "reported_resistance_pct": pct,
+                    "source_file": path.name,
+                    "data_source": "WHO_GLASS_AMR_PORTAL_SAMPLE",
+                    "source_release": source_release,
+                }
+            )
+    return records, mismatches
+
+
+def parse_all_glass_amr_portal_csvs(
+    glass_dir: Path,
+    silver_dir: Path,
+    gold_dir: Path,
+    *,
+    source_release: str = "GLASS-AMR-2026-11-30-portal-expanded",
+) -> dict[str, Any]:
+    """Ingest all downloaded WHO GLASS-AMR Shiny portal CSVs into Silver & Gold Parquet."""
+    built_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    meta = {
+        "data_source": "WHO_GLASS_AMR_PORTAL_SAMPLE",
+        "source_release": source_release,
+        "data_status": "source",
+        "gold_format_version": "1.2",
+        "built_at_utc": built_at,
+        "transform_engine": "stdlib_csv+pyarrow",
+    }
+    csv_files = sorted(glass_dir.glob("who_glass_amr_*.csv"))
+    all_records: list[dict[str, Any]] = []
+    seen_keys: set[tuple[Any, ...]] = set()
+    file_counts: dict[str, int] = {}
+    total_mismatches = 0
+    dedup_skipped = 0
+
+    for fp in csv_files:
+        recs, mm = _parse_single_glass_amr_csv(fp, source_release)
+        total_mismatches += mm
+        file_counts[fp.name] = len(recs)
+        for rec in recs:
+            key = (
+                rec["export_section"],
+                rec["country_iso3"],
+                rec["year"],
+                rec["specimen_group"],
+                rec["pathogen"],
+                rec["antimicrobial"],
+            )
+            if key in seen_keys:
+                dedup_skipped += 1
+                continue
+            seen_keys.add(key)
+            all_records.append(rec)
+
+    slv_n = _write_rows_parquet(all_records, silver_dir / "glass_amr_portal_sample.parquet", meta)
+    gld_n = _write_rows_parquet(all_records, gold_dir / "gold_glass_amr_sample.parquet", meta)
+    return {
+        "files_parsed": len(csv_files),
+        "file_row_counts": file_counts,
+        "dedup_skipped": dedup_skipped,
+        "silver_rows": slv_n,
+        "gold_rows": gld_n,
+        "arithmetic_mismatches_gt_1pp": total_mismatches,
+        "source_release": source_release,
+    }

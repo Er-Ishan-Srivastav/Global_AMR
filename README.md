@@ -14,8 +14,8 @@
 
 [![Stage](https://img.shields.io/badge/STAGE-PHASE_0_COMPLETE-2563EB?style=for-the-badge)](docs/PHASE0_ACCEPTANCE_EVIDENCE.md)
 [![Branch](https://img.shields.io/badge/BRANCH-demo_local_verified-0F766E?style=for-the-badge)](docs/DEMO_STATUS_2026-12-31.md)
-[![DQ Gate](https://img.shields.io/badge/DQ_V2-49%2F49_PASS-15803D?style=for-the-badge)](scripts/run_multisource_dq.py)
-[![Tests](https://img.shields.io/badge/PYTEST-116_PASSED-2563EB?style=for-the-badge)](tests/unit/test_audit_remediation.py)
+[![DQ Gate](https://img.shields.io/badge/DQ_V2-75%2F75_PASS-15803D?style=for-the-badge)](scripts/run_multisource_dq.py)
+[![Tests](https://img.shields.io/badge/PYTEST-119_PASSED-2563EB?style=for-the-badge)](tests/unit/test_wave2_additions.py)
 [![dbt](https://img.shields.io/badge/DBT--DUCKDB-7%2F7_MODELS-FF694B?style=for-the-badge)](docs/GOLD_MODEL_TO_MART_REGISTER.md)
 [![Ruff](https://img.shields.io/badge/RUFF-CLEAN-0D9488?style=for-the-badge)](Makefile)
 [![Publish](https://img.shields.io/badge/RELEASE_BRIDGE-FAIL--CLOSED-1D4ED8?style=for-the-badge)](scripts/publish_gold.py)
@@ -26,21 +26,23 @@
 
 ---
 
-## 📊 Verified Platform Snapshot (`demo` · Commit `9e7c548`)
+## 📊 Verified Platform Snapshot (`demo` · Post-`71e0dd9` Wave 2)
 
 | Metric | Verified Value | Evidence / Scope |
 |---|---:|---|
-| **Active raw snapshots** | **14** SHA-256 verified | Tracked in [`docs/source_manifest.csv`](docs/source_manifest.csv) (+1 optional historical 50K ref) |
+| **Active raw snapshots** | **25** SHA-256 verified | Tracked in [`docs/source_manifest.csv`](docs/source_manifest.csv) (+1 optional historical 50K ref) |
 | **NCBI assembled isolates** | **2,324,918** rows | 128 taxgroups · `83,476` eligible zero-hit isolates · `17,270,867` gene annotations |
 | **NCBI AST observations** | **515,577** rows | 60 taxgroups · `481,137` matched / `34,440` `unmatched_no_asm_acc` retained |
+| **MicroBIGG-E contigs** | **10,769 + 8,456** | Core AMR elements (`115` taxgroups) + descriptive same-contig gene pairs (`17.00 GB` BQ) |
 | **BV-BRC FTPS AMR rows** | **1,207,585** rows | Strict parse (`0` quarantined) · `122,157` genomes · `99.98%` genome summary match |
 | **ECDC EARS-Net invasive** | **94,867 → 23,815** | 2000–2025 · 31 countries · all **8** invasive pathogens · `0` arithmetic diffs > 1 pp |
-| **WHO GHO & GLASS** | **72,672** parsed rows | GHO AMR `7,711` · GHO AMC `3,600` · GLASS-AMU `60,591` · GLASS-AMR sample `770` *(partial)* |
+| **WHO GHO & GLASS** | **75,817** parsed rows | GHO AMR `7,711` · GHO AMC `3,600` · GLASS-AMU `60,591` · GLASS-AMR `3,915` *(9 CSVs, partial)* |
+| **India ICMR AMRSN** | **1,287** trend rows | 4 PDFs (`2022–2025`) · `16/16` 2017–2025 S% tables · max arithmetic diff `0.095 pp` |
 | **CARD/ARO ontology** | **6,463** entries | Composite PK `(ARO Accession, Model ID)` · restricted McMaster terms preserved |
-| **Gold Parquet marts** | **19** marts | `7` dbt-covered SQL views + `12` Python-authoritative · all `data_status="source"` |
-| **Quality & contract gates** | **49 / 49** DQ PASS | Manifest SHA-256, row conservation, arithmetic, uniqueness, provenance & hash binding |
-| **Automated test suite** | **116** passed | `21` audit-remediation tests · `0` failures · Ruff clean (`79` files formatted) |
-| **API & Dashboard** | **29** routes · **9** views | FastAPI + read-only DuckDB + React 19 + Apache ECharts 6.1 |
+| **Gold Parquet marts** | **22** marts | `7` dbt-covered SQL views + `15` Python/BigQuery-authoritative · all `data_status="source"` |
+| **Quality & contract gates** | **75 / 75** DQ PASS | Manifest SHA-256, row conservation, arithmetic, uniqueness, provenance & hash binding |
+| **Automated test suite** | **119** passed | `0` failures · Ruff clean (`82` files formatted) |
+| **API & Dashboard** | **32** routes · **9** views | FastAPI + read-only DuckDB + code-split React 19 (`14.56 kB` entry) + ECharts 6.1 |
 
 > **Verification boundary:** Numbers above are locally verified against immutable snapshots under gitignored `data/raw/`. **Global AMR is not production-deployed** and is intended for research, epidemiology, and education—never automated clinical diagnosis, prescribing, or dosing.
 
@@ -162,13 +164,13 @@ Every active raw snapshot resides locally under gitignored `data/raw/`, is never
 | **#4** | `who_gho_amr_20261231` | Country AMR indicators | **7,711** rows (`AMR_INFECT_ECOLI`, `MRSA`, WHO-GASP) | **PASS** | WHO Data Policy (verify wording before redistribution) |
 | **#4** | `who_gho_amc_20261231` | Country AMC indicators | **3,600** rows (`GLASSAMC_TC`, `AWARE`, `GPW13_T4B`) | **PASS** | WHO Data Policy (disjoint from AMR) |
 | **#4** | `who_glass_amu_2016_2024` | Consumption (XLSX) | **60,591** rows (`context=635`, `ATC4=57,560`, `AWaRe=2,396`) | **PASS** | WHO Data Policy (disjoint from AMR) |
-| **#4** | `who_glass_amr_*` (2 CSVs) | Clinical AMR portal | **770** count rows (`2024` Bloodstream + `2018–2024` TS) | **PARTIAL** | WHO Data Policy — see [`glass_amr_selection_register.csv`](docs/glass_amr_selection_register.csv) |
+| **#4** | `who_glass_amr_*` (9 CSVs) | Clinical AMR portal | **3,915** count rows (*Acinetobacter*, *E. coli*, *K. pneumoniae*, *S. aureus*) | **PARTIAL** | WHO Data Policy — see [`glass_amr_selection_register.csv`](docs/glass_amr_selection_register.csv) (*P. aeruginosa* absent from portal) |
 | **#5** | `ecdc_earsnet_20261231` | Invasive clinical AMR | **94,867** raw → **23,815** Gold · 31 countries · 8 pathogens | **PASS** | ECDC Open Data / Copyright Notice |
 | **#6** | **Vivli ATLAS** | Isolate-level MIC | Access-controlled clinical trial surveillance | **MANUAL DUA** | Requires human registration & DUA ([request guide](docs/extraction_notes/vivli_atlas_request.md)) |
-| **#7** | `icmr_amrsn_report_{2022,2024,2025}` | India PDF reports | 3 `%PDF-` files (`52.8 MB`) · **table index built** | **INDEXED** | Copyright ICMR — **citation only, non-redistributable** |
+| **#7** | `icmr_amrsn_report_{2022..2025}` | India PDF reports & S% | 4 `%PDF-` files (`65.8 MB`) · **1,287 structured 2017–2025 S% rows** | **EXTRACTED** | Copyright ICMR — **citation only, non-redistributable** (NCDC HTTP 404 pending) |
 | **Ref** | `card_aro_reference_latest` | Reference ontology | **6,463** rows (`6,458` AROs, `5` multi-model) | **PASS** | **Restricted use:** Use or reproduction by commercial organizations, including for non-commercial research, requires written permission from McMaster University. Commercial use requires a written licence and user fee. Consult the original CARD terms before reuse. |
 | **Opt** | `ncbi_isolates_browser_50k` | Phase 0 baseline slice | `50,000` isolates across 10 groups | **SKIPPED_OPT** | Explicitly optional historical reference |
-| **Later** | **MicroBIGG-E** | Contig / element hits | Live schema verified · `11.9 GB`/organism dry-run | **DEFERRED** | Awaiting BigQuery scan quota approval ([dry-run note](docs/extraction_notes/microbigge_dryrun_20261231.md)) |
+| **Contig** | `microbigge_*_20261231` | Contig / element hits | **115** taxgroups · **10,769** elements · **8,456** co-occur pairs (`17.00 GB` BQ) | **PASS** | US Federal Public Domain ([extraction note](docs/extraction_notes/microbigge_dryrun_20261231.md)) |
 
 > **Important licence notice:** Neither raw datasets nor copyrighted ICMR PDFs nor the CARD archive are committed to Git or bundled for commercial redistribution. See [`docs/extraction_notes/card_aro_20261231.md`](docs/extraction_notes/card_aro_20261231.md) and [`docs/source_manifest.csv`](docs/source_manifest.csv) for exact terms.
 
@@ -265,8 +267,11 @@ Served by FastAPI ([`src/amr_platform/serving/api.py`](src/amr_platform/serving/
 | | `GET /v1/gold/glass-amu-aware` | WHO GLASS-AMU Access/Watch/Reserve consumption |
 | | `GET /v1/gold/bvbrc` | BV-BRC genome-linked AMR summary (incl. null-phenotype count) |
 | | `GET /v1/gold/card-aro` | CARD/ARO gene-family & mechanism reference summary |
+| | `GET /v1/gold/india-icmr` | ICMR AMRSN 2025 India multi-year trends (**% Susceptible, S%**) |
+| | `GET /v1/gold/microbigge-elements` | MicroBIGG-E core AMR element/contig summaries (coverage & identity) |
+| | `GET /v1/gold/contig-cooccurrence` | Descriptive same-contig AMR gene co-occurrence (non-causal) |
 | **Export & Assistant** | `GET /v1/export/{table_name}` | Provenance-stamped, formula-safe CSV/JSON download |
-| | `POST /v1/ask` | Methodology explainer (**mock deterministic mode**; Wave 2 RAG planned) |
+| | `POST /v1/ask` | Grounded local read-only Gold + docs assistant (`grounded_local_v1` in `real` mode, `mock` in test mode; no LLM API) |
 
 ---
 
