@@ -1,5 +1,5 @@
 .PHONY: setup env-check lint unit-test contract-test test mock pipeline-smoke pipeline \
-        phase0-preflight smoke-seaweedfs api frontend-install frontend-dev frontend-build \
+        phase0-preflight smoke-seaweedfs api demo demo-mock frontend-install frontend-dev frontend-build \
         publish-gold docker-build docker-test docker-mock docker-up-core docker-up-mlops \
         docker-up-stream docker-up-orchestrate docker-down
 
@@ -48,6 +48,12 @@ smoke-seaweedfs:
 
 api:
 	PYTHONPATH=src uvicorn amr_platform.serving.api:app --reload --host 127.0.0.1 --port 8000
+
+demo:
+	DATA_MODE=real bash scripts/start_demo.sh
+
+demo-mock:
+	DATA_MODE=mock bash scripts/start_demo.sh
 
 frontend-install:
 	cd frontend && npm ci

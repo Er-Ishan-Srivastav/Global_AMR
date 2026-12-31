@@ -196,7 +196,9 @@ def resolve_gold_uri(
         repo = os.environ.get(
             "HF_DATASET_REPO", cfg.get("cloud", {}).get("dataset_repo", "")
         ).strip()
-        prefix = cfg.get("cloud", {}).get("publish_prefix", "v1").strip("/")
+        prefix = os.environ.get(
+            "HF_DATASET_PREFIX", cfg.get("cloud", {}).get("publish_prefix", "v1")
+        ).strip("/")
         if not repo:
             raise RuntimeError("GOLD_STORAGE_BACKEND=huggingface requires HF_DATASET_REPO.")
         return f"hf://datasets/{repo}/{prefix}/{table_name}.parquet"

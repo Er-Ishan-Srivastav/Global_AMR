@@ -1,0 +1,42 @@
+# Lightweight read-only Zone B serving image (no JDK / PySpark).
+# Suitable for free-tier container hosts (Render, Railway, HF Spaces Docker).
+FROM python:3.11-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app/src:/app \
+    AMR_ENV=production \
+    GOLD_STORAGE_BACKEND=huggingface
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --shell /usr/sbin/nologin appuser
+
+WORKDIR /app
+RUN pip install --no-cache-dir \
+    "fastapi>=0.115,<1" \
+    "uvicorn[standard]>=0.32,<1" \
+    "duckdb>=1.1,<2" \
+    "pyarrow>=18,<21" \
+    "pydantic>=2.9,<3" \
+    "PyYAML>=6,<7" \
+    "slowapi>=0.1.9,<1" \
+    "huggingface_hub>=0.26,<1"
+
+COPY --chown=appuser:appuser src/ ./src/
+COPY --chown=appuser:appuser docs/source_manifest.csv ./docs/source_manifest.csv
+COPY --chown=appuser:appuser docs/GOLD_MODEL_TO_MART_REGISTER.md ./docs/GOLD_MODEL_TO_MART_REGISTER.md
+COPY --chown=appuser:appuser docs/data_dictionary.md ./docs/data_dictionary.md
+COPY --chown=appuser:appuser docs/architecture.md ./docs/architecture.md
+COPY --chown=appuser:appuser docs/extraction_notes/ ./docs/extraction_notes/
+COPY --chown=appuser:appuser config/ ./config/
+
+USER appuser
+# Pre-install DuckDB httpfs extension once at build time for fast cold starts
+RUN python -c "import duckdb; con = duckdb.connect(':memory:'); con.execute('INSTALL httpfs;')"
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD curl -fsS "http://127.0.0.1:${PORT:-8000}/health" || exit 1
+
+CMD ["sh", "-c", "uvicorn amr_platform.serving.api:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -1,0 +1,27 @@
+# Render free-tier Blueprint for Zone B read-only FastAPI serving plane.
+# Deploy AFTER publishing an approved Gold release via scripts/publish_gold.py --target huggingface.
+services:
+  - type: web
+    name: global-amr-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: AMR_ENV
+        value: production
+      - key: DATA_MODE
+        value: real
+      - key: GOLD_STORAGE_BACKEND
+        value: huggingface
+      - key: HF_DATASET_REPO
+        sync: false # e.g. your-org/global-amr-gold
+      - key: HF_DATASET_PREFIX
+        value: v1
+      - key: HF_TOKEN
+        sync: false # optional (required only if HF dataset repo is private)
+      - key: CORS_ORIGINS
+        sync: false # exact HTTPS frontend origin, e.g. https://global-amr.vercel.app
+      - key: DUCKDB_MEMORY_LIMIT
+        value: 256MB

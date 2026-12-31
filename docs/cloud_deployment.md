@@ -18,16 +18,16 @@ The local workstation lakehouse is the source-processing environment. The public
 
 ## API hosting
 
-Deploy the FastAPI service (`Dockerfile`) on a zero-cost/low-cost container host (e.g., Render, Hugging Face Spaces Docker, or equivalent). Configure:
+Deploy the lightweight Zone B serving image (`Dockerfile.api` — zero JDK/PySpark, pre-installed DuckDB `httpfs`) via the included Render Blueprint (`render.yaml`) or any zero-cost container host (Render, Railway, Hugging Face Spaces Docker). Configure:
 - `CORS_ORIGINS` set to the exact frontend HTTPS origin(s).
-- `GOLD_STORAGE_BACKEND=huggingface`, `HF_DATASET_REPO=<org>/global-amr-gold`, and optional `HF_TOKEN` (if private).
+- `GOLD_STORAGE_BACKEND=huggingface`, `HF_DATASET_REPO=<org>/global-amr-gold`, `HF_DATASET_PREFIX=v1`, and optional `HF_TOKEN` (if private).
 - `DATA_MODE=real` only after approved real Gold tables are live on Hugging Face.
-- `LLM_PROVIDER=mock` until Wave 2 grounded assistant tests pass.
+- `DUCKDB_MEMORY_LIMIT=256MB` for free 512 MB RAM containers.
 - DuckDB serving queries run strictly through allowlisted Parquet URIs (`query_allowlisted_gold`) with `LocalFileSystem` and community extensions disabled when using remote backends.
 
 ## Frontend hosting
 
-Build the React 19 / Vite application from `frontend/` and configure `VITE_API_BASE_URL` to the deployed API HTTPS origin. Deploy to Vercel Hobby or Cloudflare Pages (`frontend/vercel.json` handles SPA routing).
+Build the React 19 / Vite application from `frontend/` and configure `VITE_API_BASE_URL` to the deployed API HTTPS origin. Deploy to Vercel Hobby (`frontend/vercel.json` handles SPA routing) or Cloudflare Pages (`frontend/public/_redirects` handles SPA routing).
 
 ## Cost and availability
 
