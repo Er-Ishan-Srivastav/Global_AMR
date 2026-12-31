@@ -35,7 +35,7 @@
 | **BV-BRC FTPS AMR rows** | **1,207,585** rows | Strict parse (`0` quarantined) · `122,157` genomes · `99.98%` genome summary match |
 | **ECDC EARS-Net invasive** | **94,867 → 23,815** | 2000–2025 · 31 countries · all **8** invasive pathogens · `0` arithmetic diffs > 1 pp |
 | **WHO GHO & GLASS** | **72,672** parsed rows | GHO AMR `7,711` · GHO AMC `3,600` · GLASS-AMU `60,591` · GLASS-AMR sample `770` *(partial)* |
-| **CARD/ARO ontology** | **6,463** entries | Composite PK `(ARO Accession, Model ID)` · non-commercial licence preserved |
+| **CARD/ARO ontology** | **6,463** entries | Composite PK `(ARO Accession, Model ID)` · restricted McMaster terms preserved |
 | **Gold Parquet marts** | **19** marts | `7` dbt-covered SQL views + `12` Python-authoritative · all `data_status="source"` |
 | **Quality & contract gates** | **49 / 49** DQ PASS | Manifest SHA-256, row conservation, arithmetic, uniqueness, provenance & hash binding |
 | **Automated test suite** | **116** passed | `21` audit-remediation tests · `0` failures · Ruff clean (`79` files formatted) |
@@ -165,7 +165,7 @@ Every active raw snapshot resides locally under gitignored `data/raw/`, is never
 | **#5** | `ecdc_earsnet_20261231` | Invasive clinical AMR | **94,867** raw → **23,815** Gold · 31 countries · 8 pathogens | **PASS** | ECDC Open Data / Copyright Notice |
 | **#6** | **Vivli ATLAS** | Isolate-level MIC | Access-controlled clinical trial surveillance | **MANUAL DUA** | Requires human registration & DUA ([request guide](docs/extraction_notes/vivli_atlas_request.md)) |
 | **#7** | `icmr_amrsn_report_{2022,2024,2025}` | India PDF reports | 3 `%PDF-` files (`52.8 MB`) · **table index built** | **INDEXED** | Copyright ICMR — **citation only, non-redistributable** |
-| **Ref** | `card_aro_reference_latest` | Reference ontology | **6,463** rows (`6,458` AROs, `5` multi-model) | **PASS** | **Academic/Non-Commercial Only** — commercial use prohibited without McMaster licence & fee |
+| **Ref** | `card_aro_reference_latest` | Reference ontology | **6,463** rows (`6,458` AROs, `5` multi-model) | **PASS** | **Restricted use:** Use or reproduction by commercial organizations, including for non-commercial research, requires written permission from McMaster University. Commercial use requires a written licence and user fee. Consult the original CARD terms before reuse. |
 | **Opt** | `ncbi_isolates_browser_50k` | Phase 0 baseline slice | `50,000` isolates across 10 groups | **SKIPPED_OPT** | Explicitly optional historical reference |
 | **Later** | **MicroBIGG-E** | Contig / element hits | Live schema verified · `11.9 GB`/organism dry-run | **DEFERRED** | Awaiting BigQuery scan quota approval ([dry-run note](docs/extraction_notes/microbigge_dryrun_20261231.md)) |
 
