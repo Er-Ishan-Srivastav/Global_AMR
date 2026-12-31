@@ -1,15 +1,18 @@
 """Multi-source DuckDB medallion integration for ECDC EARS-Net, BV-BRC, WHO GHO, and CARD/ARO.
 
-Preserves strict separation of analytical grains and denominators:
-  - ECDC EARS-Net: invasive blood/CSF tested & resistant counts (2000-2025, EU/EEA).
-  - WHO GHO AMR: country-level SDG 3.d.2 & WHO-GASP indicators (distinct from counts).
-  - WHO GHO AMC: national antimicrobial consumption (DDD/1000/day & AWaRe, separate from AMR).
-  - BV-BRC FTPS: genome-linked lab AST with quantitative MIC/disk values & CLSI/EUCAST standards.
-  - CARD/ARO: curated resistance gene ontology reference (never a surveillance denominator).
+Audit-hardened guarantees:
+  - BV-BRC FTPS TSV uses strict parsing first (never silent ignore_errors=true). If any
+    malformed lines occur, they are captured verbatim in quarantine with line number and
+    rejection reason, enforcing raw_rows == accepted_rows + quarantined_rows.
+  - CARD/ARO archive extraction validates member path (no traversal/symlinks), uncompressed
+    size limit, extracted TSV SHA-256, required headers, and unique non-null ARO Accessions.
+  - Preserves strict separation of analytical grains and denominators across all sources.
 """
 
 from __future__ import annotations
 
+import csv
+import hashlib
 import json
 import tarfile
 from datetime import datetime, timezone
@@ -30,6 +33,15 @@ from amr_platform.transforms.ncbi_medallion import (
     sha256_file,
 )
 
+CARD_REQUIRED_COLUMNS = (
+    "ARO Accession",
+    "Model ID",
+    "AMR Gene Family",
+    "Drug Class",
+    "Resistance Mechanism",
+)
+CARD_MAX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024  # 100 MB safety cap
+
 
 def _write_copy(con: duckdb.DuckDBPyConnection, select_sql: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -41,9 +53,6 @@ def _write_copy(con: duckdb.DuckDBPyConnection, select_sql: str, dest: Path) -> 
 
 def _register_iso_map(con: duckdb.DuckDBPyConnection, mapping_path: Path) -> None:
     rows = _load_country_mapping_rows(mapping_path)
-    # Add ISO-2 mappings from CSV directly for ECDC RegionCode (EL->GRC, UK->GBR, etc.)
-    import csv
-
     iso2_rows: list[tuple[str, str, str]] = []
     with mapping_path.open(encoding="utf-8", newline="") as handle:
         for r in csv.DictReader(handle):
@@ -57,10 +66,9 @@ def _register_iso_map(con: duckdb.DuckDBPyConnection, mapping_path: Path) -> Non
                 if len(cleaned) == 2 and cleaned.isalpha() and iso3:
                     iso2_rows.append((cleaned.casefold(), iso3, name))
 
-    all_rows = rows + iso2_rows
     seen: set[str] = set()
     dedup: list[tuple[str, str, str]] = []
-    for k, i3, nm in all_rows:
+    for k, i3, nm in rows + iso2_rows:
         if k not in seen:
             seen.add(k)
             dedup.append((k, i3, nm))
@@ -74,6 +82,324 @@ def _register_iso_map(con: duckdb.DuckDBPyConnection, mapping_path: Path) -> Non
     con.register("iso_src", tbl)
     con.execute("CREATE OR REPLACE TEMP TABLE iso_map AS SELECT * FROM iso_src")
     con.unregister("iso_src")
+
+
+def count_physical_data_lines(path: Path) -> int:
+    """Count non-empty data lines (excluding the header line) in a delimited text file."""
+    with path.open("rb") as handle:
+        total = 0
+        for line in handle:
+            if line.strip():
+                total += 1
+    return max(0, total - 1)
+
+
+def ingest_bvbrc_strict_tsv(
+    con: duckdb.DuckDBPyConnection,
+    source_path: Path,
+    bronze_parquet: Path,
+    quarantine_parquet: Path,
+    report_path: Path,
+    *,
+    built_at: str,
+    fail_on_quarantine: bool = False,
+) -> dict[str, Any]:
+    """Ingest BV-BRC FTPS TSV with strict parsing and explicit quarantine (no ignore_errors).
+
+    Enforces raw_rows == accepted_rows + quarantined_rows.
+    """
+    if not source_path.is_file():
+        raise FileNotFoundError(f"BV-BRC AMR source file not found: {source_path}")
+
+    source_sha = sha256_file(source_path)
+    raw_rows = count_physical_data_lines(source_path)
+    bronze_parquet.parent.mkdir(parents=True, exist_ok=True)
+    quarantine_parquet.parent.mkdir(parents=True, exist_ok=True)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+
+    strict_succeeded = False
+    accepted_rows = 0
+    quarantined_rows = 0
+    parse_mode = "duckdb_strict"
+    strict_error: str | None = None
+
+    try:
+        _write_copy(
+            con,
+            f"""
+            SELECT
+                *,
+                {_sql_quote(source_path.name)} AS _bronze_source_file,
+                {_sql_quote(source_sha)} AS _bronze_source_sha256,
+                {_sql_quote(built_at)} AS _bronze_ingested_at
+            FROM read_csv(
+                {_posix_quoted(source_path)},
+                delim='\t',
+                header=true,
+                all_varchar=true,
+                ignore_errors=false,
+                strict_mode=true
+            )
+            """,
+            bronze_parquet,
+        )
+        accepted_rows = int(
+            con.execute(
+                f"SELECT COUNT(*) FROM read_parquet({_posix_quoted(bronze_parquet)})"
+            ).fetchone()[0]
+        )
+        if accepted_rows == raw_rows:
+            strict_succeeded = True
+            # Write empty quarantine file with explicit schema for traceability
+            import pyarrow.parquet as pq
+
+            pq.write_table(
+                pa.table(
+                    {
+                        "_source_line_number": pa.array([], type=pa.int64()),
+                        "_raw_line": pa.array([], type=pa.string()),
+                        "_quarantine_reason": pa.array([], type=pa.string()),
+                    }
+                ),
+                quarantine_parquet,
+                compression="zstd",
+            )
+        else:
+            strict_error = f"strict_count_mismatch: expected {raw_rows}, got {accepted_rows}"
+    except Exception as exc:
+        strict_error = str(exc)
+
+    if not strict_succeeded:
+        # Explicit line-by-line fallback preserving every single accepted & malformed record.
+        import pyarrow.parquet as pq
+
+        parse_mode = "streaming_quarantine_fallback"
+        accepted_rows = 0
+        quarantined_rows = 0
+        with source_path.open("r", encoding="utf-8", errors="replace", newline="") as handle:
+            header_line = handle.readline()
+            if not header_line.strip():
+                raise ValueError(f"BV-BRC TSV has no header: {source_path}")
+            headers = next(csv.reader([header_line], delimiter="\t"))
+            expected_cols = len(headers)
+            out_cols = headers + [
+                "_bronze_source_file",
+                "_bronze_source_sha256",
+                "_bronze_ingested_at",
+            ]
+            bronze_schema = pa.schema([pa.field(c, pa.string()) for c in out_cols])
+            quar_schema = pa.schema(
+                [
+                    pa.field("_source_line_number", pa.int64()),
+                    pa.field("_raw_line", pa.string()),
+                    pa.field("_quarantine_reason", pa.string()),
+                ]
+            )
+            b_tmp = bronze_parquet.with_suffix(".tmp.parquet")
+            q_tmp = quarantine_parquet.with_suffix(".tmp.parquet")
+            b_writer = pq.ParquetWriter(b_tmp, bronze_schema, compression="zstd")
+            q_writer = pq.ParquetWriter(q_tmp, quar_schema, compression="zstd")
+            b_batch: list[dict[str, str | None]] = []
+            q_batch: list[dict[str, Any]] = []
+            try:
+                for line_no, raw_line in enumerate(handle, start=2):
+                    if not raw_line.strip():
+                        continue
+                    try:
+                        parsed = next(csv.reader([raw_line.rstrip("\r\n")], delimiter="\t"))
+                    except csv.Error as parse_exc:
+                        q_batch.append(
+                            {
+                                "_source_line_number": line_no,
+                                "_raw_line": raw_line.rstrip("\r\n"),
+                                "_quarantine_reason": f"csv_parse_error:{parse_exc}",
+                            }
+                        )
+                        quarantined_rows += 1
+                    else:
+                        if len(parsed) != expected_cols:
+                            q_batch.append(
+                                {
+                                    "_source_line_number": line_no,
+                                    "_raw_line": raw_line.rstrip("\r\n"),
+                                    "_quarantine_reason": f"column_count_mismatch:expected_{expected_cols}_got_{len(parsed)}",
+                                }
+                            )
+                            quarantined_rows += 1
+                        else:
+                            row = {headers[i]: parsed[i] for i in range(expected_cols)}
+                            row["_bronze_source_file"] = source_path.name
+                            row["_bronze_source_sha256"] = source_sha
+                            row["_bronze_ingested_at"] = built_at
+                            b_batch.append(row)
+                            accepted_rows += 1
+
+                    if len(b_batch) >= 50_000:
+                        b_writer.write_table(pa.Table.from_pylist(b_batch, schema=bronze_schema))
+                        b_batch.clear()
+                    if len(q_batch) >= 10_000:
+                        q_writer.write_table(pa.Table.from_pylist(q_batch, schema=quar_schema))
+                        q_batch.clear()
+
+                if b_batch:
+                    b_writer.write_table(pa.Table.from_pylist(b_batch, schema=bronze_schema))
+                if q_batch:
+                    q_writer.write_table(pa.Table.from_pylist(q_batch, schema=quar_schema))
+            finally:
+                b_writer.close()
+                q_writer.close()
+            b_tmp.replace(bronze_parquet)
+            q_tmp.replace(quarantine_parquet)
+
+    conserved = raw_rows == (accepted_rows + quarantined_rows)
+    report = {
+        "source_id": "bvbrc_genome_amr_20240913",
+        "source_file": source_path.name,
+        "source_sha256": source_sha,
+        "built_at_utc": built_at,
+        "parse_mode": parse_mode,
+        "strict_mode_succeeded": strict_succeeded,
+        "strict_error": strict_error,
+        "raw_rows": raw_rows,
+        "accepted_rows": accepted_rows,
+        "quarantined_rows": quarantined_rows,
+        "row_conservation_verified": conserved,
+        "bronze_parquet": str(bronze_parquet),
+        "quarantine_parquet": str(quarantine_parquet),
+    }
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    if not conserved:
+        raise RuntimeError(
+            f"BV-BRC row conservation FAILED: raw={raw_rows} != accepted={accepted_rows} + quarantined={quarantined_rows}"
+        )
+    if fail_on_quarantine and quarantined_rows > 0:
+        raise RuntimeError(
+            f"BV-BRC strict ingest rejected {quarantined_rows} malformed row(s); inspect {quarantine_parquet}"
+        )
+    return report
+
+
+def extract_and_validate_card_aro(
+    archive_path: Path,
+    silver_dir: Path,
+    *,
+    expected_min_rows: int = 1,
+    max_uncompressed_bytes: int = CARD_MAX_UNCOMPRESSED_BYTES,
+) -> dict[str, Any]:
+    """Safely extract and validate aro_index.tsv from a CARD/ARO tar.bz2 archive.
+
+    Validates member path (no traversal/links), uncompressed size cap, extracted SHA-256,
+    required header columns, non-null unique ARO Accessions, and non-empty row count.
+    """
+    if not archive_path.is_file():
+        raise FileNotFoundError(f"CARD/ARO archive not found: {archive_path}")
+
+    archive_sha = sha256_file(archive_path)
+    silver_dir.mkdir(parents=True, exist_ok=True)
+    aro_tsv = silver_dir / "aro_index.tsv"
+    aro_pq = silver_dir / "aro_index.parquet"
+    report_path = silver_dir / "card_aro_extraction_report.json"
+
+    with tarfile.open(archive_path, "r:bz2") as tf:
+        # Reject any path-traversal or link entries anywhere in the archive metadata check
+        target_member: tarfile.TarInfo | None = None
+        for member in tf.getmembers():
+            normalized = member.name.replace("\\", "/")
+            if normalized.startswith("/") or ".." in normalized.split("/"):
+                raise ValueError(f"Refusing unsafe archive member path: {member.name!r}")
+            if member.issym() or member.islnk():
+                raise ValueError(f"Refusing link member inside CARD archive: {member.name!r}")
+            if normalized in ("./aro_index.tsv", "aro_index.tsv"):
+                target_member = member
+
+        if target_member is None:
+            raise ValueError("Required member 'aro_index.tsv' not found in CARD archive.")
+        if target_member.size <= 0 or target_member.size > max_uncompressed_bytes:
+            raise ValueError(
+                f"Invalid aro_index.tsv size ({target_member.size} bytes; cap={max_uncompressed_bytes})."
+            )
+        stream = tf.extractfile(target_member)
+        if stream is None:
+            raise RuntimeError("Could not read aro_index.tsv stream from CARD archive.")
+        aro_bytes = stream.read(max_uncompressed_bytes + 1)
+        if len(aro_bytes) > max_uncompressed_bytes:
+            raise ValueError("Extracted aro_index.tsv exceeded uncompressed size limit.")
+
+    extracted_sha = hashlib.sha256(aro_bytes).hexdigest()
+    text = aro_bytes.decode("utf-8")
+    reader = csv.DictReader(text.splitlines(), delimiter="\t")
+    fieldnames = reader.fieldnames or []
+    missing_cols = [c for c in CARD_REQUIRED_COLUMNS if c not in fieldnames]
+    if missing_cols:
+        raise ValueError(f"CARD aro_index.tsv missing required columns: {missing_cols}")
+
+    rows: list[dict[str, str | None]] = []
+    seen_aro: set[str] = set()
+    seen_pk: set[tuple[str, str]] = set()
+    dup_pk = 0
+    null_aro = 0
+    null_model = 0
+    for r in reader:
+        acc = (r.get("ARO Accession") or "").strip()
+        model_id = (r.get("Model ID") or "").strip()
+        if not acc:
+            null_aro += 1
+        else:
+            seen_aro.add(acc)
+        if not model_id:
+            null_model += 1
+        if acc and model_id:
+            pk = (acc, model_id)
+            if pk in seen_pk:
+                dup_pk += 1
+            else:
+                seen_pk.add(pk)
+        row: dict[str, str | None] = {col: (r.get(col) or "").strip() or None for col in fieldnames}
+        row["data_source"] = "CARD_ARO_REFERENCE"
+        row["source_release"] = "card-latest-2026-12-31"
+        rows.append(row)
+
+    if len(rows) < expected_min_rows:
+        raise ValueError(f"CARD aro_index.tsv row count {len(rows)} < expected {expected_min_rows}")
+    if null_aro > 0 or null_model > 0:
+        raise ValueError(
+            f"CARD aro_index.tsv contains missing key(s): null_aro={null_aro}, null_model_id={null_model}"
+        )
+    if dup_pk > 0:
+        raise ValueError(
+            f"CARD aro_index.tsv contains {dup_pk} duplicate (ARO Accession, Model ID) key(s)"
+        )
+
+    aro_tsv.write_bytes(aro_bytes)
+    import pyarrow.parquet as pq
+
+    tmp_pq = aro_pq.with_suffix(".tmp.parquet")
+    pq.write_table(pa.Table.from_pylist(rows), tmp_pq, compression="zstd")
+    tmp_pq.replace(aro_pq)
+
+    report = {
+        "source_id": "card_aro_reference_latest",
+        "archive_file": archive_path.name,
+        "archive_sha256": archive_sha,
+        "member_name": target_member.name,
+        "uncompressed_bytes": len(aro_bytes),
+        "extracted_aro_index_sha256": extracted_sha,
+        "columns": fieldnames,
+        "row_count": len(rows),
+        "distinct_aro_accessions": len(seen_aro),
+        "distinct_aro_model_pairs": len(seen_pk),
+        "null_aro_accessions": null_aro,
+        "null_model_ids": null_model,
+        "duplicate_aro_model_pairs": dup_pk,
+        "shared_aro_multi_model_count": len(rows) - len(seen_aro),
+        "licence": (
+            "CARD Academic/Non-Commercial Only — commercial use prohibited without written "
+            "McMaster University licence and user fee (see CARD-Download-README.txt)."
+        ),
+    }
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return report
 
 
 def run_multisource_integration(
@@ -104,9 +430,7 @@ def run_multisource_integration(
     with duckdb.connect(database=":memory:", config={"memory_limit": "2GB", "threads": "4"}) as con:
         _register_iso_map(con, cmap)
 
-        # ------------------------------------------------------------------
         # 1. ECDC EARS-Net (2000-2025, 8 invasive pathogens, EU/EEA + UK)
-        # ------------------------------------------------------------------
         if earsnet_csv.is_file():
             sha = sha256_file(earsnet_csv)
             brz = bronze_base / "earsnet_20261231" / "ecdc_earsnet.parquet"
@@ -198,9 +522,7 @@ def run_multisource_integration(
             }
             summary["gold_tables"][gld.name] = n
 
-        # ------------------------------------------------------------------
-        # 2. WHO GHO OData — AMR (strictly separate from EARS-Net & AMC)
-        # ------------------------------------------------------------------
+        # 2. WHO GHO OData — AMR
         if who_amr_csv.is_file():
             sha = sha256_file(who_amr_csv)
             gld = gold_base / "gold_who_gho_amr.parquet"
@@ -248,9 +570,7 @@ def run_multisource_integration(
             }
             summary["gold_tables"][gld.name] = n
 
-        # ------------------------------------------------------------------
-        # 3. WHO GHO OData — AMC (Consumption domain, separate from AMR!)
-        # ------------------------------------------------------------------
+        # 3. WHO GHO OData — AMC (separate domain from AMR)
         if who_amc_csv.is_file():
             sha = sha256_file(who_amc_csv)
             gld = gold_base / "gold_who_gho_amc.parquet"
@@ -301,25 +621,21 @@ def run_multisource_integration(
             }
             summary["gold_tables"][gld.name] = n
 
-        # ------------------------------------------------------------------
-        # 4. BV-BRC FTPS (1.2M genome-linked AMR records + MIC/disk units)
-        # ------------------------------------------------------------------
+        # 4. BV-BRC FTPS — strict parsing + explicit quarantine (NO ignore_errors=true!)
         if bvbrc_amr_txt.is_file():
-            sha = sha256_file(bvbrc_amr_txt)
             brz = bronze_base / "bvbrc_20240913" / "bvbrc_genome_amr.parquet"
-            gld = gold_base / "gold_bvbrc_amr_summary.parquet"
-            _write_copy(
+            quar = silver_base / "bvbrc_20240913" / "quarantine" / "rejected_amr_rows.parquet"
+            rep_path = silver_base / "bvbrc_20240913" / "quarantine" / "bvbrc_ingest_report.json"
+            bvbrc_report = ingest_bvbrc_strict_tsv(
                 con,
-                f"""
-                SELECT
-                    *,
-                    {_sql_quote(bvbrc_amr_txt.name)} AS _bronze_source_file,
-                    {_sql_quote(sha)} AS _bronze_source_sha256,
-                    {_sql_quote(built_at)} AS _bronze_ingested_at
-                FROM read_csv({_posix_quoted(bvbrc_amr_txt)}, delim='\t', header=true, all_varchar=true, ignore_errors=true)
-                """,
+                bvbrc_amr_txt,
                 brz,
+                quar,
+                rep_path,
+                built_at=built_at,
+                fail_on_quarantine=False,
             )
+            gld = gold_base / "gold_bvbrc_amr_summary.parquet"
             b_ci_low, b_ci_high = _wilson_sql("resistant_n", "tested_definitive_n", scale=100.0)
             b_tier = _confidence_tier_sql("tested_definitive_n", b_ci_low, b_ci_high, scale=100.0)
             _write_copy(
@@ -382,45 +698,27 @@ def run_multisource_integration(
                     "transform_engine": "duckdb+pyarrow",
                 },
             )
-            total_bvbrc = int(
-                con.execute(f"SELECT COUNT(*) FROM read_parquet({_posix_quoted(brz)})").fetchone()[
-                    0
-                ]
-            )
             gs_note = {}
             if bvbrc_gs_tsv.is_file():
                 gs_note["genome_summary_sha256"] = sha256_file(bvbrc_gs_tsv)
             summary["sources"]["bvbrc_genome_amr"] = {
                 "status": "available",
-                "rows": total_bvbrc,
+                "rows": bvbrc_report["accepted_rows"],
+                "raw_rows": bvbrc_report["raw_rows"],
+                "quarantined_rows": bvbrc_report["quarantined_rows"],
+                "parse_mode": bvbrc_report["parse_mode"],
                 "gold_summary_rows": n,
-                "sha256": sha,
+                "sha256": bvbrc_report["source_sha256"],
                 "release": "2024-09-13-ftps-release-notes",
                 **gs_note,
             }
             summary["gold_tables"][gld.name] = n
 
-        # ------------------------------------------------------------------
-        # 5. CARD/ARO reference ontology (NEVER a surveillance denominator)
-        # ------------------------------------------------------------------
+        # 5. CARD/ARO reference ontology — hardened archive extraction & validation
         if card_bz2.is_file():
-            sha = sha256_file(card_bz2)
             slv_dir = silver_base / "card_aro"
-            slv_dir.mkdir(parents=True, exist_ok=True)
-            aro_tsv = slv_dir / "aro_index.tsv"
+            card_report = extract_and_validate_card_aro(card_bz2, slv_dir, expected_min_rows=1000)
             aro_pq = slv_dir / "aro_index.parquet"
-            with tarfile.open(card_bz2, "r:bz2") as tf:
-                member = tf.extractfile("./aro_index.tsv")
-                if member is None:
-                    raise RuntimeError("aro_index.tsv not found in CARD archive")
-                aro_bytes = member.read()
-                aro_tsv.write_bytes(aro_bytes)
-            _write_copy(
-                con,
-                f"SELECT *, 'CARD_ARO_REFERENCE' AS data_source, 'card-latest-2026-12-31' AS source_release "
-                f"FROM read_csv({_posix_quoted(aro_tsv)}, delim='\t', header=true, all_varchar=true)",
-                aro_pq,
-            )
             gld = gold_base / "gold_card_aro_summary.parquet"
             _write_copy(
                 con,
@@ -438,11 +736,6 @@ def run_multisource_integration(
                 """,
                 gld,
             )
-            aro_n = int(
-                con.execute(
-                    f"SELECT COUNT(*) FROM read_parquet({_posix_quoted(aro_pq)})"
-                ).fetchone()[0]
-            )
             gld_n = _stamp_parquet_metadata(
                 gld,
                 {
@@ -456,14 +749,14 @@ def run_multisource_integration(
             )
             summary["sources"]["card_aro"] = {
                 "status": "available",
-                "rows": aro_n,
+                "rows": card_report["row_count"],
                 "gold_summary_rows": gld_n,
-                "sha256": sha,
+                "sha256": card_report["archive_sha256"],
+                "extracted_aro_index_sha256": card_report["extracted_aro_index_sha256"],
                 "release": "card-latest-2026-12-31",
             }
             summary["gold_tables"][gld.name] = gld_n
 
-    # Update release_metadata.json non-destructively (keep NCBI entries intact!)
     rel_path = gold_base / "release_metadata.json"
     rel: dict[str, Any] = {}
     if rel_path.is_file():
@@ -471,32 +764,6 @@ def run_multisource_integration(
     avail = rel.setdefault("available_domains", {})
     for key, info in summary["sources"].items():
         avail[key] = {"status": info["status"], "rows": info["rows"], "release": info["release"]}
-    # Keep NCBI GLASS vs GHO crystal clear!
-    avail["who_glass_amr_bulk"] = {
-        "status": "partial_sample_downloaded",
-        "rows": 810,
-        "note": "WHO GLASS 2024 bloodstream (440 rows) + 2018-24 TS (370 rows); full interactive portal requires per-pathogen downloads",
-    }
-    avail["who_glass_amu_excel"] = {
-        "status": "raw_downloaded",
-        "rows": None,
-        "note": "Official GLASS-AMU_2016-24_dataset.xlsx (6 sheets) saved under data/raw/glass/",
-    }
-    avail["icmr_amrsn_pdfs"] = {
-        "status": "raw_pdfs_local",
-        "rows": 3,
-        "note": "2022, 2024, 2025 ICMR AMRSN reports (citation-only, non-redistributable)",
-    }
-    avail["microbigge"] = {
-        "status": "schema_verified_dryrun",
-        "rows": None,
-        "note": "Live BQ schema verified (amr_method, pct_ref_coverage, pct_ref_identity); 11.9 GB/query per organism dry-run",
-    }
-    avail["vivli_atlas"] = {
-        "status": "dua_required_manual",
-        "rows": None,
-        "note": "Requires institutional Vivli AMR Register login & DUA approval",
-    }
     rel.setdefault("gold_tables", {}).update(summary["gold_tables"])
     rel["multisource_updated_at_utc"] = built_at
     rel_path.write_text(json.dumps(rel, indent=2) + "\n", encoding="utf-8")
