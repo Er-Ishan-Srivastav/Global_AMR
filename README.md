@@ -1,311 +1,472 @@
 <!--
   GLOBAL AMR DATA HUB
-  Product vision + engineering entry point.
-  Product capabilities below are roadmap intent unless explicitly marked implemented.
+  Flagship product overview + complete engineering & scientific documentation portal.
+  Every metric, endpoint, file path and status below reflects verified repository evidence
+  on branch `demo` (commit 9e7c548). Planned/conditional capabilities are explicitly marked.
 -->
 
 <div align="center">
 
 # GLOBAL AMR
-### AMR Intelligence & Evidence Platform
+### Multi-Source Antimicrobial Resistance Intelligence &amp; Evidence Platform
 
-**A unified workspace for exploring antimicrobial resistance evidence — from global surveillance signals to genomic context.**
+**Turn fragmented global AMR surveillance, laboratory AST, genomic detection, and consumption datasets into a governed, provenance-complete, API-backed analytical workspace.**
 
-[![Project](https://img.shields.io/badge/PROJECT-GLOBAL_AMR-0F766E?style=for-the-badge)](https://github.com/Er-Ishan-Srivastav/Global_AMR)
-[![Stage](https://img.shields.io/badge/STAGE-PHASE_0_COMPLETE-2563EB?style=for-the-badge)](docs/PHASE0_ACCEPTANCE_EVIDENCE.md)
-[![Build](https://img.shields.io/badge/BUILD-WAVE_1_ACTIVE-0D9488?style=for-the-badge)](docs/STAGE_ITERATION_LOG.md)
-[![Governance](https://img.shields.io/badge/GOVERNANCE-PR--PROTECTED-15803D?style=for-the-badge)](docs/branch_workflow.md)
+[![Branch](https://img.shields.io/badge/BRANCH-demo_local_verified-0F766E?style=for-the-badge)](docs/DEMO_STATUS_2026-12-31.md)
+[![DQ Gate](https://img.shields.io/badge/DQ_V2-49%2F49_PASS-15803D?style=for-the-badge)](scripts/run_multisource_dq.py)
+[![Tests](https://img.shields.io/badge/PYTEST-116_PASSED-2563EB?style=for-the-badge)](tests/unit/test_audit_remediation.py)
+[![dbt](https://img.shields.io/badge/DBT--DUCKDB-7%2F7_MODELS-FF694B?style=for-the-badge)](docs/GOLD_MODEL_TO_MART_REGISTER.md)
+[![Ruff](https://img.shields.io/badge/RUFF-CLEAN-0D9488?style=for-the-badge)](Makefile)
+[![Publish](https://img.shields.io/badge/RELEASE_BRIDGE-FAIL--CLOSED-1D4ED8?style=for-the-badge)](scripts/publish_gold.py)
 
-**Discover. Compare. Understand. Trace the evidence.**
-
-[Team quickstart](docs/TEAM_QUICKSTART.md) · [Product vision](#the-product) · [Platform architecture](#a-look-inside-the-platform) · [Roadmap](#product-roadmap) · [Contribute](#build-with-us)
+[**Quickstart**](#-quickstart--from-zero-to-dashboard) · [**Workspaces**](#-product-workspaces) · [**Architecture**](#-platform-architecture) · [**Data Catalogue**](#-verified-multi-source-data-catalogue) · [**API Reference**](#-governed-rest-api-reference) · [**DQ & Release Gates**](#-fail-closed-data-quality--publication-bridge) · [**Docs Index**](#-documentation-index)
 
 </div>
 
 ---
 
-## The challenge
+## 📊 Verified Platform Snapshot (`demo` · Commit `9e7c548`)
 
-Antimicrobial resistance data is abundant, but fragmented. Surveillance datasets, antimicrobial consumption indicators, pathogen-isolate repositories and resistance reference catalogues describe different populations, geographies, time periods and laboratory contexts.
+| Metric | Verified Value | Evidence / Scope |
+|---|---:|---|
+| **Active raw snapshots** | **14** SHA-256 verified | Tracked in [`docs/source_manifest.csv`](docs/source_manifest.csv) (+1 optional historical 50K ref) |
+| **NCBI assembled isolates** | **2,324,918** rows | 128 taxgroups · `83,476` eligible zero-hit isolates · `17,270,867` gene annotations |
+| **NCBI AST observations** | **515,577** rows | 60 taxgroups · `481,137` matched / `34,440` `unmatched_no_asm_acc` retained |
+| **BV-BRC FTPS AMR rows** | **1,207,585** rows | Strict parse (`0` quarantined) · `122,157` genomes · `99.98%` genome summary match |
+| **ECDC EARS-Net invasive** | **94,867 → 23,815** | 2000–2025 · 31 countries · all **8** invasive pathogens · `0` arithmetic diffs > 1 pp |
+| **WHO GHO & GLASS** | **72,672** parsed rows | GHO AMR `7,711` · GHO AMC `3,600` · GLASS-AMU `60,591` · GLASS-AMR sample `770` *(partial)* |
+| **CARD/ARO ontology** | **6,463** entries | Composite PK `(ARO Accession, Model ID)` · non-commercial licence preserved |
+| **Gold Parquet marts** | **19** marts | `7` dbt-covered SQL views + `12` Python-authoritative · all `data_status="source"` |
+| **Quality & contract gates** | **49 / 49** DQ PASS | Manifest SHA-256, row conservation, arithmetic, uniqueness, provenance & hash binding |
+| **Automated test suite** | **116** passed | `21` audit-remediation tests · `0` failures · Ruff clean (`79` files formatted) |
+| **API & Dashboard** | **29** routes · **9** views | FastAPI + read-only DuckDB + React 19 + Apache ECharts 6.1 |
 
-That fragmentation makes it difficult to explore the bigger picture without losing the details that make the evidence trustworthy.
-
-## The product
-
-**Global AMR is envisioned as a SaaS-style AMR intelligence workspace** that turns selected, trusted public datasets into an accessible, transparent and reproducible analytical experience.
-
-It is designed for public-health researchers, epidemiology teams, microbiology and bioinformatics learners, data analysts, and institutions that need to explore published AMR evidence—not for automated clinical decision-making.
-
-### The experience we're working toward
-
-| Workspace | What users should be able to do |
-|---|---|
-| **AMR Overview** | Understand the current published evidence landscape, dataset coverage, release freshness and quality at a glance. |
-| **Geographic Explorer** | Explore available country and regional evidence, compare coverage and inspect the source behind each observation. |
-| **Resistance Trends** | Examine historical patterns by organism, antimicrobial, setting and period where source data supports comparison. |
-| **Pathogen & Drug Explorer** | Move from organism to antimicrobial evidence with explicit tested and resistant counts, rates and confidence context. |
-| **Genomic Intelligence** | Explore eligible isolate cohorts, AMR gene hits, reference mappings, gene sharing and same-contig co-occurrence as descriptive evidence. |
-| **Antimicrobial Consumption** | Inspect AMC indicators as a distinct evidence domain, with their own units, population and denominators. |
-| **Data Quality & Provenance** | Inspect source releases, coverage, validation results, quarantine summaries, lineage and methodology. |
-| **Reports & Exports** | Generate reproducible, source-attributed extracts and summaries from approved analytical releases. |
-| **Evidence Assistant** *(Wave 2)* | Ask questions in natural language and receive grounded explanations with citations to approved data and methodology. |
-
-> **A coherent experience does not mean combining incomparable evidence.** Every view must preserve the source population, measurement grain, denominator and limitations.
-
-*These are intended product capabilities, not claims that the modules are already implemented or deployed.*
-
-## Product principles
-
-- **Evidence before aesthetics.** Every chart and headline measure must be traceable to a published source and an approved data release.
-- **Explore without losing context.** Filters and comparisons must retain the population, setting, period and denominator behind a result.
-- **Make uncertainty visible.** Coverage gaps, missing values, confidence intervals and data-quality warnings are part of the product—not footnotes.
-- **Separate what should not be combined.** Clinical AMR, AMC, genomic findings and optional hospital data remain distinct analytical domains.
-- **Read-only by design.** The public serving plane exposes approved analytical data, not raw ingestion systems or arbitrary SQL.
-- **Explain, don't prescribe.** The assistant is for evidence navigation and methodology explanation, never diagnosis, prescribing or dosing.
+> **Verification boundary:** Numbers above are locally verified against immutable snapshots under gitignored `data/raw/`. **Global AMR is not production-deployed** and is intended for research, epidemiology, and education—never automated clinical diagnosis, prescribing, or dosing.
 
 ---
 
-## A look inside the platform
+## 💡 Why Global AMR?
 
-The target experience is backed by a two-zone architecture with a controlled publication boundary.
+Public AMR data is rich—but fractured across incompatible portals, spreadsheet exports, FTPS dumps, PDF bulletins, and genomic warehouses. Naive aggregation destroys the denominators that make resistance figures scientifically valid.
+
+| Without Global AMR | With Global AMR Data Hub |
+|---|---|
+| Manual downloads scattered across NCBI, BV-BRC, WHO, ECDC, and PDFs | Unified reproducible acquisition scripts, manifests, SHA-256 hashes & extraction notes |
+| Clinical prevalence silently mixed with AST counts, AMC volumes, or gene hits | **Strict grain separation** across clinical, observation, consumption, genomic, and reference marts |
+| `NULL` values coerced to `0`, zero-hit isolates dropped from denominators | **Explicit `NULL` vs `0` semantics** and **zero-hit eligible isolates preserved** in denominators |
+| Silent CSV/TSV parse errors (`ignore_errors=true`) drop malformed rows | **Strict parsing + quarantine** enforcing `raw_rows == accepted_rows + quarantined_rows` |
+| Static spreadsheets & hardcoded demo charts with no audit trail | **Fail-closed release bridge** binding every Gold Parquet mart to a fresh 49-check DQ scorecard |
+| Arbitrary SQL endpoints or ungrounded AI chatbots | **Allowlisted read-only FastAPI + DuckDB**; assistant clearly labelled deterministic mock until Wave 2 RAG |
+
+---
+
+## 🖥️ Product Workspaces
+
+The React 19 + TypeScript + Tailwind + Apache ECharts 6.1 frontend ([`frontend/src/App.tsx`](frontend/src/App.tsx)) connects directly to governed FastAPI endpoints—with loading, empty, error, denominator, source-release, and data-status indicators on every screen.
+
+| # | Workspace | Primary Analytical Capability | Key API Endpoint(s) |
+|---|---|---|---|
+| **1** | **Executive Overview** | Platform KPIs, release freshness, DQ gate summary, source status banner, and high-level surveillance signals | `/v1/overview`, `/v1/meta/status` |
+| **2** | **Multi-Source Benchmarks** | Side-by-side exploration of ECDC EARS-Net (all 8 pathogens), WHO GHO AMR vs AMC, GLASS-AMR sample, GLASS-AMU AWaRe, BV-BRC, and CARD/ARO | `/v1/gold/earsnet`, `/v1/gold/who-amr`, `/v1/gold/who-amc`, `/v1/gold/bvbrc`, `/v1/gold/glass-amr-sample`, `/v1/gold/glass-amu-aware`, `/v1/gold/card-aro` |
+| **3** | **AMR Trend Explorer** | Historical observation trends by organism, antimicrobial, and year with explicit sample sizes & Wilson 95% CIs | `/v1/gold/ast-annual`, `/v1/gold/clinical`, `/v1/gold/facets` |
+| **4** | **Pathogens & Drugs** | Filtered organism × antimicrobial exploration at AST observation grain with tested/resistant counts | `/v1/gold/ast`, `/v1/gold/organisms` |
+| **5** | **Geographic Analysis** | ISO-3 mapped country views (`EL→GRC`, `UK→GBR`, `LI→LIE`) preserving separate isolate vs AST rows & unmapped status | `/v1/gold/geo` |
+| **6** | **Genomic Evidence** | Eligible isolate gene-hit frequency (incl. zero-hit denominators), annual genomic trends, and descriptive multi-species gene sharing | `/v1/gold/genomic`, `/v1/gold/genomic-trends`, `/v1/gold/gene-sharing` |
+| **7** | **Source Coverage** | Taxgroup × source completeness matrix, nullness profiling, and eligibility coverage diagnostics | `/v1/gold/coverage`, `/v1/gold/coverage-matrix` |
+| **8** | **DQ & Reliability** | Robust `median_mad_v1` historical anomaly review flags (min 4 yrs, min 30 tested) — explicitly **non-forecasting** | `/v1/gold/reliability`, `/v1/anomalies` |
+| **9** | **Provenance & Exports** | Source manifest viewer, checksums, release metadata, licence caveats, and formula-safe CSV/JSON exports | `/v1/provenance`, `/v1/catalog`, `/v1/export/{table_name}` |
+| **+** | **Assistant Drawer** | Interactive methodology & concept explainer (*currently labelled **mock deterministic mode** — Wave 2 RAG planned*) | `POST /v1/ask` |
+
+> **Design rule:** Every headline metric keeps its source name, release identifier, period, numerator, denominator, coverage note, and `data_status` badge (`source` / `partial` / `unavailable` / `mock`).
+
+---
+
+## 🏗️ Platform Architecture
+
+Global AMR uses a **two-zone architecture** separated by a **fail-closed publication trust boundary**: Zone A builds and certifies analytical marts locally; Zone B serves only approved, read-only Gold outputs.
 
 ```mermaid
 flowchart TB
-    subgraph INPUTS["01 · TRUSTED EVIDENCE SOURCES"]
-      A["WHO GLASS-AMR / AMC + ECDC EARS-Net"]
-      B["NCBI Isolates + MicroBIGG-E"]
-      C["CARD / ARO reference data"]
+    subgraph INPUTS["01 · VERIFIED PUBLIC & REFERENCE SOURCES"]
+      A["NCBI Pathogen Detection<br/>Isolates (2.32M) & AST (515K)"]
+      B["BV-BRC FTPS<br/>AMR (1.21M) & Genomes (1.06M)"]
+      C["WHO GHO OData & GLASS<br/>AMR · AMC · AMU (60.6K) · Sample (770)"]
+      D["ECDC EARS-Net<br/>8 Pathogens · 2000–2025 (94.9K)"]
+      E["CARD/ARO Ontology (6,463)<br/>ICMR AMRSN PDFs (3 indexed)"]
     end
 
-    subgraph LAKE["02 · ZONE A — LOCAL LAKEHOUSE"]
-      D["Source adapters & contracts"]
-      E["BRONZE · Immutable source snapshots"]
-      F["SILVER · Canonical typed records"]
-      G["QUARANTINE · Invalid / unmapped"]
-      H["GOLD · Separate-grain analytical marts"]
-      I["Quality gates · Statistics · Evaluation"]
-      D --> E --> F --> H
-      F --> G
-      H --> I
+    subgraph ZONE_A["02 · ZONE A — LOCAL MEDALLION LAKEHOUSE"]
+      RAW["RAW · Immutable Snapshots<br/>data/raw/ · SHA-256 · Manifest"]
+      BRZ["BRONZE · Source-Preserving Parquet<br/>Strict parse · No ignore_errors"]
+      SLV["SILVER · Typed Canonical Tables<br/>Explicit PKs · ISO-3 v2 · Lineage"]
+      QUR["QUARANTINE · Rejected & Unmapped<br/>bvbrc_ingest_report.json"]
+      GLD["GOLD · 19 Separate-Grain Marts<br/>7 dbt-duckdb SQL Views + 12 Python"]
+      DQ["DQ V2 · 49/49 Fail-Closed Gates<br/>pipeline_run_id · Input SHA-256 Binding"]
+      RAW --> BRZ --> SLV --> GLD --> DQ
+      BRZ --> QUR
+      SLV --> QUR
     end
 
-    subgraph RELEASE["03 · CONTROLLED RELEASE"]
-      J["Fail-closed release validation"]
-      K["Manifest · Metadata · DQ scorecards"]
-      L[("Hugging Face Datasets · hf:// Approved Gold only")]
-      J --> K --> L
+    subgraph BRIDGE["03 · FAIL-CLOSED RELEASE BRIDGE"]
+      PUB["scripts/publish_gold.py<br/>Scorecard v2 · Freshness · Provenance<br/>Missing-Manifest & Duplicate Guards"]
+      REL["Manifested Release Package<br/>source_manifest.csv + release_metadata.json<br/>Local (or optional HF Datasets)"]
+      PUB --> REL
     end
 
-    subgraph SAAS["04 · ZONE B — ONLINE PRODUCT"]
-      M["DuckDB · Read-only query layer"]
-      N["FastAPI · Governed API"]
-      O["AMR Intelligence Web Workspace"]
-      P["Evidence Assistant · Wave 2"]
-      M --> N --> O
-      N --> P
+    subgraph ZONE_B["04 · ZONE B — READ-ONLY SERVING PLANE"]
+      DDB["DuckDB Read-Only Query Engine<br/>Parameterised · Allowlisted Tables"]
+      API["FastAPI Governed API (29 routes)<br/>OpenAPI · Formula-Safe Export"]
+      UI["React 19 + Apache ECharts 6.1<br/>9 Interactive Workspaces"]
+      DDB --> API --> UI
     end
 
-    INPUTS --> D
-    H --> J
-    L --> M
+    INPUTS --> RAW
+    DQ --> PUB
+    REL --> DDB
 
-    classDef source fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef src fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef lake fill:#dcfce7,stroke:#15803d,color:#14532d
-    classDef release fill:#fef3c7,stroke:#d97706,color:#78350f
-    classDef cloud fill:#ccfbf1,stroke:#0f766e,color:#134e4a
-    class A,B,C source
-    class D,E,F,G,H,I lake
-    class J,K,L release
-    class M,N,O,P cloud
+    classDef gate fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef serve fill:#ccfbf1,stroke:#0f766e,color:#134e4a
+    class A,B,C,D,E src
+    class RAW,BRZ,SLV,QUR,GLD,DQ lake
+    class PUB,REL gate
+    class DDB,API,UI serve
 ```
 
-### Zone A — The evidence factory
+### Technology Stack
 
-A local, resource-aware Lakehouse ingests and validates source data before producing analytical marts.
-
-- **Processing:** PySpark 3.5.7
-- **Object storage & catalog:** SeaweedFS (`weed mini`: S3 API `:8333` + Apache Iceberg REST `:8181`)
-- **File format:** Parquet
-- **Data quality:** Fail-closed contract + PyArrow/Pandera quality checks (Great Expectations checkpoints planned in Wave 1)
-- **Transformations:** dbt-duckdb
-- **Analytics:** DuckDB, statistical confidence and evaluated anomaly methods
-
-### The release bridge — A deliberate trust boundary
-
-The planned `make publish-gold` interface is fail-closed. It must publish only after applicable contract, data-quality, transformation and evaluation gates pass.
-
-Approved release artifacts include Gold datasets, `source_manifest.csv`, `release_metadata.json` and data-quality scorecards. Raw and intermediate data, credentials, PHI and unapproved synthetic fixtures are not published.
-
-### Zone B — The online intelligence workspace
-
-A separately deployable, read-only serving plane is designed to power the web experience.
-
-- **Storage access:** Hugging Face Datasets (`hf://`, zero credit card) or local Gold Parquet
-- **Query engine:** DuckDB 2.0 LTS, read-only
-- **API:** FastAPI, OpenAPI and slowapi
-- **Frontend:** React 19, Vite, TypeScript, Tailwind and shadcn/ui
-- **Visual analytics:** Apache ECharts 6.1
-- **Client data layer:** TanStack Query and Table
-
-### Evidence Assistant — Wave 2
-
-A Pydantic AI v2 orchestration layer is planned around a finite set of allowlisted, read-only tools. Numerical answers must come from approved Gold queries; definitions and methodology must come from versioned knowledge sources. Responses should expose their citations and limitations.
-
----
-
-## Wave 1 data acquisition — current execution
-
-The solo implementation track is working on branch `demo`. The first acquisition target is a synchronized NCBI Pathogen Detection snapshot: assembly-backed isolate metadata plus AST observation rows, queried from the same ten taxonomic groups and labelled with the same snapshot date. The historical Phase 0 50K isolate snapshot remains immutable baseline evidence; it is not silently replaced.
-
-See [NCBI synchronized extraction guide](docs/extraction_notes/ncbi_synchronized_extraction.md), [extractor](scripts/extract_ncbi_bigquery.py) and [optional extraction dependencies](requirements-extraction.txt). Raw files and metadata sidecars remain local under `data/raw/ncbi/`; only checksums, manifests, SQL/profiling notes and code belong in Git.
-
-Acquisition order follows the Wave 1 playbook: NCBI AST, NCBI Isolates, BV-BRC AMR, WHO GLASS-AMR/AMC, ECDC EARS-Net, ICMR/NCDC reports, then access-controlled Vivli ATLAS when approved. MicroBIGG-E is a subsequent genomic enrichment step. Every source must pass provenance, integrity, schema, semantic and quality profiling before Bronze ingestion.
-
-## Product roadmap
-
-| Release wave | Product focus | Scope |
+| Layer | Technologies Used | Purpose |
 |---|---|---|
-| **Wave 1 · Core platform** | Trustworthy evidence workspace | WHO GLASS-AMR/AMC, NCBI Isolates + MicroBIGG-E, CARD/ARO, Lakehouse, Gold marts, governed API and web hub |
-| **Wave 2 · Intelligence** | Explainability and evaluation | Grounded assistant, MLflow tracking and optional CC0/de-identified ARMD hospital benchmark |
-| **Wave 3 · Conditional scale** | Expanded ingestion and orchestration | Kafka 4.4 KRaft replay, Airflow 3.4 and NCDC/MAHASAR document ingestion, subject to feasibility |
-
-The core product does not depend on optional waves. Forecasting, wastewater surveillance, patient-level EMR/PHI, diagnosis, prescribing, dosing and outbreak prediction are explicitly outside the current scope.
-
----
-
-## Trust, methodology & scientific guardrails
-
-The platform must never make a polished dashboard more confident than its underlying evidence.
-
-1. **Separate analytical grains.** Clinical prevalence, AMC, genomic gene-hit frequency and hospital antibiograms are not interchangeable measures.
-2. **Preserve the genomic denominator.** Gene-hit frequency uses all eligible assembled isolates, including eligible isolates with zero AMR findings.
-3. **Distinguish null from zero.** Null means unavailable; zero means measured zero.
-4. **Quarantine uncertain mappings.** Unknown or ambiguous mappings are surfaced for review, never silently guessed.
-5. **Expose the calculation.** Published measures retain source/release, numerator, denominator, coverage and confidence context.
-6. **Use defensible uncertainty.** Wilson 95% confidence intervals and documented confidence tiers are part of the analytical design.
-7. **Avoid causal claims.** Gene sharing and same-contig co-occurrence are descriptive observations—not proof of transmission.
-8. **Keep anomaly review in its lane.** Historical anomaly flags prioritize investigation; they are not forecasts or outbreak predictions.
-9. **Label synthetic data.** Synthetic fixtures are for engineering tests only and never represent surveillance evidence.
+| **Ingestion & Validation** | Python 3.11, `pyarrow`, `google-cloud-bigquery`, stdlib XML/tarfile/csv, `pypdf` | Streaming extraction, checksums, strict TSV parsing, archive safety |
+| **Lakehouse & Storage** | DuckDB 1.11.1 (local), Apache Parquet (ZSTD), PySpark 3.5.7 & SeaweedFS Iceberg *(Phase 0 verified)* | Memory-bounded medallion transforms (2 GB cap), immutable snapshots |
+| **Transformations** | [`dbt-duckdb`](dbt/) (`dbt=1.10.8`), modular Python DuckDB SQL transforms | 7 executed dbt SQL views + 12 Python-authoritative Gold marts |
+| **Statistical Reliability** | Wilson 95% CI, confidence tiers, `median_mad_v1` ([`ml/anomaly.py`](src/amr_platform/ml/anomaly.py)) | Uncertainty quantification & non-forecasting review flags |
+| **API & Serving** | FastAPI, Uvicorn, DuckDB read-only, OpenAPI, Pydantic | 29 governed read-only endpoints + formula-safe CSV export |
+| **Frontend Workspace** | React 19, TypeScript, Vite 6.4, Tailwind CSS, TanStack Query, Apache ECharts 6.1, Lucide | Responsive 9-workspace interactive intelligence UI |
+| **Quality & CI** | pytest (116 tests), Ruff, JSON Schema contracts, GitHub Actions, Docker Compose profiles | Automated lint, format, contract, and fail-closed release gates |
 
 ---
 
-## Built by six named team members
+## 📦 Verified Multi-Source Data Catalogue
 
-Global AMR is developed by a six-person team with named role ownership, explicit hand-offs and paired review. The assignments below are the current project operating allocation; each member is expected to acknowledge their responsibilities and agree on deliverables with the team.
+Every active raw snapshot resides locally under gitignored `data/raw/`, is never modified in place, and is checksum-verified in [`docs/source_manifest.csv`](docs/source_manifest.csv).
 
-| Team member | Project role | Workstream | Primary responsibility | Review partner |
-|---|---|---|---|---|
-| **Ishan Srivastav** | **Team Lead / Platform & Analytics** | P1 · Platform and integration | Architecture, lakehouse integration, repository governance, analytical integration and release coordination | Harshavardhan Tarachand Dhole |
-| **Ankita Rajendra Hiwale** | **ML Engineer** | P5 · Statistics and ML | Statistical confidence, anomaly methodology, model evaluation and explainability | Ishan Srivastav |
-| **Harshavardhan Tarachand Dhole** | **Full-stack Developer** | P6 · Product experience | React workspace, governed API integration, dashboards, provenance and user workflows | Kshitij Dhiraj Jaiswal |
-| **Kshitij Dhiraj Jaiswal** | **QA & Reliability Engineer** | P4 · Data quality and reliability | Contract/regression testing, pipeline reliability, CI evidence and acceptance testing | Rutik Bhupal Dhere |
-| **Rutik Bhupal Dhere** | **Data Engineer – Batch** | P2 · Clinical surveillance sources | WHO GLASS-AMR / AMC and ECDC EARS-Net ingestion, batch transformations, mappings and data quality | Siddhi Sandip Patil |
-| **Siddhi Sandip Patil** | **Data Engineer – Streaming** | P3 · Genomic and reference sources | NCBI isolate integration, genomic mappings and conditional streaming/replay foundations | Rutik Bhupal Dhere |
+| Priority | Source ID | Domain / Grain | Verified Scope | Status | Licence / Redistribution Terms |
+|---|---|---|---|---|---|
+| **#1** | `ncbi_ast_20261230` | AST observation | **515,577** rows · 60 taxgroups · 146 antibiotics | **PASS** | US Federal Public Domain (verify upstream terms) |
+| **#2** | `ncbi_isolates_20261230` | Assembled isolate | **2,324,918** rows · 128 taxgroups · 45 cols · `83,476` zero-hit | **PASS** | US Federal Public Domain (verify upstream terms) |
+| **#3** | `bvbrc_genome_amr_20240913` | Genome-linked AST/MIC | **1,207,585** rows · `122,157` genomes · `530,901` null pheno | **PASS** | BV-BRC / PATRIC Open Access (review attribution) |
+| **#3** | `bvbrc_genome_summary_20240913` | Genome metadata | **1,059,046** rows · unique `genome_id` · `99.98%` AMR match | **PASS** | BV-BRC / PATRIC Open Access (review attribution) |
+| **#4** | `who_gho_amr_20261231` | Country AMR indicators | **7,711** rows (`AMR_INFECT_ECOLI`, `MRSA`, WHO-GASP) | **PASS** | WHO Data Policy (verify wording before redistribution) |
+| **#4** | `who_gho_amc_20261231` | Country AMC indicators | **3,600** rows (`GLASSAMC_TC`, `AWARE`, `GPW13_T4B`) | **PASS** | WHO Data Policy (disjoint from AMR) |
+| **#4** | `who_glass_amu_2016_2024` | Consumption (XLSX) | **60,591** rows (`context=635`, `ATC4=57,560`, `AWaRe=2,396`) | **PASS** | WHO Data Policy (disjoint from AMR) |
+| **#4** | `who_glass_amr_*` (2 CSVs) | Clinical AMR portal | **770** count rows (`2024` Bloodstream + `2018–2024` TS) | **PARTIAL** | WHO Data Policy — see [`glass_amr_selection_register.csv`](docs/glass_amr_selection_register.csv) |
+| **#5** | `ecdc_earsnet_20261231` | Invasive clinical AMR | **94,867** raw → **23,815** Gold · 31 countries · 8 pathogens | **PASS** | ECDC Open Data / Copyright Notice |
+| **#6** | **Vivli ATLAS** | Isolate-level MIC | Access-controlled clinical trial surveillance | **MANUAL DUA** | Requires human registration & DUA ([request guide](docs/extraction_notes/vivli_atlas_request.md)) |
+| **#7** | `icmr_amrsn_report_{2022,2024,2025}` | India PDF reports | 3 `%PDF-` files (`52.8 MB`) · **table index built** | **INDEXED** | Copyright ICMR — **citation only, non-redistributable** |
+| **Ref** | `card_aro_reference_latest` | Reference ontology | **6,463** rows (`6,458` AROs, `5` multi-model) | **PASS** | **Academic/Non-Commercial Only** — commercial use prohibited without McMaster licence & fee |
+| **Opt** | `ncbi_isolates_browser_50k` | Phase 0 baseline slice | `50,000` isolates across 10 groups | **SKIPPED_OPT** | Explicitly optional historical reference |
+| **Later** | **MicroBIGG-E** | Contig / element hits | Live schema verified · `11.9 GB`/organism dry-run | **DEFERRED** | Awaiting BigQuery scan quota approval ([dry-run note](docs/extraction_notes/microbigge_dryrun_20261231.md)) |
 
-### Workstream boundaries
+> **Important licence notice:** Neither raw datasets nor copyrighted ICMR PDFs nor the CARD archive are committed to Git or bundled for commercial redistribution. See [`docs/extraction_notes/card_aro_20261231.md`](docs/extraction_notes/card_aro_20261231.md) and [`docs/source_manifest.csv`](docs/source_manifest.csv) for exact terms.
 
-| Workstream | Scope |
+---
+
+## 🗄️ Medallion Lakehouse & Analytical Layer
+
+### Layer Contract
+
+1. **Raw (`data/raw/`)** — Immutable original files + SHA-256 + retrieval date + release identifier + extraction notes.
+2. **Bronze (`data/bronze/`)** — Source-preserving ZSTD Parquet with ingestion metadata (`_bronze_source_file`, `_bronze_source_sha256`, `_bronze_ingested_at`).
+   - **BV-BRC strict ingest ([`multisource_medallion.py`](src/amr_platform/transforms/multisource_medallion.py)):** Attempts DuckDB `ignore_errors=false, strict_mode=true` first; falls back to streaming quarantine capturing malformed lines with `_quarantine_reason` into `rejected_amr_rows.parquet` (physical-line assumption documented for non-embedded-newline TSV). Enforces `raw_rows == accepted_rows + quarantined_rows` and writes `bvbrc_ingest_report.json`. Current result: **`duckdb_strict`, `1,207,585` accepted, `0` quarantined**.
+3. **Silver (`data/silver/`)** — Typed canonical tables, explicit primary keys, ISO-3 country mapping (`config/country_iso_mapping.csv` v2), quarantined anomalies, and verified extraction reports.
+   - **CARD/ARO hardened extraction:** Rejects path traversal, symlinks, hardlinks, >100 MB members, and missing headers; verifies extracted `aro_index.tsv` SHA-256 and enforces composite PK **`(ARO Accession, Model ID)`** (`6,463/6,463` unique, `0` nulls).
+4. **Gold (`data/gold/`)** — **19 analytical marts** stamped with `data_status="source"`, `data_source`, and `source_release`. **7 marts** are covered by executed `dbt/models/gold/*.sql` views (`PASS=7 WARN=0 ERROR=0`); **12** are intentionally Python-authoritative (statistical loops, XLSX XML, multi-section portal CSVs, or thin rollups). See the complete mapping in [`docs/GOLD_MODEL_TO_MART_REGISTER.md`](docs/GOLD_MODEL_TO_MART_REGISTER.md).
+
+### Executed `dbt-duckdb` Gold Models (`dbt/models/gold/`)
+
+| Model | Source Grain | Purpose |
+|---|---|---|
+| `gold_benchmark_earsnet.sql` | `country_iso3 × year × pathogen × antimicrobial` | All 8 invasive EARS-Net pathogens with Wilson 95% CIs |
+| `gold_card_aro_summary.sql` | `amr_gene_family × resistance_mechanism` | Reference ontology rollup (non-epidemiological) |
+| `gold_coverage_matrix.sql` | `source_name × taxgroup_name` | Eligibility & missingness coverage matrix |
+| `gold_gene_sharing.sql` | `gene_symbol` (≥2 taxgroups) | Descriptive cross-species sharing (non-causal) |
+| `gold_genomic_ncbi.sql` | `taxgroup_name × year × gene_symbol` (≥10 hits) | Annual genomic hit frequencies w/ zero-hit denominator |
+| `gold_glass_amu_aware.sql` | `country × year × AWaRe` | WHO GLASS-AMU Access/Watch/Reserve consumption |
+| `gold_ncbi_ast_annual.sql` | `taxgroup_name × antibiotic × year` | Annual AST observation resistance counts |
+
+---
+
+## 🛡️ Fail-Closed Data Quality & Publication Bridge
+
+Global AMR treats publication as a **cryptographically bound trust gate**, not a file copy.
+
+### 1. Multi-Source DQ Scorecard (`v2.0-audit-remediated`)
+
+[`scripts/run_multisource_dq.py`](scripts/run_multisource_dq.py) runs **49 fail-closed checks** and emits `data/gold/multisource_dq_scorecard.json` containing:
+- `scorecard_version`, `built_at_utc`, deterministic `pipeline_run_id`, and `freshness_policy`
+- `manifest_sha256`, `gold_artifact_sha256` (all 19 Parquet marts), and `silver_report_sha256` (BV-BRC & CARD reports)
+- `skipped_optional_sources` (explicitly listing `ncbi_isolates_browser_50k`)
+- Per-check evidence: `name`, `passed`, `status`, `expected`, `observed`, `detail`, `source_id`, `executed_at_utc`
+
+**Check families covered (49/49 PASS):**
+- **Manifest completeness & integrity:** Required 14-source inventory, no duplicates, no unknown IDs, explicit optional skip, non-empty SHA-256 verification, and exact integer row counts for all 9 tabular raw files.
+- **ECDC EARS-Net (8 checks):** Raw→Bronze conservation, pipe delimiter parsing, unique Gold key, all 8 pathogens, valid denominators, Wilson CI bounds `[0, 100]`, 100% ISO-3 mapping, percentage arithmetic ±1.0 pp.
+- **BV-BRC (6 checks):** Strict conservation (`raw == accepted + quarantined`), Bronze→Gold sum conservation (`1,207,585`), non-empty antibiotic IDs, null-phenotype preservation (`530,901`), valid denominators, unique `genome_summary.tsv` `genome_id`.
+- **WHO GHO & GLASS (6 checks):** Non-empty AMR/AMC, zero AMC-in-AMR overlap, GLASS-AMU Excel conservation (`60,591`), valid GLASS-AMR counts, persistent `glass_amr_percentage_arithmetic` (±1.0 pp).
+- **CARD/ARO & Gold provenance (2 checks):** Composite PK `(ARO Accession, Model ID)` unique & non-null (`6,463/6,463`), plus `data_status='source'`, non-empty `data_source`, and non-empty `source_release` on every Gold Parquet mart.
+
+### 2. Fail-Closed Publisher ([`scripts/publish_gold.py`](scripts/publish_gold.py))
+
+Before releasing **any** real Gold package (`DATA_MODE != 'mock'` or `--target huggingface`), the publisher enforces:
+1. Unified relative-path allowlist (blocks symlinks, path traversal, nested paths, and unapproved files).
+2. JSON Schema contract fixture validation (`validate_all_contract_fixtures()`).
+3. Mandatory `multisource_dq_scorecard.json` presence, valid JSON, `scorecard_version == "2.0-audit-remediated"`, `passed == True`, `checks_passed == checks_total`, empty `failed_checks`, and **exact-once uniqueness** of every mandatory check name.
+4. **Freshness & hash binding:** `built_at_utc` age ≤ `168h` (configurable via `--max-scorecard-age-hours`), `built_at_utc >=` latest Parquet `mtime`, and exact SHA-256 match for every published Gold Parquet mart, bound Silver ingest reports, and required `docs/source_manifest.csv` (**missing required manifest raises `ValueError`, never skipped**).
+5. **Parquet provenance:** Every real Parquet file must carry `data_status="source"`, non-empty `data_source`, and non-empty `source_release`.
+6. **Synthetic isolation:** `--allow-synthetic` is **forbidden** with non-mock `DATA_MODE` or `--target huggingface`; synthetic CI test runs execute exclusively under `gold-synthetic-isolated-*` with `synthetic_isolated: true`.
+
+---
+
+## 🔌 Governed REST API Reference
+
+Served by FastAPI ([`src/amr_platform/serving/api.py`](src/amr_platform/serving/api.py)) over read-only DuckDB ([`src/amr_platform/serving/duckdb.py`](src/amr_platform/serving/duckdb.py)). Interactive Swagger UI is available at `/docs`.
+
+**Security posture:** Parameterised queries only · strict table allowlist · **zero arbitrary SQL execution** · formula-safe CSV export (neutralizes `=`, `+`, `-`, `@` injection) · loopback binding by default (`127.0.0.1:8000`).
+
+| Group | Method & Endpoint | Description |
+|---|---|---|
+| **Platform & Governance** | `GET /health` | Liveness and service health check |
+| | `GET /v1/meta/status` | Active `data_mode`, release ID, and serving metadata |
+| | `GET /v1/catalog` | Registered datasets, grain definitions, and allowlisted tables |
+| | `GET /v1/overview` | Executive KPI bundle + DQ scorecard summary |
+| | `GET /v1/provenance` | Source manifest records, SHA-256 digests, and licences |
+| | `GET /v1/coverage` | High-level coverage summary across active domains |
+| | `GET /v1/indicators` | Supported clinical/consumption indicator catalogue |
+| **NCBI Genomic & AST** | `GET /v1/gold/facets` | Dynamic filter values (taxgroups, drugs, years, countries) |
+| | `GET /v1/gold/clinical` | Clinical trend table (mode-aware) |
+| | `GET /v1/gold/genomic` | Gene-hit summary with zero-hit eligible denominators & Wilson CIs |
+| | `GET /v1/gold/genomic-trends` | Annual genomic hit frequency trends (≥10 hits) |
+| | `GET /v1/gold/gene-sharing` | Descriptive cross-species gene sharing (non-causal) |
+| | `GET /v1/gold/ast-annual` | Annual NCBI AST observation resistance summaries |
+| | `GET /v1/gold/ast` | Filtered taxgroup × antibiotic × year × country AST observations |
+| | `GET /v1/gold/geo` | ISO-3 geographic summary (separate isolate vs AST rows) |
+| | `GET /v1/gold/organisms` | Organism-level isolate and AST count summaries |
+| | `GET /v1/gold/coverage` | Source-level coverage rollup |
+| | `GET /v1/gold/coverage-matrix` | Source × taxgroup completeness matrix |
+| | `GET /v1/gold/reliability` | Historical `median_mad_v1` trend reliability flags |
+| | `GET /v1/anomalies` | Filtered anomaly review items (non-forecasting) |
+| **Multi-Source & Ref** | `GET /v1/gold/earsnet` | ECDC EARS-Net invasive surveillance (8 pathogens, 2000–2025) |
+| | `GET /v1/gold/who-amr` | WHO GHO AMR indicators (disjoint from AMC) |
+| | `GET /v1/gold/who-amc` | WHO GHO AMC consumption indicators |
+| | `GET /v1/gold/glass-amr-sample` | WHO GLASS-AMR portal count rows *(explicitly labelled partial sample)* |
+| | `GET /v1/gold/glass-amu-aware` | WHO GLASS-AMU Access/Watch/Reserve consumption |
+| | `GET /v1/gold/bvbrc` | BV-BRC genome-linked AMR summary (incl. null-phenotype count) |
+| | `GET /v1/gold/card-aro` | CARD/ARO gene-family & mechanism reference summary |
+| **Export & Assistant** | `GET /v1/export/{table_name}` | Provenance-stamped, formula-safe CSV/JSON download |
+| | `POST /v1/ask` | Methodology explainer (**mock deterministic mode**; Wave 2 RAG planned) |
+
+---
+
+## 🚀 Quickstart — From Zero to Dashboard
+
+### Prerequisites
+
+- **Python** `3.11+` (use `.venv`; repository validated on Python `3.11.9`)
+- **Node.js** `22+` (validated on `v24.20.0`) & **npm**
+- **JDK** `17` (for optional PySpark / Iceberg jobs)
+- **Docker** + Compose v2 (optional; run selective profiles only)
+- **Local raw data:** Placed under gitignored `data/raw/` (see [`docs/source_manifest.csv`](docs/source_manifest.csv) & `docs/extraction_notes/`). *No raw data? Use `DATA_MODE=mock` with sample fixtures for UI/API development.*
+
+### 1. Clone & Set Up Environment
+
+```powershell
+# Windows PowerShell
+git clone https://github.com/Er-Ishan-Srivastav/Global_AMR.git
+cd Global_AMR
+git checkout demo
+
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# Optional for BigQuery extraction scripts:
+# .\.venv\Scripts\python.exe -m pip install -r requirements-extraction.txt
+```
+
+```bash
+# Linux / macOS / WSL2
+git clone https://github.com/Er-Ishan-Srivastav/Global_AMR.git
+cd Global_AMR && git checkout demo
+python3.11 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 2. Run Medallion Pipelines, 49-Check DQ Gate, `dbt` & Release Check
+
+```powershell
+# A. NCBI isolates + AST medallion pipeline (~34s in 2 GB RAM)
+.\.venv\Scripts\python.exe scripts/run_ncbi_demo_pipeline.py
+
+# B. Multi-source pipeline (ECDC, WHO GHO/GLASS, BV-BRC strict parse, CARD/ARO)
+.\.venv\Scripts\python.exe scripts/run_multisource_pipeline.py
+
+# C. Fail-closed 49-check DQ scorecard (writes data/gold/multisource_dq_scorecard.json)
+.\.venv\Scripts\python.exe scripts/run_multisource_dq.py
+
+# D. Execute all 7 dbt-duckdb SQL models (profiles kept gitignored in data/dbt_profiles/)
+Push-Location dbt; ..\.venv\Scripts\dbt.exe run --profiles-dir ..\data\dbt_profiles; Pop-Location
+
+# E. Validate fail-closed Gold release package (dry run — writes nothing)
+$env:DATA_MODE = "real"
+.\.venv\Scripts\python.exe scripts/publish_gold.py --gold-dir data/gold --target local --dry-run
+```
+
+### 3. Launch the API & Interactive Dashboard
+
+```powershell
+# Terminal 1 — FastAPI governed backend (http://127.0.0.1:8000/docs)
+$env:DATA_MODE = "real"
+$env:PYTHONPATH = "src"
+.\.venv\Scripts\uvicorn.exe amr_platform.serving.api:app --host 127.0.0.1 --port 8000
+
+# Terminal 2 — React 19 + ECharts 6.1 workspace (http://localhost:5173)
+cd frontend
+npm install
+npm run dev
+```
+
+*(For synthetic smoke testing without raw snapshots, set `$env:DATA_MODE = "mock"` and pass `--allow-synthetic` for isolated local `publish_gold.py` dry runs.)*
+
+### 4. Run Quality & Regression Checks
+
+```powershell
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\ruff.exe format --check .
+$env:PYTHONPATH = "src"
+.\.venv\Scripts\pytest.exe tests/unit tests/contract -q
+cd frontend; npx tsc --noEmit; npm run build
+```
+
+### 5. Optional Docker Compose Profiles *(Start Selectively)*
+
+```bash
+docker compose --profile core up -d          # SeaweedFS (S3 :8333, Iceberg :8181) + core services
+docker compose --profile mlops up -d         # MLflow tracking (Wave 2)
+docker compose --profile stream up -d        # Kafka KRaft replay (Wave 3)
+docker compose --profile orchestrate up -d   # Airflow orchestration (Wave 3)
+```
+
+---
+
+## 🛠️ CLI Scripts & Makefile Reference
+
+| Script | Purpose |
 |---|---|
-| **P1 · Platform and integration** | Runtime/configuration, Compose, SeaweedFS + Iceberg baseline, CI, release bridge, governed API foundation and cross-workstream integration. |
-| **P2 · Clinical surveillance** | WHO GLASS-AMR/AMC and ECDC EARS-Net source profiling, acquisition, mappings, contracts and provenance. |
-| **P3 · Genomic and reference data** | NCBI Isolates, MicroBIGG-E, CARD/ARO feasibility, genomic denominators and mapping contracts. |
-| **P4 · Data quality and reliability** | Contract/regression tests, validation evidence, failure handling, clean-clone verification and acceptance testing. |
-| **P5 · Statistics and ML** | Wilson intervals, confidence tiers, robust baselines, CUSUM/anomaly evaluation and explainability. |
-| **P6 · Product experience** | React/ECharts/TanStack workspace, governed API integration, provenance/export and user workflows. |
+| [`scripts/extract_ncbi_bigquery.py`](scripts/extract_ncbi_bigquery.py) | Streaming Arrow/Parquet NCBI BigQuery extractor with REST pagination & recovery |
+| [`scripts/extract_who_gho_amr.py`](scripts/extract_who_gho_amr.py) | Official WHO GHO OData extractor (separates AMR vs AMC indicators) |
+| [`scripts/download_bvbrc_genome_amr.py`](scripts/download_bvbrc_genome_amr.py) | Bounded BV-BRC JSON API extractor (complements FTPS `PATRIC_genomes_AMR.txt`) |
+| [`scripts/profile_wave1_sources.py`](scripts/profile_wave1_sources.py) | Source-level profiling, column audit, and completeness checks |
+| [`scripts/run_ncbi_demo_pipeline.py`](scripts/run_ncbi_demo_pipeline.py) | End-to-end NCBI Raw → Bronze → Silver → Gold + 10-check DQ |
+| [`scripts/run_multisource_pipeline.py`](scripts/run_multisource_pipeline.py) | End-to-end ECDC, WHO GHO/GLASS, BV-BRC strict, and CARD/ARO pipeline |
+| [`scripts/run_multisource_dq.py`](scripts/run_multisource_dq.py) | Audit-grade 49-check DQ scorecard generator (`v2.0-audit-remediated`) |
+| [`scripts/publish_gold.py`](scripts/publish_gold.py) | Fail-closed, checksum-manifested local/Hugging Face Gold publisher |
+| [`scripts/register_raw_source.py`](scripts/register_raw_source.py) | Raw snapshot registrar with synthetic-input rejection |
+| [`scripts/audit_ncbi_relations.py`](scripts/audit_ncbi_relations.py) | Isolate ↔ AST relational linkage audit |
+| [`scripts/validate_contracts.py`](scripts/validate_contracts.py) | JSON Schema contract fixture validator |
+| [`scripts/verify_spark_iceberg_seaweedfs.py`](scripts/verify_spark_iceberg_seaweedfs.py) | Live PySpark 3.5 → SeaweedFS Iceberg v2 verification |
 
-**Review pairs:** P2 ↔ P3 for source semantics and mappings; P4 ↔ P5 for data-quality and analytical contracts; P1 ↔ P6 for API, release and user-experience integration.
-
-See the [team workstream register](docs/team_workstreams.md) for detailed ownership, expected outputs, M1 topic definitions, delivery boundaries and acceptance evidence.
+Core `Makefile` targets: `make setup`, `make lint`, `make unit-test`, `make contract-test`, `make test`, `make pipeline-smoke`, `make api`, `make frontend-build`, `make publish-gold`, `make docker-up-core`, `make docker-down`.
 
 ---
 
-## Project status · Where we are today
+## 📚 Documentation Index
 
-<div align="center">
+| Category | Key Documents |
+|---|---|
+| **Status & Audit Evidence** | [`DEMO_STATUS_2026-12-31.md`](docs/DEMO_STATUS_2026-12-31.md) · [`GOLD_MODEL_TO_MART_REGISTER.md`](docs/GOLD_MODEL_TO_MART_REGISTER.md) · [`PHASE0_ACCEPTANCE_EVIDENCE.md`](docs/PHASE0_ACCEPTANCE_EVIDENCE.md) · [`STAGE_ITERATION_LOG.md`](docs/STAGE_ITERATION_LOG.md) |
+| **Architecture & Contracts** | [`PHASE0_ARCHITECTURE_FREEZE.md`](docs/PHASE0_ARCHITECTURE_FREEZE.md) · [`architecture.md`](docs/architecture.md) · [`decisions.md`](docs/decisions.md) · [`contract_index.md`](docs/contract_index.md) · [`data_dictionary.md`](docs/data_dictionary.md) · [`serving_contract.md`](docs/serving_contract.md) · [`PROJECT_EXECUTION_BLUEPRINT.md`](docs/PROJECT_EXECUTION_BLUEPRINT.md) |
+| **Source Registers & Manifests** | [`source_manifest.csv`](docs/source_manifest.csv) · [`SOURCE_FEASIBILITY_REGISTER.md`](docs/SOURCE_FEASIBILITY_REGISTER.md) · [`glass_amr_selection_register.csv`](docs/glass_amr_selection_register.csv) · [`BV_BRC_ACQUISITION.md`](docs/BV_BRC_ACQUISITION.md) |
+| **Extraction Notes** | [`ncbi_synchronized_extraction.md`](docs/extraction_notes/ncbi_synchronized_extraction.md) · [`ncbi_isolates_20261230.md`](docs/extraction_notes/ncbi_isolates_20261230.md) · [`ncbi_ast_20261230.md`](docs/extraction_notes/ncbi_ast_20261230.md) · [`bvbrc_amr_20240913.md`](docs/extraction_notes/bvbrc_amr_20240913.md) · [`ecdc_earsnet_20261231.md`](docs/extraction_notes/ecdc_earsnet_20261231.md) · [`who_gho_20261231.md`](docs/extraction_notes/who_gho_20261231.md) · [`card_aro_20261231.md`](docs/extraction_notes/card_aro_20261231.md) · [`icmr_amrsn_table_index.md`](docs/extraction_notes/icmr_amrsn_table_index.md) · [`microbigge_dryrun_20261231.md`](docs/extraction_notes/microbigge_dryrun_20261231.md) · [`vivli_atlas_request.md`](docs/extraction_notes/vivli_atlas_request.md) |
+| **Operations & Deployment** | [`TEAM_QUICKSTART.md`](docs/TEAM_QUICKSTART.md) · [`runbook.md`](docs/runbook.md) · [`demo_script.md`](docs/demo_script.md) · [`cloud_deployment.md`](docs/cloud_deployment.md) · [`environment.md`](docs/environment.md) · [`branch_workflow.md`](docs/branch_workflow.md) |
+| **Team & Governance** | [`team_workstreams.md`](docs/team_workstreams.md) · [`P1_P6_TASK_BOARD.md`](docs/P1_P6_TASK_BOARD.md) · [`REQUIREMENTS_TRACEABILITY.md`](docs/REQUIREMENTS_TRACEABILITY.md) · [`assistant_architecture.md`](docs/assistant_architecture.md) · [`GITHUB_ADMIN_SETUP.md`](docs/GITHUB_ADMIN_SETUP.md) |
 
-| Milestone | Verification level | State |
-|---|---|---|
-| Proposal, scope & scientific guardrails | Documented | Complete |
-| Python 3.11.18 + JDK 17 + Node 22 CI & branch rulesets | CI-verified | Complete |
-| SeaweedFS loopback + 3-role least-privilege IAM + fail-closed publisher | CI & locally verified | Complete |
-| Live Gate G2: PySpark 3.5 -> SeaweedFS Iceberg v2 commit & restart persistence | Locally verified | Complete |
-| WHO GLASS, ECDC EARS-Net & NCBI adapters + 50k NCBI Silver audit | Unit-tested & local slice | Phase 0 Complete |
-| Full real-source manifests, 7 dbt Gold SQL models, GE checkpoints & P5 reversal benchmark | Wave 1 backlog | **In Progress** |
-| Live Hugging Face Gold upload, governed frontend integration & public deployment | Pre-production | **Upcoming** |
+---
 
-</div>
+## ✅ Latest Verification Evidence & Honest Limitations
 
-**Current stage: Phase 0 Complete — Wave 1 Implementation Active (not production-deployed).** See [Phase 0 Acceptance Evidence](docs/PHASE0_ACCEPTANCE_EVIDENCE.md) and the [Serving & API Contract](docs/serving_contract.md) for the exact boundary between verified Phase 0 infrastructure and remaining Wave 1 / pre-production deliverables.
+### Exact Command Results (Local `demo` at `9e7c548`)
 
-## Repository-wide context for contributors and AI agents
+| Check | Exact Result |
+|---|---|
+| `scripts/run_multisource_dq.py` | **exit 0 — 49/49 PASS** (`failed_checks=[]`, `skipped_optional=["ncbi_isolates_browser_50k"]`) |
+| `scripts/publish_gold.py --target local --dry-run` (`DATA_MODE=real`) | **exit 0 — 22 artifacts & 12 contract groups validated; DQ 49/49 verified** |
+| `ruff check .` & `ruff format --check .` | **exit 0 — All checks passed! (`79` files formatted)** |
+| `pytest tests/unit/test_audit_remediation.py tests/unit/test_security_release_integrity.py -q` | **exit 0 — 28 passed in 6.39s** |
+| `pytest tests/unit tests/contract -q` | **exit 0 — 116 passed, 1 warning in 12.22s** |
+| `dbt run --profiles-dir ..\data\dbt_profiles` | **exit 0 — PASS=7 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=7 (`0.48s`)** |
+| `scripts/run_multisource_pipeline.py` *(verified at `b05f891`)* | **exit 0** (`bvbrc`: `duckdb_strict`, `0` quarantined; `card_aro`: `6,463` rows) |
+| `frontend`: `npx tsc --noEmit && npm run build` *(verified at `b05f891`)* | **exit 0** (`dist/assets/index-ClAiYA6v.js`, `1,483.52 kB`, `11.94s`) |
 
-The README is the project entry point, not the complete specification. Before proposing or implementing changes, contributors and AI coding agents must inspect the relevant repository context rather than relying on this page alone.
+### Open Items & Honest Limitations
 
-Minimum context-reading sequence:
+- **WHO GLASS-AMR full specimen matrix:** Local portal export is a `770`-row partial sample (`downloaded_partial_sample`); full country×pathogen×specimen matrix requires additional portal selections tracked in [`docs/glass_amr_selection_register.csv`](docs/glass_amr_selection_register.csv).
+- **ICMR 2023 & NCDC bulletins + structured table extraction:** 2022/2024/2025 ICMR PDFs are acquired and table-indexed locally; numerical extraction into Silver/Gold is pending.
+- **MicroBIGG-E:** Live BigQuery schema verified (`amr_method`, `pct_ref_coverage`, `pct_ref_identity`); `11.9 GB`/organism dry-run awaits scan quota approval.
+- **Vivli ATLAS:** Requires manual institutional registration and DUA approval at `https://amr.vivli.org/`.
+- **Evidence Assistant:** Clearly labelled **mock deterministic mode** (Wave 2 Pydantic AI v2 + grounded RAG not yet wired).
+- **Frontend bundle:** Single ECharts chunk (`~1.48 MB`); code-splitting recommended before public deployment.
+- **Production deployment:** Not yet deployed online; optional Hugging Face Gold upload and cloud serving remain pre-production.
 
-1. Read this README for product intent, architecture overview, status and scientific guardrails.
-2. Read [Project Execution Blueprint](docs/PROJECT_EXECUTION_BLUEPRINT.md), [Phase 0 Architecture Freeze](docs/PHASE0_ARCHITECTURE_FREEZE.md) and [Phase 0 Acceptance Evidence](docs/PHASE0_ACCEPTANCE_EVIDENCE.md) before changing architecture or claiming implementation status.
-3. Read [Team Workstreams and M1 Topic Lock](docs/team_workstreams.md), [P1–P6 Task Board](docs/P1_P6_TASK_BOARD.md) and [Team Quickstart](docs/TEAM_QUICKSTART.md) before assigning work or changing team-owned modules.
-4. Inspect the relevant contracts, schemas, source adapters, tests, CI workflows and implementation files before modifying data behavior.
-5. Follow [Branch Workflow](docs/branch_workflow.md), contribution guidance, CODEOWNERS and active repository rulesets for all changes.
+---
 
-**AI-agent operating rules**
-- Treat the repository's code, contracts, tests and accepted architecture documents as the source of truth; do not infer implementation from roadmap language.
-- Distinguish implemented, locally verified, CI-verified, planned and production-deployed capabilities.
-- Preserve source provenance, data grain, numerator/denominator semantics, null-versus-zero distinctions and scientific limitations.
-- Do not silently change frozen architecture, schemas, public interfaces or branch governance. Propose material changes with rationale and review.
-- Never claim a test, benchmark, ingestion, publication, deployment or human review passed unless repository evidence verifies it.
-- Keep clinical phenotype, genomic gene detection and antimicrobial consumption analytically distinct. Do not introduce diagnosis, prescribing, causal transmission or unsupported outbreak-prediction claims.
-- Prefer free/open-source, locally deployable components; identify unavoidable costs before introducing paid dependencies or services.
-- Make focused changes, add/update tests and documentation, and report exact files changed, commands run, results and remaining limitations.
+## 🔬 Scientific Guardrails & Non-Negotiables
 
-## Build with us
+1. **Separate analytical grains.** Clinical prevalence, AST observations, AMC consumption, genomic gene-hit frequency, and reference ontologies are never merged into an undifferentiated metric.
+2. **Preserve the genomic denominator.** Gene-hit frequency divides by *all* eligible assembled isolates—including eligible isolates with zero AMR findings.
+3. **Distinguish `NULL` from `0`.** `NULL` = unavailable; `0` = measured zero.
+4. **Quarantine uncertainty.** Malformed or unmapped records are surfaced in quarantine with explicit reasons, never silently dropped.
+5. **Expose the calculation.** Every published measure keeps source release, numerator, denominator, coverage, and confidence context.
+6. **Use defensible uncertainty.** Wilson 95% confidence intervals and explicit confidence tiers accompany rates.
+7. **Avoid causal claims.** Gene sharing and same-contig co-occurrence are descriptive observations—not transmission proof.
+8. **Keep anomaly review in its lane.** `median_mad_v1` flags prioritize historical review—never forecasting or outbreak prediction.
+9. **Label synthetic data.** Synthetic fixtures are isolated for engineering tests only and never presented as surveillance evidence.
 
-### First, understand the system
+Out of scope: diagnosis, prescribing, dosing, patient-level EMR/PHI, wastewater surveillance, and future resistance forecasting.
 
-- [Phase 0 Architecture Freeze](docs/PHASE0_ARCHITECTURE_FREEZE.md)
-- [Phase 0 Acceptance Evidence](docs/PHASE0_ACCEPTANCE_EVIDENCE.md) · [Serving & API Contract](docs/serving_contract.md)
-- [Project Execution Blueprint](docs/PROJECT_EXECUTION_BLUEPRINT.md)
-- [Requirements Traceability](docs/REQUIREMENTS_TRACEABILITY.md)
-- [Architecture overview](docs/architecture.md) · [Architecture diagram source](docs/architecture_diagram.md)
-- [Contract index](docs/contract_index.md) · [Data dictionary](docs/data_dictionary.md)
-- [Source feasibility register](docs/SOURCE_FEASIBILITY_REGISTER.md)
-- [P1–P6 task board](docs/P1_P6_TASK_BOARD.md) · [Team workstreams](docs/team_workstreams.md)
-- [Team Quickstart (P1–P6 onboarding)](docs/TEAM_QUICKSTART.md) · [Day-0 readiness](docs/day0_readiness.md) · [Branch workflow](docs/branch_workflow.md)
+---
 
-### Contribution flow
+## 👥 Team & Governance
+
+Global AMR is maintained by six named team members with paired review and explicit workstream boundaries:
+
+| Team Member | Role | Workstream | Primary Responsibility | Review Partner |
+|---|---|---|---|---|
+| **Ishan Srivastav** | Team Lead / Platform & Analytics | P1 · Platform & Integration | Architecture, lakehouse, DQ/release gates, governance | Harshavardhan Tarachand Dhole |
+| **Ankita Rajendra Hiwale** | ML Engineer | P5 · Statistics & ML | Wilson CIs, anomaly methodology, evaluation | Ishan Srivastav |
+| **Harshavardhan Tarachand Dhole** | Full-stack Developer | P6 · Product Experience | React workspace, API integration, provenance UI | Kshitij Dhiraj Jaiswal |
+| **Kshitij Dhiraj Jaiswal** | QA & Reliability Engineer | P4 · Quality & Reliability | Contract/regression tests, CI evidence, acceptance | Rutik Bhupal Dhere |
+| **Rutik Bhupal Dhere** | Data Engineer – Batch | P2 · Clinical Surveillance | WHO GLASS-AMR/AMC & ECDC EARS-Net ingestion | Siddhi Sandip Patil |
+| **Siddhi Sandip Patil** | Data Engineer – Streaming | P3 · Genomic & Reference | NCBI isolates, BV-BRC, CARD/ARO & MicroBIGG-E | Rutik Bhupal Dhere |
+
+### Branch & Contribution Flow
 
 ```text
-feature/<contributor>
-       │
-       ▼
- Pull Request → develop
-       │          │
-       │     Review + required CI
-       │          │
-       └──────────▼
-             main
-       Approved release baseline
+feature/<contributor> ──PR──▶ develop ──PR──▶ main (approved release baseline)
+                                                
+demo  ── isolated solo multi-source demonstration track (verified commits only)
 ```
 
-- `main` — approved release baseline.
-- `develop` — shared integration branch.
-- `feature/*` — isolated contributor work.
-
-Direct commits to `main` and `develop` are not part of the workflow. Pull requests, required status checks and resolved conversations are enforced through repository rulesets. **Audit qualification (2026-12-29):** active rulesets currently require zero human approvals; the documented one-human-approval policy is not enforced until an administrator updates and verifies both rulesets. Read the [contribution workflow](docs/branch_workflow.md) before starting.
+- Direct pushes to `main` and `develop` are excluded from the workflow. **Audit qualification (2026-12-29):** active GitHub rulesets currently require zero human approvals until updated by a repository admin ([`docs/branch_workflow.md`](docs/branch_workflow.md)).
+- AI coding agents must read [`AGENTS.md`](AGENTS.md), [`docs/PHASE0_ARCHITECTURE_FREEZE.md`](docs/PHASE0_ARCHITECTURE_FREEZE.md), [`docs/decisions.md`](docs/decisions.md), and [`docs/DEMO_STATUS_2026-12-31.md`](docs/DEMO_STATUS_2026-12-31.md) before modifying code or documentation.
 
 ---
 
 <div align="center">
 
-## The ambition is global. The evidence must stay grounded.
+### The ambition is global. The evidence must stay grounded.
 
-**Global AMR — AMR Intelligence & Evidence Platform**
+**Global AMR Data Hub** — *One platform · Distinct evidence · Transparent methodology · Fail-closed releases*
 
-*Making antimicrobial resistance evidence easier to explore, compare and trust.*
-
-**One platform · Distinct evidence · Transparent methodology**
-
-<sub>Built collaboratively. Designed responsibly. Engineered for reproducibility.</sub>
+<sub>Open-source, local-first, reproducible · Built responsibly for public-health research and education.</sub>
 
 </div>
