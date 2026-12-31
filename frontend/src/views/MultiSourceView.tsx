@@ -77,7 +77,38 @@ interface GlassAmuAwareRow {
   ddd: number | null;
 }
 
-type SubTab = "earsnet" | "glass_amr" | "glass_amu" | "who_amr" | "who_amc" | "bvbrc" | "card";
+interface IcmrRow {
+  report_id: string;
+  table_id: string;
+  page_number: number;
+  organism: string;
+  specimen_group: string;
+  antimicrobial: string;
+  year: number;
+  susceptible_n: number;
+  tested_n: number;
+  reported_susceptible_pct: number | null;
+  low_denominator_suppressed: boolean;
+  metric_direction: string;
+}
+
+interface ContigRow {
+  taxgroup_name: string;
+  gene_a: string;
+  gene_b: string;
+  shared_contigs: number;
+}
+
+type SubTab =
+  | "earsnet"
+  | "india_icmr"
+  | "contigs"
+  | "glass_amr"
+  | "glass_amu"
+  | "who_amr"
+  | "who_amc"
+  | "bvbrc"
+  | "card";
 
 export function MultiSourceView() {
   const [subTab, setSubTab] = useState<SubTab>("earsnet");
@@ -141,6 +172,18 @@ export function MultiSourceView() {
     enabled: subTab === "card",
   });
 
+  const indiaIcmr = useQuery({
+    queryKey: ["india-icmr"],
+    queryFn: () => fetchJson<GoldEnvelope<IcmrRow>>("/v1/gold/india-icmr?limit=250"),
+    enabled: subTab === "india_icmr",
+  });
+
+  const contigs = useQuery({
+    queryKey: ["contig-cooccurrence"],
+    queryFn: () => fetchJson<GoldEnvelope<ContigRow>>("/v1/gold/contig-cooccurrence?limit=200"),
+    enabled: subTab === "contigs",
+  });
+
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -149,6 +192,8 @@ export function MultiSourceView() {
             {(
               [
                 ["earsnet", "ECDC EARS-Net (23.8K)"],
+                ["india_icmr", "India ICMR S% (1.3K)"],
+                ["contigs", "MicroBIGG-E Contigs (8.5K)"],
                 ["glass_amr", "GLASS-AMR Counts (770)"],
                 ["glass_amu", "GLASS-AMU AWaRe (2.4K)"],
                 ["who_amr", "WHO GHO AMR (7.7K)"],
@@ -374,6 +419,78 @@ export function MultiSourceView() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )
+        )}
+
+        {subTab === "india_icmr" && (
+          indiaIcmr.isLoading ? <LoadingState /> : indiaIcmr.isError ? <ErrorState message={indiaIcmr.error.message} /> :
+          !(indiaIcmr.data?.records.length) ? <EmptyState message="No structured ICMR AMRSN records available." /> : (
+            <div className="space-y-2">
+              <p className="text-[11px] font-medium text-amber-800">
+                Metric direction: <strong>% Susceptible (S%)</strong> — never silently inverted to % Resistant (100 - S% includes intermediate isolates). Copyright ICMR; raw PDFs kept local.
+              </p>
+              <div className="max-h-[480px] overflow-auto">
+                <table className="min-w-full divide-y divide-slate-200 text-xs">
+                  <thead className="sticky top-0 bg-slate-50 text-left font-semibold text-slate-600">
+                    <tr>
+                      <th className="px-3 py-2">Year</th>
+                      <th className="px-3 py-2">Organism</th>
+                      <th className="px-3 py-2">Specimen</th>
+                      <th className="px-3 py-2">Antimicrobial</th>
+                      <th className="px-3 py-2 text-right">S / Tested</th>
+                      <th className="px-3 py-2 text-right">% S</th>
+                      <th className="px-3 py-2">Ref</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {indiaIcmr.data.records.map((r, i) => (
+                      <tr key={`${r.table_id}-${r.antimicrobial}-${r.year}-${i}`} className="hover:bg-slate-50">
+                        <td className="px-3 py-2 font-semibold">{r.year}</td>
+                        <td className="px-3 py-2">{r.organism}</td>
+                        <td className="px-3 py-2 text-slate-600">{r.specimen_group}</td>
+                        <td className="px-3 py-2">{r.antimicrobial}</td>
+                        <td className="px-3 py-2 text-right font-mono">{fmtNum(r.susceptible_n)} / {fmtNum(r.tested_n)}</td>
+                        <td className="px-3 py-2 text-right font-semibold">{r.low_denominator_suppressed ? "n<30" : fmtPct(r.reported_susceptible_pct)}</td>
+                        <td className="px-3 py-2 text-slate-500">{r.table_id} p.{r.page_number}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )
+        )}
+
+        {subTab === "contigs" && (
+          contigs.isLoading ? <LoadingState /> : contigs.isError ? <ErrorState message={contigs.error.message} /> :
+          !(contigs.data?.records.length) ? <EmptyState message="No MicroBIGG-E contig co-occurrence records available." /> : (
+            <div className="space-y-2">
+              <p className="text-[11px] font-medium text-sky-900">
+                Descriptive same-contig co-occurrence (MicroBIGG-E <code>scope=core</code>, &ge;50 shared contigs). Does <strong>not</strong> prove plasmid transfer or transmission.
+              </p>
+              <div className="max-h-[480px] overflow-auto">
+                <table className="min-w-full divide-y divide-slate-200 text-xs">
+                  <thead className="sticky top-0 bg-slate-50 text-left font-semibold text-slate-600">
+                    <tr>
+                      <th className="px-3 py-2">Taxonomic Group</th>
+                      <th className="px-3 py-2">Gene A</th>
+                      <th className="px-3 py-2">Gene B</th>
+                      <th className="px-3 py-2 text-right">Shared Contigs</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {contigs.data.records.map((r, i) => (
+                      <tr key={`${r.taxgroup_name}-${r.gene_a}-${r.gene_b}-${i}`} className="hover:bg-slate-50">
+                        <td className="px-3 py-2">{r.taxgroup_name}</td>
+                        <td className="px-3 py-2 font-mono text-teal-800">{r.gene_a}</td>
+                        <td className="px-3 py-2 font-mono text-teal-800">{r.gene_b}</td>
+                        <td className="px-3 py-2 text-right font-semibold">{fmtNum(r.shared_contigs)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )
         )}

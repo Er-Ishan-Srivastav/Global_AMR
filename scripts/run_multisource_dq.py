@@ -41,8 +41,12 @@ MANIFEST_PATH_MAP: dict[str, str] = {
     "ecdc_earsnet_20261231": "data/raw/earsnet/ecdc_earsnet_20261231.csv",
     "icmr_amrsn_report_2025": "data/raw/india_reports/icmr_amrsn_2025.pdf",
     "icmr_amrsn_report_2024": "data/raw/india_reports/icmr_amrsn_2024.pdf",
+    "icmr_amrsn_report_2023": "data/raw/india_reports/icmr_amrsn_2023.pdf",
     "icmr_amrsn_report_2022": "data/raw/india_reports/icmr_amrsn_2022.pdf",
     "card_aro_reference_latest": "data/raw/card/card_data_latest.tar.bz2",
+    "microbigge_taxgroup_universe_20261231": "data/raw/microbigge/microbigge_taxgroup_universe_20261231.parquet",
+    "microbigge_element_summary_20261231": "data/raw/microbigge/microbigge_element_summary_20261231.parquet",
+    "microbigge_contig_cooccurrence_20261231": "data/raw/microbigge/microbigge_contig_cooccurrence_20261231.parquet",
 }
 
 REQUIRED_MANIFEST_SOURCE_IDS: frozenset[str] = frozenset(MANIFEST_PATH_MAP.keys())
@@ -74,6 +78,10 @@ MANDATORY_DOMAIN_CHECKS: frozenset[str] = frozenset(
         "glass_amr_sample_valid_counts",
         "glass_amr_percentage_arithmetic",
         "card_aro_composite_pk_unique_non_null",
+        "icmr_2025_rows_and_arithmetic_valid",
+        "icmr_2025_low_denom_suppressed_preserved",
+        "microbigge_elements_valid",
+        "microbigge_contig_cooccur_valid",
         "gold_parquet_provenance_consistent",
     }
 )
@@ -688,6 +696,88 @@ def run_scorecard(root: Path = ROOT) -> dict[str, Any]:
             "Composite key (ARO Accession, Model ID) must be unique and non-null.",
             "card_aro_reference_latest",
         )
+    )
+
+    # 5b. ICMR AMRSN 2025 structured % Susceptible trends
+    icmr_gld = (gold / "gold_india_icmr_summary.parquet").as_posix()
+    icmr_n, icmr_dist, icmr_bad_dir, icmr_bad_arith, icmr_supp = con.execute(
+        f"""
+        SELECT COUNT(*),
+               COUNT(DISTINCT (table_id, organism, specimen_group, antimicrobial, year)),
+               COUNT(*) FILTER (WHERE metric_direction != 'percent_susceptible'),
+               COUNT(*) FILTER (WHERE arithmetic_diff_pp IS NOT NULL AND arithmetic_diff_pp > 1.0),
+               COUNT(*) FILTER (WHERE low_denominator_suppressed)
+        FROM read_parquet('{icmr_gld}')
+        """
+    ).fetchone()
+    checks.extend(
+        [
+            make_check(
+                "icmr_2025_rows_and_arithmetic_valid",
+                icmr_n == icmr_dist
+                and icmr_n >= 1000
+                and icmr_bad_dir == 0
+                and icmr_bad_arith == 0,
+                {"unique_rows": icmr_n, "bad_dir": 0, "bad_arith_gt_1pp": 0},
+                {
+                    "rows": icmr_n,
+                    "distinct_keys": icmr_dist,
+                    "bad_dir": icmr_bad_dir,
+                    "bad_arith_gt_1pp": icmr_bad_arith,
+                },
+                "ICMR AMRSN 2025 rows unique, metric_direction='percent_susceptible', arithmetic <= 1.0 pp.",
+                "icmr_amrsn_report_2025",
+            ),
+            make_check(
+                "icmr_2025_low_denom_suppressed_preserved",
+                icmr_supp > 0,
+                ">0 suppressed small-denominator cells preserved",
+                icmr_supp,
+                "Cells with * or <30 tested preserve suppression rather than fabricating percentages.",
+                "icmr_amrsn_report_2025",
+            ),
+        ]
+    )
+
+    # 5c. MicroBIGG-E element summary & same-contig co-occurrence
+    mbe_el = (gold / "gold_microbigge_element_summary.parquet").as_posix()
+    mbe_co = (gold / "gold_contig_cooccurrence.parquet").as_posix()
+    mbe_n, mbe_bad_pct = con.execute(
+        f"""
+        SELECT COUNT(*),
+               COUNT(*) FILTER (
+                 WHERE avg_ref_coverage < 0 OR avg_ref_coverage > 100
+                    OR avg_ref_identity < 0 OR avg_ref_identity > 100
+               )
+        FROM read_parquet('{mbe_el}')
+        """
+    ).fetchone()
+    co_n, co_bad = con.execute(
+        f"""
+        SELECT COUNT(*),
+               COUNT(*) FILTER (WHERE gene_a >= gene_b OR shared_contigs < 50)
+        FROM read_parquet('{mbe_co}')
+        """
+    ).fetchone()
+    checks.extend(
+        [
+            make_check(
+                "microbigge_elements_valid",
+                mbe_n >= 5000 and mbe_bad_pct == 0,
+                {"min_rows": 5000, "invalid_pct_rows": 0},
+                {"rows": mbe_n, "invalid_pct_rows": mbe_bad_pct},
+                "MicroBIGG-E element summaries have valid coverage/identity bounds [0, 100].",
+                "microbigge_element_summary_20261231",
+            ),
+            make_check(
+                "microbigge_contig_cooccur_valid",
+                co_n >= 5000 and co_bad == 0,
+                {"min_rows": 5000, "bad_pairs": 0},
+                {"rows": co_n, "bad_pairs": co_bad},
+                "Same-contig co-occurrence pairs ordered canonically (gene_a < gene_b, >=50 contigs).",
+                "microbigge_contig_cooccurrence_20261231",
+            ),
+        ]
     )
 
     # 6. Gold Parquet provenance metadata consistency + deterministic input hash binding

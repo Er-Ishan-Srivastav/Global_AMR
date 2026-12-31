@@ -29,36 +29,39 @@ Every active raw snapshot listed in `docs/source_manifest.csv` passed bitwise SH
 
 ---
 
-## 2. Final Publication Integrity & Audit Remediation (Bundle `1924770` Follow-Up)
+## 2. Wave 2 & Extended Wave 1 Milestones Completed (Local on `demo` after `71e0dd9`)
 
-1. **Enforced fail-closed missing-manifest & mandatory-check uniqueness guards in `scripts/publish_gold.py`:** When `manifest_path` is provided, a missing manifest file now raises `ValueError("Required source manifest is missing: ...")` (never silently skips comparison). Verified via `Counter` that every check name in `MANDATORY_DQ_CHECKS` occurs **exactly once** (rejecting both missing and duplicate mandatory checks).
-2. **Enforced fail-closed DQ scorecard & provenance gates in `scripts/publish_gold.py` (from `1924770`):** Real releases (`DATA_MODE != 'mock'` or `target == 'huggingface'`) require `multisource_dq_scorecard.json` (`scorecard_version == "2.0-audit-remediated"`, `passed == true`, `checks_passed == checks_total`, empty `failed_checks`, all mandatory checks unique and passing), enforce freshness (`max_age_hours=168`, `built_at_utc >= latest Parquet mtime`, exact SHA-256 binding to every published Gold Parquet mart, `docs/source_manifest.csv`, and Silver ingest reports), require `data_status="source"` + non-empty `data_source` + non-empty `source_release` on every published Parquet artifact, and forbid `--allow-synthetic` from bypassing real-data or Hugging Face gates.
-3. **Enforced manifest completeness in `scripts/run_multisource_dq.py` (`49/49` checks):** Enforces `REQUIRED_MANIFEST_SOURCE_IDS` (14 active sources), explicit `OPTIONAL_MANIFEST_SOURCE_IDS` (`ncbi_isolates_browser_50k` → `status="skipped_optional"`), duplicate/missing/unknown `source_id` checks, blank `sha256` rejection, and blank/non-integer tabular `row_count` rejection. **Actual run result: `49/49 PASS` (`failed_checks=[]`, `skipped_optional_sources=["ncbi_isolates_browser_50k"]`, `pipeline_run_id=c2bcc8454c022392515e33549c4dccfa7b0cb2ecfa9695f7dfcbf64d05251e0f`).**
-4. **Expanded synthetic regression suite (`tests/unit/test_audit_remediation.py`, `21` tests total):** Added tests confirming missing required manifest blocks publication, duplicate mandatory DQ check names block publication, and valid manifest + scorecard pass.
+1. **MicroBIGG-E live BigQuery extraction (`scripts/extract_microbigge_bigquery.py`):** Verified live column names (`start_on_contig`, `end_on_contig`, `amr_method`, `pct_ref_coverage`, `pct_ref_identity`) and ran 3 bounded queries (`18,253,611,008` B = **`17.00 GB` total billed**, within 1 TB/month free tier) into immutable `data/raw/microbigge/` Parquet snapshots + metadata JSON:
+   - `microbigge_taxgroup_universe_20261231`: `115` taxgroups (`job=2e365e01-529d-4c92-8832-007887a3c7e6`).
+   - `gold_microbigge_element_summary.parquet`: **`10,769`** core AMR elements (`>=20` hits, `job=8f057c4d-a2da-4279-95cd-e090771e2898`).
+   - `gold_contig_cooccurrence.parquet`: **`8,456`** descriptive same-contig pairs across the 8 priority pathogens (`gene_a < gene_b`, `>=50` shared contigs, `job=567818db-b119-4312-8581-a60e9e8c65cf`).
+2. **ICMR AMRSN 2023 PDF acquired + structured 2025 trend extraction (`src/amr_platform/transforms/icmr_parser.py`):**
+   - Downloaded & SHA-256 verified `icmr_amrsn_2023.pdf` (`13,008,773` B, `244` pages, `09c5afde7a7d1401d275993f60e97ae4b5f12630ba29497331429fa09430dbdc`). Official `ncdc.mohfw.gov.in` reports portal returned HTTP 404 (kept as external follow-up).
+   - Parsed **16 / 16** multi-year (2017–2025) trend tables from `icmr_amrsn_2025.pdf` → **`1,287` unique rows** (`0` duplicates, `metric_direction="percent_susceptible"`, `59` suppressed `<30` cells kept `NULL`, max arithmetic diff **`0.095 pp`**) into `data/gold/gold_india_icmr_summary.parquet`.
+3. **Wave 2 grounded local Evidence Assistant (`src/amr_platform/assistant/agent.py`):** When `DATA_MODE=real`, executes allowlisted read-only DuckDB Gold queries (MicroBIGG-E contigs, ICMR India S%, EARS-Net, GLASS-AMU AWaRe, NCBI genomic genes incl. zero-hit denominators, CARD/ARO, BV-BRC) returning `provider_mode="grounded_local_v1"`, `tool_used`, `evidence_rows`, and citations — zero paid LLM API, refuses prescribing/diagnosis. Preserves `provider_mode="mock"` in default `DATA_MODE=mock` tests.
+4. **Frontend code-splitting + new dashboard views (`frontend/vite.config.ts`, `App.tsx`, `MultiSourceView.tsx`):** Added `React.lazy` + `Suspense` + `manualChunks` (`vendor-echarts`, `vendor-react`, `vendor-icons`), shrinking the entry chunk from **`1,483.52 kB` → `14.56 kB` (`5.17 kB` gzip)** (`vite build` in `5.88s`). Added **India ICMR S% (1.3K)** and **MicroBIGG-E Contigs (8.5K)** tabs and quick-prompt chips in the assistant drawer.
+5. **Expanded API, allowlist & DQ v2 (`60/60` checks):** Added `GET /v1/gold/india-icmr`, `/v1/gold/microbigge-elements`, and `/v1/gold/contig-cooccurrence` (`32` routes total), allowlisted the 2 new Gold marts (`22` Gold Parquet marts, `25` publishable artifacts), registered 4 new raw snapshots (`18` active + `1` optional), and expanded `run_multisource_dq.py` to **60 fail-closed checks**.
 
-### Prior Audit Remediation Preserved (`1924770`, `b05f891`, `e55cab8`, `94d5647`)
+### Prior Audit Remediation Preserved (`71e0dd9` on `origin/demo`)
 
-- Strict BV-BRC FTPS ingest (`ingest_bvbrc_strict_tsv()`, `parse_mode="duckdb_strict"`, `1,207,585` raw == accepted, `0` quarantined; physical-line fallback assumption documented).
-- Hardened CARD/ARO extraction (`extract_and_validate_card_aro()`, composite PK `(ARO Accession, Model ID)` `6,463/6,463` unique, `6,458` distinct AROs, verbatim McMaster non-commercial licence).
-- WHO GLASS-AMR selection register (`docs/glass_amr_selection_register.csv`, partial sample status enforced) and persistent `glass_amr_percentage_arithmetic` check.
-- Formal 19-mart vs 7-dbt-model register (`docs/GOLD_MODEL_TO_MART_REGISTER.md`).
-- WHO `GLASS-AMU_2016-24_dataset.xlsx` (`60,591` rows), ICMR AMRSN 2022/2024/2025 table index (`141` lines), and FastAPI/React multi-source endpoints.
+- Missing required manifest & duplicate mandatory DQ check guards in `scripts/publish_gold.py`.
+- Bound DQ scorecard freshness/SHA-256 verification and strict manifest completeness.
+- Strict BV-BRC FTPS ingest (`duckdb_strict`, `0` quarantined) & CARD/ARO composite PK `(ARO Accession, Model ID)` with verbatim McMaster restricted-use wording.
 
 ---
 
-## 3. Exact Verification Commands & Results (Final Pre-Release Verification)
+## 3. Exact Verification Commands & Results
 
 | Check | Exact Command | Result |
 |---|---|---|
-| Audit-grade DQ scorecard (`v2.0-audit-remediated`) | `.\.venv\Scripts\python.exe scripts/run_multisource_dq.py` | **49/49 PASS** (exit 0, `failed_checks=[]`, `skipped_optional=["ncbi_isolates_browser_50k"]`) |
-| Fail-closed Gold publish dry run | `$env:DATA_MODE="real"; .\.venv\Scripts\python.exe scripts/publish_gold.py --gold-dir data/gold --target local --dry-run` | **22 artifacts & 12 contract groups validated; DQ 49/49 verified** (exit 0) |
-| Ruff check | `.\.venv\Scripts\ruff.exe check .` | **All checks passed!** (exit 0) |
-| Ruff format check | `.\.venv\Scripts\ruff.exe format --check .` | **79 files already formatted** (exit 0) |
-| Targeted remediation & release tests | `$env:PYTHONPATH="src"; .\.venv\Scripts\pytest.exe tests/unit/test_audit_remediation.py tests/unit/test_security_release_integrity.py -q` | **28 passed in 6.39s** (exit 0) |
-| Full unit & contract suite | `$env:PYTHONPATH="src"; .\.venv\Scripts\pytest.exe tests/unit tests/contract -q` | **116 passed, 1 warning in 12.22s** (exit 0) |
-| `dbt run` (`dbt=1.10.8`, `duckdb=1.11.1`) | `Push-Location dbt; ..\.venv\Scripts\dbt.exe run --profiles-dir ..\data\dbt_profiles; Pop-Location` | **PASS=7 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=7** (`0.48s`, exit 0) |
-
-*(Note: `scripts/run_multisource_pipeline.py` and the `frontend` TypeScript/Vite build were verified at `b05f891` and were not modified in these publication-integrity passes.)*
+| MicroBIGG-E BigQuery extraction | `$env:PYTHONPATH="src"; .\.venv\Scripts\python.exe -u scripts/extract_microbigge_bigquery.py` | **exit 0** (`17.00 GB` billed, `115` taxgroups / `10,769` elements / `8,456` pairs) |
+| ICMR 2025 structured parser | `$env:PYTHONPATH="src"; .\.venv\Scripts\python.exe -m amr_platform.transforms.icmr_parser` | **exit 0** (`16/16` tables, `1,287` rows, `0` diffs > 1 pp, max `0.095 pp`) |
+| Audit-grade DQ scorecard (`v2.0-audit-remediated`) | `.\.venv\Scripts\python.exe scripts/run_multisource_dq.py` | **60/60 PASS** (exit 0, `failed_checks=[]`, `skipped_optional=["ncbi_isolates_browser_50k"]`) |
+| Fail-closed Gold publish dry run | `$env:DATA_MODE="real"; .\.venv\Scripts\python.exe scripts/publish_gold.py --gold-dir data/gold --target local --dry-run` | **25 artifacts & 12 contract groups validated; DQ 60/60 verified** (exit 0) |
+| `dbt run` (`dbt=1.10.8`, `duckdb=1.11.1`) | `Push-Location dbt; ..\.venv\Scripts\dbt.exe run --profiles-dir ..\data\dbt_profiles; Pop-Location` | **PASS=7 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=7** (`2.59s`, exit 0) |
+| Ruff check & format | `.\.venv\Scripts\ruff.exe check .; .\.venv\Scripts\ruff.exe format --check .` | **All checks passed! (`82` files already formatted)** (exit 0) |
+| Full unit & contract suite | `$env:PYTHONPATH="src"; .\.venv\Scripts\pytest.exe tests/unit tests/contract -q` | **119 passed, 1 warning in 11.57s** (exit 0) |
+| Code-split frontend build | `Push-Location frontend; npx tsc --noEmit; npm run build; Pop-Location` | **exit 0 in `5.88s`** (entry `14.56 kB`, `MultiSourceView` `17.07 kB`, `vendor-echarts` `1,127.65 kB`) |
 
 ---
 

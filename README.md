@@ -12,6 +12,7 @@
 
 **Turn fragmented global AMR surveillance, laboratory AST, genomic detection, and consumption datasets into a governed, provenance-complete, API-backed analytical workspace.**
 
+[![Stage](https://img.shields.io/badge/STAGE-PHASE_0_COMPLETE-2563EB?style=for-the-badge)](docs/PHASE0_ACCEPTANCE_EVIDENCE.md)
 [![Branch](https://img.shields.io/badge/BRANCH-demo_local_verified-0F766E?style=for-the-badge)](docs/DEMO_STATUS_2026-12-31.md)
 [![DQ Gate](https://img.shields.io/badge/DQ_V2-49%2F49_PASS-15803D?style=for-the-badge)](scripts/run_multisource_dq.py)
 [![Tests](https://img.shields.io/badge/PYTEST-116_PASSED-2563EB?style=for-the-badge)](tests/unit/test_audit_remediation.py)

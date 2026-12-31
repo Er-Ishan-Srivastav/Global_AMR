@@ -867,6 +867,87 @@ def get_gold_card_aro(
     )
 
 
+@app.get("/v1/gold/india-icmr")
+def get_gold_india_icmr(
+    organism: str | None = None,
+    antimicrobial: str | None = None,
+    specimen_group: str | None = None,
+    year_min: int | None = Query(default=None, ge=2015, le=2030),
+    limit: int = Query(default=250, ge=1, le=2000),
+) -> dict[str, Any]:
+    """Return structured ICMR AMRSN 2025 India multi-year trends (% Susceptible, S%)."""
+    records = query_allowlisted_gold(
+        "gold_india_icmr_summary",
+        limit=limit,
+        filters={
+            "organism": organism,
+            "antimicrobial": antimicrobial,
+            "specimen_group": specimen_group,
+        },
+        range_filters=[("year", ">=", year_min)],
+        order_by="year",
+        order_desc=True,
+    )
+    return _wrap_gold_response(
+        "gold_india_icmr_summary",
+        "table_id x organism x specimen_group x antimicrobial x year (ICMR AMRSN % Susceptible)",
+        records,
+        caveat=(
+            "Reports % Susceptible (S%), NOT % Resistant (R%); 100 - S% includes intermediate (I). "
+            "Raw PDFs are copyright ICMR (citation-only, non-redistributable)."
+        ),
+    )
+
+
+@app.get("/v1/gold/microbigge-elements")
+def get_gold_microbigge_elements(
+    taxgroup_name: str | None = None,
+    element_symbol: str | None = None,
+    drug_class: str | None = None,
+    limit: int = Query(default=250, ge=1, le=2000),
+) -> dict[str, Any]:
+    """Return MicroBIGG-E core AMR element/contig summaries (coverage & identity)."""
+    records = query_allowlisted_gold(
+        "gold_microbigge_element_summary",
+        limit=limit,
+        filters={
+            "taxgroup_name": taxgroup_name,
+            "element_symbol": element_symbol,
+            "drug_class": drug_class,
+        },
+        order_by="hit_rows",
+        order_desc=True,
+    )
+    return _wrap_gold_response(
+        "gold_microbigge_element_summary",
+        "taxgroup_name x element_symbol x drug_class x amr_method (MicroBIGG-E core)",
+        records,
+        caveat="Contig/element-level hit counts; distinct from isolate-level gene prevalence.",
+    )
+
+
+@app.get("/v1/gold/contig-cooccurrence")
+def get_gold_contig_cooccurrence(
+    taxgroup_name: str | None = None,
+    gene_a: str | None = None,
+    limit: int = Query(default=200, ge=1, le=1000),
+) -> dict[str, Any]:
+    """Return descriptive same-contig AMR gene co-occurrence (non-causal)."""
+    records = query_allowlisted_gold(
+        "gold_contig_cooccurrence",
+        limit=limit,
+        filters={"taxgroup_name": taxgroup_name, "gene_a": gene_a},
+        order_by="shared_contigs",
+        order_desc=True,
+    )
+    return _wrap_gold_response(
+        "gold_contig_cooccurrence",
+        "taxgroup_name x gene_a x gene_b (shared contigs >= 50, scope=core)",
+        records,
+        caveat="Descriptive co-occurrence only — does NOT prove plasmid transfer or transmission.",
+    )
+
+
 @app.get("/v1/export/{table_name}")
 def export_gold_csv(
     table_name: str,

@@ -12,8 +12,8 @@ import {
   Table2,
   X,
 } from "lucide-react";
-import { useState } from "react";
-import { DataStatusBanner } from "./components/StatusPrimitives";
+import { lazy, Suspense, useState } from "react";
+import { DataStatusBanner, LoadingState } from "./components/StatusPrimitives";
 import {
   API_BASE_URL,
   type AskResponse,
@@ -21,9 +21,34 @@ import {
   fetchJson,
   type OverviewResponse,
 } from "./lib/api";
-import { ExecutiveOverview, GeoAnalysis, PathogenExplorer, TrendExplorer } from "./views/CoreViews";
-import { CoverageMatrix, GenomicEvidence, ProvenanceExports, ReliabilityInspector } from "./views/EvidenceViews";
-import { MultiSourceView } from "./views/MultiSourceView";
+
+const ExecutiveOverview = lazy(() =>
+  import("./views/CoreViews").then((m) => ({ default: m.ExecutiveOverview })),
+);
+const TrendExplorer = lazy(() =>
+  import("./views/CoreViews").then((m) => ({ default: m.TrendExplorer })),
+);
+const PathogenExplorer = lazy(() =>
+  import("./views/CoreViews").then((m) => ({ default: m.PathogenExplorer })),
+);
+const GeoAnalysis = lazy(() =>
+  import("./views/CoreViews").then((m) => ({ default: m.GeoAnalysis })),
+);
+const GenomicEvidence = lazy(() =>
+  import("./views/EvidenceViews").then((m) => ({ default: m.GenomicEvidence })),
+);
+const CoverageMatrix = lazy(() =>
+  import("./views/EvidenceViews").then((m) => ({ default: m.CoverageMatrix })),
+);
+const ReliabilityInspector = lazy(() =>
+  import("./views/EvidenceViews").then((m) => ({ default: m.ReliabilityInspector })),
+);
+const ProvenanceExports = lazy(() =>
+  import("./views/EvidenceViews").then((m) => ({ default: m.ProvenanceExports })),
+);
+const MultiSourceView = lazy(() =>
+  import("./views/MultiSourceView").then((m) => ({ default: m.MultiSourceView })),
+);
 
 const NAV_ITEMS = [
   { id: "overview", label: "Executive Overview", icon: LayoutDashboard },
@@ -142,17 +167,19 @@ export default function App() {
             dqChecks={dqChecks}
           />
 
-          {activeTab === "overview" && (
-            <ExecutiveOverview onNavigate={(id) => setActiveTab(id as TabId)} />
-          )}
-          {activeTab === "multisource" && <MultiSourceView />}
-          {activeTab === "trends" && <TrendExplorer facets={facetsQuery.data} />}
-          {activeTab === "pathogens" && <PathogenExplorer facets={facetsQuery.data} />}
-          {activeTab === "geo" && <GeoAnalysis />}
-          {activeTab === "genomic" && <GenomicEvidence facets={facetsQuery.data} />}
-          {activeTab === "coverage" && <CoverageMatrix />}
-          {activeTab === "reliability" && <ReliabilityInspector />}
-          {activeTab === "provenance" && <ProvenanceExports />}
+          <Suspense fallback={<LoadingState message="Loading workspace module…" />}>
+            {activeTab === "overview" && (
+              <ExecutiveOverview onNavigate={(id) => setActiveTab(id as TabId)} />
+            )}
+            {activeTab === "multisource" && <MultiSourceView />}
+            {activeTab === "trends" && <TrendExplorer facets={facetsQuery.data} />}
+            {activeTab === "pathogens" && <PathogenExplorer facets={facetsQuery.data} />}
+            {activeTab === "geo" && <GeoAnalysis />}
+            {activeTab === "genomic" && <GenomicEvidence facets={facetsQuery.data} />}
+            {activeTab === "coverage" && <CoverageMatrix />}
+            {activeTab === "reliability" && <ReliabilityInspector />}
+            {activeTab === "provenance" && <ProvenanceExports />}
+          </Suspense>
 
           <footer className="border-t border-slate-200 pt-4 pb-8 text-[11px] leading-5 text-slate-500">
             Read-only analytical serving via DuckDB 2.0.1 LTS over allowlisted Gold Parquet tables (no arbitrary SQL).
@@ -162,7 +189,7 @@ export default function App() {
         </main>
       </div>
 
-      {/* Grounded Assistant Drawer */}
+      {/* Grounded Evidence Assistant Drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-40 flex justify-end bg-slate-950/30">
           <div className="flex h-full w-full max-w-md flex-col bg-white p-5 shadow-xl">
@@ -171,7 +198,11 @@ export default function App() {
                 <MessageCircle size={18} className="text-violet-700" />
                 <div>
                   <h2 className="text-sm font-bold text-slate-950">Ask Global AMR</h2>
-                  <p className="text-[11px] text-slate-500">Mock deterministic mode (non-clinical)</p>
+                  <p className="text-[11px] text-slate-500">
+                    {dataMode === "real"
+                      ? "Grounded read-only Gold + docs retrieval (no LLM)"
+                      : "Mock deterministic mode (non-clinical)"}
+                  </p>
                 </div>
               </div>
               <button
@@ -187,13 +218,30 @@ export default function App() {
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
             />
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {[
+                "Top EARS-Net E. coli resistance",
+                "Compare clinical vs genomic denominators",
+                "Show blaNDM genes in NCBI isolates",
+                "Summary of WHO GLASS-AMU AWaRe",
+              ].map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => setQuestion(q)}
+                  className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-medium text-slate-600 hover:border-violet-300 hover:text-violet-800"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               disabled={askMutation.isPending || question.trim().length < 3}
               onClick={() => askMutation.mutate(question)}
               className="mt-3 rounded-lg bg-violet-700 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-800 disabled:opacity-50"
             >
-              {askMutation.isPending ? "Preparing response…" : "Ask assistant"}
+              {askMutation.isPending ? "Querying governed evidence…" : "Ask assistant"}
             </button>
             <div className="mt-4 flex-1 overflow-y-auto">
               {askMutation.data && (
@@ -202,8 +250,22 @@ export default function App() {
                   <p className="mt-3 font-semibold text-violet-900">
                     Provider: {askMutation.data.provider_mode} · Mode: {askMutation.data.data_mode}
                   </p>
+                  {askMutation.data.citations.length > 0 && (
+                    <div className="mt-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                        Citations
+                      </p>
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-700">
+                        {askMutation.data.citations.map((c) => (
+                          <li key={c}>{c}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   {askMutation.data.limitations.map((l) => (
-                    <p key={l} className="mt-1.5 text-[11px] text-slate-600">{l}</p>
+                    <p key={l} className="mt-1.5 text-[11px] text-slate-600">
+                      {l}
+                    </p>
                   ))}
                 </div>
               )}

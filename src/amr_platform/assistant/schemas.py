@@ -23,3 +23,5 @@ class AskResponse(BaseModel):
     data_mode: str
     limitations: list[str] = Field(default_factory=list)
     requires_human_review: bool = False
+    tool_used: str | None = None
+    evidence_rows: list[dict[str, Any]] = Field(default_factory=list)

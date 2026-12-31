@@ -37,6 +37,8 @@ ALLOWED_GOLD_TABLES = frozenset(
         "gold_glass_amu_context",
         "gold_bvbrc_amr_summary",
         "gold_card_aro_summary",
+        "gold_india_icmr_summary",
+        "gold_microbigge_element_summary",
         # Phase 0 local Gold builder outputs
         "clinical_trend",
         "genomic_gene_summary",
@@ -69,6 +71,13 @@ ALLOWED_FILTER_COLUMNS = frozenset(
         "resistance_mechanism",
         "who_region",
         "aware_or_category",
+        "specimen_group",
+        "organism",
+        "element_symbol",
+        "drug_class",
+        "gene_a",
+        "gene_b",
+        "amr_method",
     }
 )
 
@@ -88,6 +97,13 @@ ALLOWED_ORDER_COLUMNS = ALLOWED_FILTER_COLUMNS | frozenset(
         "resistance_pct",
         "species_count",
         "missing_geo_pct",
+        "shared_contigs",
+        "hit_rows",
+        "assemblies_with_hit",
+        "contigs_with_hit",
+        "susceptible_n",
+        "tested_n",
+        "reported_susceptible_pct",
         "missing_date_pct",
         "robust_z_score",
         "mean_amr_genes",
