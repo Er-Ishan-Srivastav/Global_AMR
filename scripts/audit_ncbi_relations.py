@@ -4,12 +4,12 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import closing
 import hashlib
 import json
 import sqlite3
 import tempfile
 from collections import Counter
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -52,7 +52,9 @@ def audit_snapshots(
             raise FileNotFoundError(path)
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    classified_path = output_dir / f"ncbi_ast_{snapshot_date.replace('-', '')}_assembly_linked.parquet"
+    classified_path = (
+        output_dir / f"ncbi_ast_{snapshot_date.replace('-', '')}_assembly_linked.parquet"
+    )
     report_path = output_dir / f"ncbi_relational_audit_{snapshot_date.replace('-', '')}.json"
     if classified_path.exists() or report_path.exists():
         raise FileExistsError("Refusing to overwrite an existing relational audit output.")
@@ -80,9 +82,7 @@ def audit_snapshots(
             for batch in isolate_file.iter_batches(
                 batch_size=batch_size, columns=["asm_acc", "taxgroup_name"]
             ):
-                values = (
-                    (value,) for value in batch.column(0).to_pylist() if value
-                )
+                values = ((value,) for value in batch.column(0).to_pylist() if value)
                 for name in batch.column(1).to_pylist():
                     isolate_groups[name or "__NULL__"] += 1
                 connection.executemany(
@@ -100,10 +100,13 @@ def audit_snapshots(
                         accession = row.get("asm_acc")
                         exists = False
                         if accession:
-                            exists = connection.execute(
-                                "SELECT 1 FROM assemblies WHERE asm_acc = ? LIMIT 1",
-                                (accession,),
-                            ).fetchone() is not None
+                            exists = (
+                                connection.execute(
+                                    "SELECT 1 FROM assemblies WHERE asm_acc = ? LIMIT 1",
+                                    (accession,),
+                                ).fetchone()
+                                is not None
+                            )
                         status = classify_assembly_link(accession, exists)
                         statuses.append(status)
                         counts[status] += 1
@@ -168,9 +171,7 @@ def main() -> int:
         datetime.strptime(args.snapshot_date, "%Y-%m-%d")
     except ValueError:
         parser.error("--snapshot-date must be YYYY-MM-DD")
-    audit_snapshots(
-        args.isolates, args.ast, args.output_dir, args.snapshot_date, args.batch_size
-    )
+    audit_snapshots(args.isolates, args.ast, args.output_dir, args.snapshot_date, args.batch_size)
     return 0
 
 

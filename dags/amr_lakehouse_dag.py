@@ -13,5 +13,5 @@ PIPELINE_ASSETS = (
     "iceberg://amr-lakehouse/bronze/ncbi_microbigge",
     "iceberg://amr-lakehouse/silver/canonical_tables",
     "iceberg://amr-lakehouse/gold/clinical_and_genomic_marts",
-    "r2://global-amr-gold/gold/v1/release_metadata.json",
+    "hf://datasets/<repo>/v1/release_metadata.json",
 )

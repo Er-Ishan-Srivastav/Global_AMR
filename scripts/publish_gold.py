@@ -27,6 +27,11 @@ ALLOWED_GOLD_RELATIVE_PATHS = frozenset(
         "gold_contig_cooccurrence.parquet",
         "gold_coverage_matrix.parquet",
         "gold_trend_reliability.parquet",
+        # Demo real NCBI Gold marts
+        "gold_ncbi_ast_summary.parquet",
+        "gold_ncbi_ast_annual.parquet",
+        "gold_geo_summary.parquet",
+        "gold_organism_summary.parquet",
         # Phase 0 Gold builder marts
         "clinical_trend.parquet",
         "genomic_gene_summary.parquet",

@@ -15,4 +15,4 @@ Complete source-header-to-canonical mappings for the exact NCBI and WHO GLASS ex
 - Null means unreported / unavailable; zero means measured zero.
 - A country/year join is not sufficient by itself: check organism, antimicrobial class, period, specimen and source comparability.
 - Report date/geography missingness, quarantine counts and coverage.
-- C9 must not contain a required wastewater abundance field. Optional environmental analysis belongs in C7/C11.
+- Wastewater surveillance is explicitly excluded from active scope (ADR-015).

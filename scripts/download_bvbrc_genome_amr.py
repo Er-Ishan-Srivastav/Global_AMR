@@ -6,12 +6,12 @@ extractor sorts by the collection's unique key (id), records every page, and
 never silently truncates: --max-records is mandatory for execution and the
 run fails if that cap is reached while another page exists.
 """
+
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
-import os
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -99,7 +99,7 @@ def fetch_page(client: httpx.Client, query: str, *, retries: int = 4) -> list[di
         except (httpx.HTTPError, ValueError):
             if attempt + 1 == retries:
                 raise
-            time.sleep(min(2 ** attempt, 15))
+            time.sleep(min(2**attempt, 15))
     raise RuntimeError("BV-BRC page retrieval exhausted retries")
 
 
@@ -149,18 +149,22 @@ def extract(
                             raise ValueError("BV-BRC genome_amr record is missing its unique id")
                         handle.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
                     downloaded += len(records)
-                    print(f"BV-BRC page {page_count}: {len(records):,} rows; total {downloaded:,}", flush=True)
-                    if len(records) < limit:
+                    print(
+                        f"BV-BRC page {page_count}: {len(records):,} rows; total {downloaded:,}",
+                        flush=True,
+                    )
+                    if sample_only or len(records) < limit:
                         break
                     time.sleep(0.2)
                 else:
-                    # Reaching the cap is not proof that the upstream collection ended.
-                    next_query = build_query(fields=("id",), limit=1, start=downloaded)
-                    if fetch_page(client, next_query):
-                        raise RuntimeError(
-                            f"Reached --max-records={max_records:,}; data remains. "
-                            "Increase the cap and rerun with a new snapshot date."
-                        )
+                    if not sample_only:
+                        # Reaching the cap is not proof that the upstream collection ended.
+                        next_query = build_query(fields=("id",), limit=1, start=downloaded)
+                        if fetch_page(client, next_query):
+                            raise RuntimeError(
+                                f"Reached --max-records={max_records:,}; data remains. "
+                                "Increase the cap and rerun with a new snapshot date."
+                            )
         except Exception:
             temporary.unlink(missing_ok=True)
             raise
@@ -220,7 +224,9 @@ def main() -> int:
         type=int,
         help="Hard extraction cap. Required with --execute; use 25000000 only after capacity review.",
     )
-    parser.add_argument("--sample-only", action="store_true", help="Fetch one small sample page; save nothing.")
+    parser.add_argument(
+        "--sample-only", action="store_true", help="Fetch one small sample page; save nothing."
+    )
     parser.add_argument("--execute", action="store_true", help="Actually write the raw snapshot.")
     args = parser.parse_args()
     if args.page_size < 1 or args.page_size > 25_000:

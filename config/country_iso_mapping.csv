@@ -54,6 +54,30 @@ SVK,SK,Slovakia,"",Standard ISO-3166,iso-map-v1
 SVN,SI,Slovenia,"",Standard ISO-3166,iso-map-v1
 SWE,SE,Sweden,"",Standard ISO-3166,iso-map-v1
 THA,TH,Thailand,"",Standard ISO-3166,iso-map-v1
-USA,US,United States,"United States of America",WHO name alias,iso-map-v1
+USA,US,United States,"USA|United States of America",WHO/NCBI name alias,iso-map-v2
 VNM,VN,Vietnam,"Viet Nam",WHO name alias,iso-map-v1
 ZAF,ZA,South Africa,"",Standard ISO-3166,iso-map-v1
+ARE,AE,United Arab Emirates,"",Standard ISO-3166,iso-map-v2
+BFA,BF,Burkina Faso,"",Standard ISO-3166,iso-map-v2
+BWA,BW,Botswana,"",Standard ISO-3166,iso-map-v2
+COD,CD,Democratic Republic of the Congo,"DRC",Standard ISO-3166,iso-map-v2
+ECU,EC,Ecuador,"",Standard ISO-3166,iso-map-v2
+ETH,ET,Ethiopia,"",Standard ISO-3166,iso-map-v2
+FJI,FJ,Fiji,"",Standard ISO-3166,iso-map-v2
+GEO,GE,Georgia,"",Standard ISO-3166,iso-map-v2
+GMB,GM,Gambia,"The Gambia",Standard ISO-3166,iso-map-v2
+HKG,HK,Hong Kong,"Hong Kong SAR",Standard ISO-3166,iso-map-v2
+ISR,IL,Israel,"",Standard ISO-3166,iso-map-v2
+KHM,KH,Cambodia,"",Standard ISO-3166,iso-map-v2
+LBN,LB,Lebanon,"",Standard ISO-3166,iso-map-v2
+MMR,MM,Myanmar,"",Standard ISO-3166,iso-map-v2
+MWI,MW,Malawi,"",Standard ISO-3166,iso-map-v2
+QAT,QA,Qatar,"",Standard ISO-3166,iso-map-v2
+RUS,RU,Russia,"Russian Federation",Standard ISO-3166,iso-map-v2
+SAU,SA,Saudi Arabia,"",Standard ISO-3166,iso-map-v2
+SGP,SG,Singapore,"",Standard ISO-3166,iso-map-v2
+TUN,TN,Tunisia,"",Standard ISO-3166,iso-map-v2
+TUR,TR,Turkey,"Turkiye|Türkiye",Standard ISO-3166,iso-map-v2
+TWN,TW,Taiwan,"",Standard ISO-3166,iso-map-v2
+TZA,TZ,Tanzania,"United Republic of Tanzania",Standard ISO-3166,iso-map-v2
+UGA,UG,Uganda,"",Standard ISO-3166,iso-map-v2

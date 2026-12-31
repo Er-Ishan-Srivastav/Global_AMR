@@ -1,7 +1,7 @@
 # Shared configuration and dimensions
 
 `local.yaml` is the canonical source for project data paths, Spark settings (including the
-`4g` driver cap), pilot filters, and optional-scope switches. `.env.example` contains only
+`3g` driver cap), pilot filters, and optional-scope switches. `.env.example` contains only
 supported environment overrides for local/container launches; copy it to `.env` and do not
 commit `.env`.
 

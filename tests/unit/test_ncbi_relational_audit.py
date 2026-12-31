@@ -15,6 +15,7 @@ from scripts.audit_ncbi_relations import classify_assembly_link
 def test_classify_assembly_link(accession, exists, expected):
     assert classify_assembly_link(accession, exists) == expected
 
+
 def test_audit_preserves_ast_rows_and_writes_nullable_status(tmp_path):
     import pyarrow as pa
     import pyarrow.parquet as pq
@@ -67,4 +68,3 @@ def test_audit_preserves_ast_rows_and_writes_nullable_status(tmp_path):
         "unmatched_no_asm_acc",
     ]
     assert classified.schema.field("assembly_link_status").nullable is True
-

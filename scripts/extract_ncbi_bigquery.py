@@ -6,6 +6,7 @@ assembly-backed; AST retains every available AST_phenotypes observation.
 Results are written incrementally to Parquet using paginated BigQuery REST
 results, without requiring the BigQuery Storage API.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -142,9 +143,15 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     temporary.replace(path)
 
 
-def _resolve_job(client: Any, bigquery: Any, dataset: str, project: str,
-                 maximum_bytes_billed: int | None, dry_run: bool,
-                 resume_job_id: str | None) -> Any:
+def _resolve_job(
+    client: Any,
+    bigquery: Any,
+    dataset: str,
+    project: str,
+    maximum_bytes_billed: int | None,
+    dry_run: bool,
+    resume_job_id: str | None,
+) -> Any:
     if resume_job_id:
         job = client.get_job(resume_job_id, project=project)
         if job.project != project:
@@ -159,8 +166,10 @@ def _resolve_job(client: Any, bigquery: Any, dataset: str, project: str,
             raise RuntimeError(f"Job {resume_job_id} is not complete (state={job.state}).")
         if job.error_result:
             raise RuntimeError(f"BigQuery job failed: {job.error_result}")
-        print(f"[{dataset}] Recovering completed job {resume_job_id} (cache_hit={job.cache_hit})...",
-              flush=True)
+        print(
+            f"[{dataset}] Recovering completed job {resume_job_id} (cache_hit={job.cache_hit})...",
+            flush=True,
+        )
         return job
     print(f"[{dataset}] Submitting BigQuery query (dry_run={dry_run})...", flush=True)
     return client.query(
@@ -326,7 +335,7 @@ def main() -> int:
     parser.add_argument(
         "--resume-job-id",
         help="Recover an already completed BigQuery job instead of submitting a new query. "
-             "Use with one dataset only.",
+        "Use with one dataset only.",
     )
     parser.add_argument(
         "--page-size",
@@ -334,8 +343,11 @@ def main() -> int:
         default=5000,
         help="BigQuery REST page size (default: 5000).",
     )
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Estimate bytes processed without downloading records.")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Estimate bytes processed without downloading records.",
+    )
     args = parser.parse_args()
     if not args.project.strip():
         parser.error("Set GCP_PROJECT_ID or pass --project.")
@@ -355,9 +367,14 @@ def main() -> int:
     datasets = ("isolates", "ast") if args.dataset == "both" else (args.dataset,)
     for dataset in datasets:
         extract(
-            dataset, args.project.strip(), args.output_dir, args.snapshot_date,
-            args.maximum_bytes_billed, dry_run=args.dry_run,
-            resume_job_id=args.resume_job_id, page_size=args.page_size,
+            dataset,
+            args.project.strip(),
+            args.output_dir,
+            args.snapshot_date,
+            args.maximum_bytes_billed,
+            dry_run=args.dry_run,
+            resume_job_id=args.resume_job_id,
+            page_size=args.page_size,
         )
     return 0
 
