@@ -107,6 +107,11 @@ def ingest_bvbrc_strict_tsv(
     """Ingest BV-BRC FTPS TSV with strict parsing and explicit quarantine (no ignore_errors).
 
     Enforces raw_rows == accepted_rows + quarantined_rows.
+
+    Assumption for the streaming fallback path: the fallback parses physical lines
+    individually via ``csv.reader([line])``, assuming embedded newlines inside quoted
+    fields are prohibited by the upstream BV-BRC TSV format. When upstream input is
+    well-formed, the primary DuckDB ``strict_mode=true`` pass handles it directly.
     """
     if not source_path.is_file():
         raise FileNotFoundError(f"BV-BRC AMR source file not found: {source_path}")

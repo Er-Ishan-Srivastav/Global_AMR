@@ -114,9 +114,38 @@ def test_publish_gold_enforces_path_allowlist_for_local_rejects_nested_and_omits
     # 3. Valid local release omits absolute source_gold_directory & records source_releases
     gold_ok = tmp_path / "gold_ok"
     gold_ok.mkdir()
+    clinical_pq = gold_ok / "clinical_trend.parquet"
     pq.write_table(
         pa.Table.from_pylist([{"country_name": "India"}], schema=schema),
-        gold_ok / "clinical_trend.parquet",
+        clinical_pq,
+    )
+    import datetime as dt
+    import hashlib
+
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import run_multisource_dq as dq
+
+    now_iso = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    pq_sha = hashlib.sha256(clinical_pq.read_bytes()).hexdigest()
+    checks = [
+        dq.make_check(name, True, "ok", "ok", "synthetic test fixture", "test_src")
+        for name in sorted(dq.MANDATORY_DQ_CHECKS)
+    ]
+    (gold_ok / "multisource_dq_scorecard.json").write_text(
+        json.dumps(
+            {
+                "scorecard_version": dq.SCORECARD_VERSION,
+                "built_at_utc": now_iso,
+                "pipeline_run_id": "test-run-id",
+                "passed": True,
+                "checks_passed": len(checks),
+                "checks_total": len(checks),
+                "failed_checks": [],
+                "gold_artifact_sha256": {"clinical_trend.parquet": pq_sha},
+                "checks": checks,
+            }
+        ),
+        encoding="utf-8",
     )
     out_dir = tmp_path / "releases"
     res_ok = subprocess.run(
@@ -141,6 +170,7 @@ def test_publish_gold_enforces_path_allowlist_for_local_rejects_nested_and_omits
     meta = json.loads((rel_dirs[0] / "release_metadata.json").read_text(encoding="utf-8"))
     assert "source_gold_directory" not in meta
     assert meta["source_releases"]["clinical_trend.parquet"]["source_release"] == "GLASS-2026"
+    assert meta["dq_scorecard_validation"]["checks_passed"] == len(checks)
 
     # 4. Symlinks inside gold dir are rejected
     gold_sym = tmp_path / "gold_sym"

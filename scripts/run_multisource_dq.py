@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Fail-closed multi-source acceptance DQ scorecard.
+"""Fail-closed multi-source acceptance DQ scorecard (v2.0-audit-remediated).
 
 Every check records:
-  name, passed, expected, observed, detail, source_id, executed_at_utc
+  name, passed, status, expected, observed, detail, source_id, executed_at_utc
 
 Exits non-zero if any mandatory check fails. Provides reusable helpers so synthetic
-regression tests can verify manifest SHA-256, row-count, conservation, duplicate,
-and GLASS-AMR arithmetic checks without requiring the full raw datasets.
+regression tests can verify manifest completeness, SHA-256, row counts, conservation,
+duplicates, and GLASS-AMR arithmetic checks without requiring the full raw datasets.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,10 @@ import duckdb
 import pyarrow.parquet as pq
 
 ROOT = Path(__file__).resolve().parents[1]
+
+SCORECARD_VERSION = "2.0-audit-remediated"
+SCORECARD_MAX_AGE_HOURS = 168  # 7 days
+TABULAR_SUFFIXES = frozenset({".parquet", ".csv", ".tsv", ".txt"})
 
 MANIFEST_PATH_MAP: dict[str, str] = {
     "ncbi_isolates_20261230": "data/raw/ncbi/ncbi_isolates_20261230.parquet",
@@ -39,6 +44,50 @@ MANIFEST_PATH_MAP: dict[str, str] = {
     "icmr_amrsn_report_2022": "data/raw/india_reports/icmr_amrsn_2022.pdf",
     "card_aro_reference_latest": "data/raw/card/card_data_latest.tar.bz2",
 }
+
+REQUIRED_MANIFEST_SOURCE_IDS: frozenset[str] = frozenset(MANIFEST_PATH_MAP.keys())
+OPTIONAL_MANIFEST_SOURCE_IDS: frozenset[str] = frozenset({"ncbi_isolates_browser_50k"})
+
+MANDATORY_DOMAIN_CHECKS: frozenset[str] = frozenset(
+    {
+        "manifest_completeness_required_sources",
+        "manifest_no_duplicate_source_ids",
+        "manifest_no_unknown_source_ids",
+        "earsnet_raw_to_bronze_conserved",
+        "earsnet_no_unparsed_population",
+        "earsnet_gold_key_unique",
+        "earsnet_all_8_pathogens_present",
+        "earsnet_denominators_valid",
+        "earsnet_wilson_ci_valid",
+        "earsnet_all_countries_iso3_mapped",
+        "earsnet_percentage_arithmetic",
+        "bvbrc_strict_raw_conservation",
+        "bvbrc_bronze_to_gold_sum_conserved",
+        "bvbrc_no_missing_antibiotic",
+        "bvbrc_null_phenotype_preserved",
+        "bvbrc_denominators_valid",
+        "bvbrc_genome_summary_pk_unique",
+        "who_gho_amr_nonempty",
+        "who_gho_amc_nonempty",
+        "who_amr_amc_domains_disjoint",
+        "glass_amu_excel_row_conservation",
+        "glass_amr_sample_valid_counts",
+        "glass_amr_percentage_arithmetic",
+        "card_aro_composite_pk_unique_non_null",
+        "gold_parquet_provenance_consistent",
+    }
+)
+
+MANDATORY_MANIFEST_CHECKS: frozenset[str] = frozenset(
+    {f"manifest_sha256_{sid}" for sid in REQUIRED_MANIFEST_SOURCE_IDS}
+    | {
+        f"manifest_row_count_{sid}"
+        for sid, rel in MANIFEST_PATH_MAP.items()
+        if Path(rel).suffix.lower() in TABULAR_SUFFIXES
+    }
+)
+
+MANDATORY_DQ_CHECKS: frozenset[str] = MANDATORY_DOMAIN_CHECKS | MANDATORY_MANIFEST_CHECKS
 
 
 def sha256_file(path: Path) -> str:
@@ -60,10 +109,14 @@ def make_check(
     observed: Any,
     detail: str,
     source_id: str,
+    *,
+    status: str | None = None,
 ) -> dict[str, Any]:
+    resolved_status = status or ("passed" if passed else "failed")
     return {
         "name": name,
         "passed": bool(passed),
+        "status": resolved_status,
         "expected": expected,
         "observed": observed,
         "detail": detail,
@@ -89,15 +142,78 @@ def verify_manifest_entries(
     manifest_csv: Path,
     root: Path,
     path_map: dict[str, str],
+    *,
+    required_source_ids: frozenset[str] | set[str] | None = None,
+    optional_source_ids: frozenset[str] | set[str] = frozenset(),
 ) -> list[dict[str, Any]]:
-    """Verify SHA-256 and exact raw row counts (where tabular) against docs/source_manifest.csv."""
+    """Verify manifest completeness, uniqueness, known IDs, SHA-256, and tabular row counts.
+
+    Never silently skips unknown source IDs:
+    - Required IDs absent from the manifest fail ``manifest_completeness_required_sources``.
+    - Duplicate IDs fail ``manifest_no_duplicate_source_ids``.
+    - Unknown IDs (not in ``path_map`` and not in ``optional_source_ids``) fail explicitly.
+    - Legitimately optional IDs emit an explicit ``skipped_optional`` outcome.
+    - Blank/missing SHA-256 values fail explicitly.
+    - Blank/non-integer row_count values for tabular sources fail explicitly.
+    """
+    required = frozenset(path_map.keys()) if required_source_ids is None else required_source_ids
+    optional = frozenset(optional_source_ids)
     checks: list[dict[str, Any]] = []
+
+    if not manifest_csv.is_file():
+        return [
+            make_check(
+                "manifest_file_present",
+                False,
+                str(manifest_csv),
+                "missing",
+                "docs/source_manifest.csv must exist for manifest verification.",
+                "source_manifest",
+            )
+        ]
+
+    seen_counts: Counter[str] = Counter()
+    unknown_ids: list[str] = []
+    empty_id_rows = 0
+
     with manifest_csv.open(encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
-            sid = row.get("source_id", "").strip()
+            sid = (row.get("source_id") or "").strip()
+            if not sid:
+                empty_id_rows += 1
+                continue
+            seen_counts[sid] += 1
+
+            if sid in optional and sid not in path_map:
+                checks.append(
+                    make_check(
+                        f"manifest_optional_skipped_{sid}",
+                        True,
+                        "optional_historical_reference",
+                        "skipped_optional",
+                        "Source is explicitly classified as optional/historical and not verified as active raw input.",
+                        sid,
+                        status="skipped_optional",
+                    )
+                )
+                continue
+
             rel = path_map.get(sid)
             if rel is None:
+                unknown_ids.append(sid)
+                checks.append(
+                    make_check(
+                        f"manifest_unknown_source_{sid}",
+                        False,
+                        "registered in path_map or optional_source_ids",
+                        sid,
+                        "Unrecognised manifest source_id cannot be silently skipped.",
+                        sid,
+                    )
+                )
                 continue
+
+            expected_sha = (row.get("sha256") or "").strip()
             target = root / rel
             if not target.is_file():
                 checks.append(
@@ -111,33 +227,104 @@ def verify_manifest_entries(
                     )
                 )
                 continue
-            actual_sha = sha256_file(target)
-            expected_sha = row.get("sha256", "").strip()
-            checks.append(
-                make_check(
-                    f"manifest_sha256_{sid}",
-                    actual_sha == expected_sha,
-                    expected_sha,
-                    actual_sha,
-                    "Manifest SHA-256 must match bitwise SHA-256 of immutable local raw file.",
-                    sid,
-                )
-            )
-            if target.suffix.lower() in {".parquet", ".csv", ".tsv", ".txt"}:
-                actual_rows = _count_raw_rows(target)
-                expected_rows = (
-                    int(row["row_count"]) if row.get("row_count", "").isdigit() else None
-                )
+
+            if not expected_sha:
                 checks.append(
                     make_check(
-                        f"manifest_row_count_{sid}",
-                        actual_rows == expected_rows,
-                        expected_rows,
-                        actual_rows,
-                        "Manifest row_count must equal actual raw source record count.",
+                        f"manifest_sha256_{sid}",
+                        False,
+                        "non-empty 64-hex SHA-256",
+                        "missing",
+                        "Manifest sha256 must not be empty.",
                         sid,
                     )
                 )
+            else:
+                actual_sha = sha256_file(target)
+                checks.append(
+                    make_check(
+                        f"manifest_sha256_{sid}",
+                        actual_sha == expected_sha,
+                        expected_sha,
+                        actual_sha,
+                        "Manifest SHA-256 must match bitwise SHA-256 of immutable local raw file.",
+                        sid,
+                    )
+                )
+
+            if target.suffix.lower() in TABULAR_SUFFIXES:
+                raw_rc = (row.get("row_count") or "").strip()
+                if not raw_rc.isdigit():
+                    checks.append(
+                        make_check(
+                            f"manifest_row_count_{sid}",
+                            False,
+                            "non-negative integer row_count",
+                            raw_rc or "missing",
+                            "Tabular manifest sources must declare a valid integer row_count.",
+                            sid,
+                        )
+                    )
+                else:
+                    expected_rows = int(raw_rc)
+                    actual_rows = _count_raw_rows(target)
+                    checks.append(
+                        make_check(
+                            f"manifest_row_count_{sid}",
+                            actual_rows == expected_rows,
+                            expected_rows,
+                            actual_rows,
+                            "Manifest row_count must equal actual raw source record count.",
+                            sid,
+                        )
+                    )
+
+    if empty_id_rows > 0:
+        checks.append(
+            make_check(
+                "manifest_no_empty_source_ids",
+                False,
+                0,
+                empty_id_rows,
+                "Manifest contains rows with blank source_id.",
+                "source_manifest",
+            )
+        )
+
+    duplicates = {sid: n for sid, n in sorted(seen_counts.items()) if n > 1}
+    checks.append(
+        make_check(
+            "manifest_no_duplicate_source_ids",
+            len(duplicates) == 0,
+            {},
+            duplicates,
+            "Each source_id must appear at most once in docs/source_manifest.csv.",
+            "source_manifest",
+        )
+    )
+
+    missing_required = sorted(sid for sid in required if sid not in seen_counts)
+    checks.append(
+        make_check(
+            "manifest_completeness_required_sources",
+            len(missing_required) == 0,
+            [],
+            missing_required,
+            "Every required active Wave 1 source_id must be present in docs/source_manifest.csv.",
+            "source_manifest",
+        )
+    )
+
+    checks.append(
+        make_check(
+            "manifest_no_unknown_source_ids",
+            len(unknown_ids) == 0,
+            [],
+            sorted(set(unknown_ids)),
+            "No unrecognised source_id entries allowed unless explicitly classified optional.",
+            "source_manifest",
+        )
+    )
     return checks
 
 
@@ -166,6 +353,15 @@ def check_glass_amr_arithmetic(parquet_path: Path, *, tolerance_pp: float = 1.0)
     )
 
 
+def compute_pipeline_run_id(manifest_sha: str, gold_hashes: dict[str, str]) -> str:
+    payload = json.dumps(
+        {"manifest_sha256": manifest_sha, "gold_artifact_sha256": gold_hashes},
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
 def run_scorecard(root: Path = ROOT) -> dict[str, Any]:
     gold = root / "data" / "gold"
     silver = root / "data" / "silver"
@@ -175,8 +371,16 @@ def run_scorecard(root: Path = ROOT) -> dict[str, Any]:
     con = duckdb.connect(":memory:", config={"memory_limit": "2GB"})
     checks: list[dict[str, Any]] = []
 
-    # 1. Manifest SHA-256 + raw row-count reconciliation
-    checks.extend(verify_manifest_entries(manifest, root, MANIFEST_PATH_MAP))
+    # 1. Manifest completeness, uniqueness, optional classification, SHA-256 + row-count reconciliation
+    checks.extend(
+        verify_manifest_entries(
+            manifest,
+            root,
+            MANIFEST_PATH_MAP,
+            required_source_ids=REQUIRED_MANIFEST_SOURCE_IDS,
+            optional_source_ids=OPTIONAL_MANIFEST_SOURCE_IDS,
+        )
+    )
 
     # 2. ECDC EARS-Net conservation, uniqueness, pathogens, ISO-3, arithmetic, Wilson CIs
     raw_en = (root / "data/raw/earsnet/ecdc_earsnet_20261231.csv").as_posix()
@@ -486,29 +690,53 @@ def run_scorecard(root: Path = ROOT) -> dict[str, Any]:
         )
     )
 
-    # 6. Gold Parquet provenance metadata consistency (data_status == 'source' & non-empty release)
+    # 6. Gold Parquet provenance metadata consistency + deterministic input hash binding
     bad_meta: list[str] = []
+    gold_artifact_sha256: dict[str, str] = {}
     for p in sorted(gold.glob("*.parquet")):
         meta = pq.ParquetFile(p).schema_arrow.metadata or {}
-        st = meta.get(b"data_status", b"").decode("utf-8", errors="replace")
-        sr = meta.get(b"source_release", b"").decode("utf-8", errors="replace")
-        if st != "source" or not sr:
-            bad_meta.append(f"{p.name}(status={st!r},release={sr!r})")
+        st = meta.get(b"data_status", b"").decode("utf-8", errors="replace").strip()
+        sr = meta.get(b"source_release", b"").decode("utf-8", errors="replace").strip()
+        ds = meta.get(b"data_source", b"").decode("utf-8", errors="replace").strip()
+        if st != "source" or not sr or not ds:
+            bad_meta.append(f"{p.name}(status={st!r},source={ds!r},release={sr!r})")
+        gold_artifact_sha256[p.name] = sha256_file(p)
     checks.append(
         make_check(
             "gold_parquet_provenance_consistent",
             len(bad_meta) == 0,
             [],
             bad_meta,
-            "Every Gold Parquet mart carries data_status='source' and non-empty source_release.",
+            "Every Gold Parquet mart carries data_status='source', non-empty data_source, and non-empty source_release.",
             "gold_release",
         )
     )
 
+    manifest_sha = sha256_file(manifest) if manifest.is_file() else ""
+    silver_report_sha256: dict[str, str] = {}
+    for rel_rep in (
+        "bvbrc_20240913/quarantine/bvbrc_ingest_report.json",
+        "card_aro/card_aro_extraction_report.json",
+    ):
+        rp = silver / rel_rep
+        if rp.is_file():
+            silver_report_sha256[rel_rep] = sha256_file(rp)
+
     failed = [c["name"] for c in checks if not c["passed"]]
+    skipped = [c["source_id"] for c in checks if c.get("status") == "skipped_optional"]
     return {
-        "scorecard_version": "2.0-audit-remediated",
+        "scorecard_version": SCORECARD_VERSION,
         "built_at_utc": _utc_now(),
+        "pipeline_run_id": compute_pipeline_run_id(manifest_sha, gold_artifact_sha256),
+        "freshness_policy": (
+            f"max_age_hours={SCORECARD_MAX_AGE_HOURS}; must match SHA-256 of every published "
+            "Gold Parquet mart, docs/source_manifest.csv, and Silver ingest reports, with "
+            "built_at_utc >= latest Gold Parquet mtime."
+        ),
+        "manifest_sha256": manifest_sha,
+        "gold_artifact_sha256": gold_artifact_sha256,
+        "silver_report_sha256": silver_report_sha256,
+        "skipped_optional_sources": skipped,
         "passed": not failed,
         "checks_passed": len(checks) - len(failed),
         "checks_total": len(checks),
