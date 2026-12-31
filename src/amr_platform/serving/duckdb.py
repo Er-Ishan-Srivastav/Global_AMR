@@ -31,6 +31,10 @@ ALLOWED_GOLD_TABLES = frozenset(
         "gold_organism_summary",
         "gold_who_gho_amr",
         "gold_who_gho_amc",
+        "gold_glass_amr_sample",
+        "gold_glass_amu_atc4",
+        "gold_glass_amu_aware",
+        "gold_glass_amu_context",
         "gold_bvbrc_amr_summary",
         "gold_card_aro_summary",
         # Phase 0 local Gold builder outputs

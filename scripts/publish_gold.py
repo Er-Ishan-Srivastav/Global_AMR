@@ -34,6 +34,10 @@ ALLOWED_GOLD_RELATIVE_PATHS = frozenset(
         "gold_organism_summary.parquet",
         "gold_who_gho_amr.parquet",
         "gold_who_gho_amc.parquet",
+        "gold_glass_amr_sample.parquet",
+        "gold_glass_amu_atc4.parquet",
+        "gold_glass_amu_aware.parquet",
+        "gold_glass_amu_context.parquet",
         "gold_bvbrc_amr_summary.parquet",
         "gold_card_aro_summary.parquet",
         # Phase 0 Gold builder marts
@@ -43,6 +47,7 @@ ALLOWED_GOLD_RELATIVE_PATHS = frozenset(
         # Approved quality scorecards
         "dq_scorecard.json",
         "multisource_scorecard.json",
+        "multisource_dq_scorecard.json",
     }
 )
 SYNTHETIC_LOCAL_ONLY_PATHS = frozenset({"gold_feat_country_year.csv"})

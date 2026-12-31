@@ -57,7 +57,27 @@ interface CardRow {
   aro_entries: number;
 }
 
-type SubTab = "earsnet" | "who_amr" | "who_amc" | "bvbrc" | "card";
+interface GlassAmrRow {
+  country_iso3: string;
+  country_name: string;
+  year: number;
+  specimen_group: string;
+  pathogen: string;
+  antimicrobial: string;
+  tested_count: number | null;
+  resistant_count: number | null;
+  reported_resistance_pct: number | null;
+}
+
+interface GlassAmuAwareRow {
+  countryiso3: string;
+  countryterritoryarea: string;
+  year: number;
+  awarelabel: string;
+  ddd: number | null;
+}
+
+type SubTab = "earsnet" | "glass_amr" | "glass_amu" | "who_amr" | "who_amc" | "bvbrc" | "card";
 
 export function MultiSourceView() {
   const [subTab, setSubTab] = useState<SubTab>("earsnet");
@@ -99,6 +119,22 @@ export function MultiSourceView() {
     enabled: subTab === "bvbrc",
   });
 
+  const glassAmr = useQuery({
+    queryKey: ["glass-amr-sample", country],
+    queryFn: () => {
+      const p = new URLSearchParams({ limit: "200" });
+      if (country.length === 3) p.set("country_iso3", country.toUpperCase());
+      return fetchJson<GoldEnvelope<GlassAmrRow>>(`/v1/gold/glass-amr-sample?${p.toString()}`);
+    },
+    enabled: subTab === "glass_amr",
+  });
+
+  const glassAmu = useQuery({
+    queryKey: ["glass-amu-aware"],
+    queryFn: () => fetchJson<GoldEnvelope<GlassAmuAwareRow>>("/v1/gold/glass-amu-aware?limit=200"),
+    enabled: subTab === "glass_amu",
+  });
+
   const card = useQuery({
     queryKey: ["card-aro"],
     queryFn: () => fetchJson<GoldEnvelope<CardRow>>("/v1/gold/card-aro?limit=100"),
@@ -113,8 +149,10 @@ export function MultiSourceView() {
             {(
               [
                 ["earsnet", "ECDC EARS-Net (23.8K)"],
+                ["glass_amr", "GLASS-AMR Counts (770)"],
+                ["glass_amu", "GLASS-AMU AWaRe (2.4K)"],
                 ["who_amr", "WHO GHO AMR (7.7K)"],
-                ["who_amc", "WHO GLASS-AMC (3.6K)"],
+                ["who_amc", "WHO GHO AMC (3.6K)"],
                 ["bvbrc", "BV-BRC FTPS (1.2M)"],
                 ["card", "CARD/ARO Ontology (6.5K)"],
               ] as const
@@ -268,6 +306,70 @@ export function MultiSourceView() {
                       <td className="px-3 py-2 text-right">{fmtNum(r.mic_or_disk_obs_n)}</td>
                       <td className="px-3 py-2 text-right text-slate-500">{fmtNum(r.null_phenotype_n)}</td>
                       <td className="px-3 py-2 text-right font-semibold">{fmtPct(r.resistance_pct, 1)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        )}
+
+        {subTab === "glass_amr" && (
+          glassAmr.isLoading ? <LoadingState /> : glassAmr.isError ? <ErrorState message={glassAmr.error.message} /> :
+          !(glassAmr.data?.records.length) ? <EmptyState message="No GLASS-AMR portal records match." /> : (
+            <div className="max-h-[480px] overflow-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-xs">
+                <thead className="sticky top-0 bg-slate-50 text-left font-semibold text-slate-600">
+                  <tr>
+                    <th className="px-3 py-2">Year</th>
+                    <th className="px-3 py-2">Country</th>
+                    <th className="px-3 py-2">Specimen</th>
+                    <th className="px-3 py-2">Pathogen</th>
+                    <th className="px-3 py-2">Antibiotic</th>
+                    <th className="px-3 py-2 text-right">R</th>
+                    <th className="px-3 py-2 text-right">Tested (AST)</th>
+                    <th className="px-3 py-2 text-right">R %</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {glassAmr.data.records.map((r, i) => (
+                    <tr key={`${r.country_iso3}-${r.year}-${r.antimicrobial}-${i}`} className="hover:bg-slate-50">
+                      <td className="px-3 py-2 font-semibold">{r.year}</td>
+                      <td className="px-3 py-2">{r.country_name} ({r.country_iso3})</td>
+                      <td className="px-3 py-2">{r.specimen_group}</td>
+                      <td className="px-3 py-2">{r.pathogen}</td>
+                      <td className="px-3 py-2">{r.antimicrobial}</td>
+                      <td className="px-3 py-2 text-right">{fmtNum(r.resistant_count)}</td>
+                      <td className="px-3 py-2 text-right">{fmtNum(r.tested_count)}</td>
+                      <td className="px-3 py-2 text-right font-semibold">{fmtPct(r.reported_resistance_pct, 1)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        )}
+
+        {subTab === "glass_amu" && (
+          glassAmu.isLoading ? <LoadingState /> : glassAmu.isError ? <ErrorState message={glassAmu.error.message} /> :
+          !(glassAmu.data?.records.length) ? <EmptyState message="No GLASS-AMU AWaRe records available." /> : (
+            <div className="max-h-[480px] overflow-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-xs">
+                <thead className="sticky top-0 bg-slate-50 text-left font-semibold text-slate-600">
+                  <tr>
+                    <th className="px-3 py-2">Year</th>
+                    <th className="px-3 py-2">Country</th>
+                    <th className="px-3 py-2">AWaRe Category</th>
+                    <th className="px-3 py-2 text-right">DDD</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {glassAmu.data.records.map((r, i) => (
+                    <tr key={`${r.countryiso3}-${r.year}-${r.awarelabel}-${i}`} className="hover:bg-slate-50">
+                      <td className="px-3 py-2 font-semibold">{r.year}</td>
+                      <td className="px-3 py-2">{r.countryterritoryarea} ({r.countryiso3})</td>
+                      <td className="px-3 py-2">{r.awarelabel}</td>
+                      <td className="px-3 py-2 text-right font-mono">{r.ddd !== null ? fmtNum(Math.round(r.ddd)) : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

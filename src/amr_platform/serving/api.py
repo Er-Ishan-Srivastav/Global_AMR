@@ -810,6 +810,44 @@ def get_gold_bvbrc(
     )
 
 
+@app.get("/v1/gold/glass-amr-sample")
+def get_gold_glass_amr_sample(
+    country_iso3: str | None = Query(default=None, min_length=3, max_length=3),
+    pathogen: str | None = None,
+    limit: int = Query(default=250, ge=1, le=2000),
+) -> dict[str, Any]:
+    """Return WHO GLASS-AMR portal CSV sample (real InterpretableAST & Resistant counts)."""
+    records = query_allowlisted_gold(
+        "gold_glass_amr_sample",
+        limit=limit,
+        filters={
+            "country_iso3": country_iso3.upper() if country_iso3 else None,
+            "pathogen": pathogen,
+        },
+        order_by="year",
+        order_desc=True,
+    )
+    return _wrap_gold_response(
+        "gold_glass_amr_sample",
+        "country_iso3 x year x pathogen x antimicrobial x specimen (WHO GLASS portal sample)",
+        records,
+        caveat="Partial session-filtered portal export (2024 All-Bloodstream & 2018-2024 TS).",
+    )
+
+
+@app.get("/v1/gold/glass-amu-aware")
+def get_gold_glass_amu_aware(
+    limit: int = Query(default=250, ge=1, le=2000),
+) -> dict[str, Any]:
+    """Return WHO GLASS-AMU AWaRe consumption records (2016-2024 Excel, separate from AMR)."""
+    records = query_allowlisted_gold("gold_glass_amu_aware", limit=limit)
+    return _wrap_gold_response(
+        "gold_glass_amu_aware",
+        "country_iso3 x year x AWaRe category (DDD consumption — separate from AMR)",
+        records,
+    )
+
+
 @app.get("/v1/gold/card-aro")
 def get_gold_card_aro(
     limit: int = Query(default=100, ge=1, le=1000),

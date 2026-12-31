@@ -53,6 +53,7 @@ airflow_data/
 
 # Local pipeline run outputs
 data/runs/
+data/dbt_profiles/
 
 # Generated Python package metadata
 *.egg-info/
