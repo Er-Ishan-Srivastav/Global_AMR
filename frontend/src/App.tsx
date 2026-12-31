@@ -23,9 +23,11 @@ import {
 } from "./lib/api";
 import { ExecutiveOverview, GeoAnalysis, PathogenExplorer, TrendExplorer } from "./views/CoreViews";
 import { CoverageMatrix, GenomicEvidence, ProvenanceExports, ReliabilityInspector } from "./views/EvidenceViews";
+import { MultiSourceView } from "./views/MultiSourceView";
 
 const NAV_ITEMS = [
   { id: "overview", label: "Executive Overview", icon: LayoutDashboard },
+  { id: "multisource", label: "Multi-Source Benchmarks", icon: Globe2 },
   { id: "trends", label: "AMR Trend Explorer", icon: BarChart3 },
   { id: "pathogens", label: "Pathogens & Drugs", icon: Microscope },
   { id: "geo", label: "Geographic Analysis", icon: Globe2 },
@@ -143,6 +145,7 @@ export default function App() {
           {activeTab === "overview" && (
             <ExecutiveOverview onNavigate={(id) => setActiveTab(id as TabId)} />
           )}
+          {activeTab === "multisource" && <MultiSourceView />}
           {activeTab === "trends" && <TrendExplorer facets={facetsQuery.data} />}
           {activeTab === "pathogens" && <PathogenExplorer facets={facetsQuery.data} />}
           {activeTab === "geo" && <GeoAnalysis />}

@@ -27,17 +27,22 @@ ALLOWED_GOLD_RELATIVE_PATHS = frozenset(
         "gold_contig_cooccurrence.parquet",
         "gold_coverage_matrix.parquet",
         "gold_trend_reliability.parquet",
-        # Demo real NCBI Gold marts
+        # Demo real multi-source Gold marts
         "gold_ncbi_ast_summary.parquet",
         "gold_ncbi_ast_annual.parquet",
         "gold_geo_summary.parquet",
         "gold_organism_summary.parquet",
+        "gold_who_gho_amr.parquet",
+        "gold_who_gho_amc.parquet",
+        "gold_bvbrc_amr_summary.parquet",
+        "gold_card_aro_summary.parquet",
         # Phase 0 Gold builder marts
         "clinical_trend.parquet",
         "genomic_gene_summary.parquet",
         "data_coverage.parquet",
-        # Approved quality scorecard
+        # Approved quality scorecards
         "dq_scorecard.json",
+        "multisource_scorecard.json",
     }
 )
 SYNTHETIC_LOCAL_ONLY_PATHS = frozenset({"gold_feat_country_year.csv"})

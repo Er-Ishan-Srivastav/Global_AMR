@@ -24,11 +24,15 @@ ALLOWED_GOLD_TABLES = frozenset(
         "gold_contig_cooccurrence",
         "gold_coverage_matrix",
         "gold_trend_reliability",
-        # Demo real NCBI Gold marts (explicit separate grains)
+        # Demo real multi-source Gold marts (strict separate grains)
         "gold_ncbi_ast_summary",
         "gold_ncbi_ast_annual",
         "gold_geo_summary",
         "gold_organism_summary",
+        "gold_who_gho_amr",
+        "gold_who_gho_amc",
+        "gold_bvbrc_amr_summary",
+        "gold_card_aro_summary",
         # Phase 0 local Gold builder outputs
         "clinical_trend",
         "genomic_gene_summary",
@@ -54,6 +58,13 @@ ALLOWED_FILTER_COLUMNS = frozenset(
         "confidence_tier",
         "is_review_flag",
         "method",
+        "indicator_code",
+        "testing_standard",
+        "laboratory_typing_method",
+        "amr_gene_family",
+        "resistance_mechanism",
+        "who_region",
+        "aware_or_category",
     }
 )
 
@@ -77,6 +88,12 @@ ALLOWED_ORDER_COLUMNS = ALLOWED_FILTER_COLUMNS | frozenset(
         "robust_z_score",
         "mean_amr_genes",
         "pct_with_amr_genes",
+        "tested_count",
+        "resistant_count",
+        "numeric_value",
+        "aro_entries",
+        "mic_or_disk_obs_n",
+        "distinct_genomes_n",
     }
 )
 

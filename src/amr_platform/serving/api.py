@@ -285,52 +285,76 @@ def get_catalog() -> dict[str, Any]:
             },
             {
                 "id": "who_glass",
-                "name": "WHO GLASS-AMR / AMC",
+                "name": "WHO GLASS-AMR (Portal Bloodstream Exports)",
                 "grain": "Country x year x organism x antibiotic x specimen",
-                "phase": "Core",
-                "status": avail.get("who_glass_amr", {}).get("status", "pending_acquisition"),
-                "row_count": None,
+                "phase": "Core (Sample Downloaded)",
+                "status": avail.get("who_glass_amr_bulk", {}).get(
+                    "status", "partial_sample_downloaded"
+                ),
+                "row_count": avail.get("who_glass_amr_bulk", {}).get("rows"),
+            },
+            {
+                "id": "who_gho_amr",
+                "name": "WHO GHO AMR (SDG 3.d.2 & WHO-GASP)",
+                "grain": "Country x year x WHO indicator (% BSI resistance & gonorrhoea DS/R)",
+                "phase": "Core (Demo Active)",
+                "status": avail.get("who_gho_amr", {}).get("status", "pending_acquisition"),
+                "row_count": avail.get("who_gho_amr", {}).get("rows"),
+            },
+            {
+                "id": "who_gho_amc",
+                "name": "WHO GLASS-AMC Consumption (GHO OData)",
+                "grain": "Country x year x DDD/1000/day & AWaRe (separate from AMR)",
+                "phase": "Core (Demo Active)",
+                "status": avail.get("who_gho_amc", {}).get("status", "pending_acquisition"),
+                "row_count": avail.get("who_gho_amc", {}).get("rows"),
             },
             {
                 "id": "ecdc_earsnet",
                 "name": "ECDC EARS-Net (Surveillance Atlas)",
-                "grain": "Country x year x organism x antimicrobial (blood/CSF benchmark)",
-                "phase": "Core",
+                "grain": "Country x year x organism x antimicrobial (blood/CSF tested & R/I/S)",
+                "phase": "Core (Demo Active)",
                 "status": avail.get("ecdc_earsnet", {}).get("status", "pending_acquisition"),
-                "row_count": None,
+                "row_count": avail.get("ecdc_earsnet", {}).get("rows"),
             },
             {
                 "id": "bvbrc_genome_amr",
-                "name": "BV-BRC Genome AMR",
-                "grain": "Genome AMR evidence record (measured & computational distinct)",
-                "phase": "Core",
-                "status": avail.get("bvbrc_genome_amr", {}).get(
-                    "status", "api_verified_not_downloaded"
-                ),
-                "row_count": None,
+                "name": "BV-BRC Genome AMR (FTPS)",
+                "grain": "Genome x antibiotic x lab typing / MIC standard",
+                "phase": "Core (Demo Active)",
+                "status": avail.get("bvbrc_genome_amr", {}).get("status", "pending_acquisition"),
+                "row_count": avail.get("bvbrc_genome_amr", {}).get("rows"),
             },
             {
                 "id": "ncbi_microbigge",
                 "name": "NCBI Pathogen Detection / MicroBIGG-E",
                 "grain": "Assembled isolate x AMR gene finding x contig",
-                "phase": "Core",
-                "status": avail.get("microbigge", {}).get("status", "planned_enrichment"),
+                "phase": "Enrichment (Schema Verified)",
+                "status": avail.get("microbigge", {}).get("status", "schema_verified_dryrun"),
                 "row_count": None,
             },
             {
                 "id": "card_aro",
-                "name": "CARD / ARO",
-                "grain": "Reference vocabulary and ontology mappings",
-                "phase": "Reference",
+                "name": "CARD / ARO Reference Ontology",
+                "grain": "Reference vocabulary only (never a surveillance denominator)",
+                "phase": "Reference (Demo Active)",
                 "status": avail.get("card_aro", {}).get("status", "pending_acquisition"),
-                "row_count": None,
+                "row_count": avail.get("card_aro", {}).get("rows"),
             },
             {
-                "id": "armd",
-                "name": "ARMD de-identified hospital benchmark",
-                "grain": "Hospital/site x ward x period",
-                "phase": "Optional extension",
-                "status": "optional_deferred",
+                "id": "icmr_amrsn_pdfs",
+                "name": "ICMR AMRSN Annual Reports (2022, 2024, 2025)",
+                "grain": "PDF reports (citation-only, local)",
+                "phase": "India Reports",
+                "status": avail.get("icmr_amrsn_pdfs", {}).get("status", "raw_pdfs_local"),
+                "row_count": avail.get("icmr_amrsn_pdfs", {}).get("rows"),
+            },
+            {
+                "id": "vivli_atlas",
+                "name": "Vivli ATLAS (Pfizer MIC)",
+                "grain": "Isolate-level MIC (DUA restricted)",
+                "phase": "Access-Controlled",
+                "status": avail.get("vivli_atlas", {}).get("status", "dua_required_manual"),
                 "row_count": None,
             },
         ]
@@ -679,6 +703,129 @@ def get_gold_reliability(
         "taxgroup_name x antibiotic x year (median_mad_v1)",
         records,
         caveat="Historical review-priority flag only; not a forecast or outbreak prediction.",
+    )
+
+
+@app.get("/v1/gold/earsnet")
+def get_gold_earsnet(
+    pathogen: str | None = None,
+    antimicrobial: str | None = None,
+    country_iso3: str | None = Query(default=None, min_length=3, max_length=3),
+    year_min: int | None = Query(default=None, ge=1999, le=2030),
+    limit: int = Query(default=250, ge=1, le=2000),
+) -> dict[str, Any]:
+    """Return ECDC EARS-Net invasive surveillance (blood/CSF) Gold rows (2000-2025)."""
+    records = query_allowlisted_gold(
+        "gold_benchmark_earsnet",
+        limit=limit,
+        filters={
+            "pathogen": pathogen,
+            "antimicrobial": antimicrobial,
+            "country_iso3": country_iso3.upper() if country_iso3 else None,
+        },
+        range_filters=[("year", ">=", year_min)],
+        order_by="year",
+        order_desc=True,
+    )
+    return _wrap_gold_response(
+        "gold_benchmark_earsnet",
+        "country_iso3 x year x pathogen x antimicrobial (ECDC EARS-Net blood/CSF)",
+        records,
+        caveat="EU/EEA invasive surveillance benchmark; distinct from NCBI AST and WHO GLASS.",
+    )
+
+
+@app.get("/v1/gold/who-amr")
+def get_gold_who_amr(
+    indicator_code: str | None = None,
+    country_iso3: str | None = Query(default=None, min_length=3, max_length=3),
+    limit: int = Query(default=250, ge=1, le=2000),
+) -> dict[str, Any]:
+    """Return WHO GHO OData AMR indicators (SDG 3.d.2 & WHO-GASP)."""
+    records = query_allowlisted_gold(
+        "gold_who_gho_amr",
+        limit=limit,
+        filters={
+            "indicator_code": indicator_code,
+            "country_iso3": country_iso3.upper() if country_iso3 else None,
+        },
+        order_by="year",
+        order_desc=True,
+    )
+    return _wrap_gold_response(
+        "gold_who_gho_amr",
+        "indicator_code x country_iso3 x year (WHO GHO OData)",
+        records,
+        caveat="Indicator-level WHO GHO data; separate from tested/resistant isolate count tables.",
+    )
+
+
+@app.get("/v1/gold/who-amc")
+def get_gold_who_amc(
+    indicator_code: str | None = None,
+    country_iso3: str | None = Query(default=None, min_length=3, max_length=3),
+    limit: int = Query(default=250, ge=1, le=2000),
+) -> dict[str, Any]:
+    """Return WHO GLASS-AMC antimicrobial consumption indicators (separate domain from AMR)."""
+    records = query_allowlisted_gold(
+        "gold_who_gho_amc",
+        limit=limit,
+        filters={
+            "indicator_code": indicator_code,
+            "country_iso3": country_iso3.upper() if country_iso3 else None,
+        },
+        order_by="year",
+        order_desc=True,
+    )
+    return _wrap_gold_response(
+        "gold_who_gho_amc",
+        "indicator_code x country_iso3 x year x category (WHO GLASS-AMC)",
+        records,
+        caveat="Consumption domain (DDD/1000 inhabitants/day & AWaRe); never blend with AMR rates.",
+    )
+
+
+@app.get("/v1/gold/bvbrc")
+def get_gold_bvbrc(
+    antibiotic: str | None = None,
+    testing_standard: str | None = None,
+    limit: int = Query(default=250, ge=1, le=2000),
+) -> dict[str, Any]:
+    """Return BV-BRC FTPS genome-linked AMR summary (preserving MIC/disk & CLSI/EUCAST)."""
+    records = query_allowlisted_gold(
+        "gold_bvbrc_amr_summary",
+        limit=limit,
+        filters={
+            "antibiotic": antibiotic.lower() if antibiotic else None,
+            "testing_standard": testing_standard.upper() if testing_standard else None,
+        },
+        order_by="total_obs_n",
+        order_desc=True,
+    )
+    return _wrap_gold_response(
+        "gold_bvbrc_amr_summary",
+        "antibiotic x testing_standard x lab_typing_method x measurement_unit (BV-BRC FTPS)",
+        records,
+        caveat="1,207,585 genome-linked lab rows; null_phenotype_n reflects MIC-only rows.",
+    )
+
+
+@app.get("/v1/gold/card-aro")
+def get_gold_card_aro(
+    limit: int = Query(default=100, ge=1, le=1000),
+) -> dict[str, Any]:
+    """Return CARD/ARO reference ontology family summary (never a surveillance denominator)."""
+    records = query_allowlisted_gold(
+        "gold_card_aro_summary",
+        limit=limit,
+        order_by="aro_entries",
+        order_desc=True,
+    )
+    return _wrap_gold_response(
+        "gold_card_aro_summary",
+        "amr_gene_family x resistance_mechanism (CARD/ARO reference ontology)",
+        records,
+        caveat="Reference vocabulary only — never a surveillance denominator.",
     )
 
 

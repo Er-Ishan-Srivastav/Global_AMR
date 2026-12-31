@@ -98,11 +98,11 @@ export function DataStatusBanner({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-950">
         <span className="flex items-center gap-2 font-semibold">
           <CheckCircle2 size={15} className="text-emerald-700" />
-          REAL SOURCE DATA — NCBI Pathogen Detection snapshot {sourceRelease ?? "2026-12-30"}
+          REAL MULTI-SOURCE DATA — NCBI ({sourceRelease ?? "2026-12-30"}) · ECDC EARS-Net · WHO GHO AMR/AMC · BV-BRC FTPS · CARD/ARO
           {dqChecks ? ` · DQ Gates ${dqChecks} PASSED` : ""}
         </span>
         <span className="text-emerald-800">
-          WHO GLASS, ECDC EARS-Net, MicroBIGG-E & CARD/ARO are clearly marked pending — never fabricated.
+          ICMR PDFs local (citation-only) · MicroBIGG-E schema verified · Vivli ATLAS DUA required.
         </span>
       </div>
     );
