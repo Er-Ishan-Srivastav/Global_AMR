@@ -124,9 +124,10 @@ ICMR_2025_TREND_TABLES: tuple[dict[str, Any], ...] = (
 )
 
 _CELL_RE = re.compile(
-    r"(\*?)\s*(\d+)\s*/\s*(\d+)\s*\(\s*(-|\d+(?:\.\d+)?)\s*\)",
+    r"(?:(\*)\s*(\d+)\s*/\s*(\d+)(?:\s*\(\s*(-|\d+(?:\.\d+)?)\s*%?\s*\))?"
+    r"|(\*?)\s*(\d+)\s*/\s*(\d+)\s*\(\s*(-|\d+(?:\.\d+)?)\s*%?\s*\))"
 )
-_YEAR_RE = re.compile(r"Year\s*-\s*(20\d{2})")
+_YEAR_RE = re.compile(r"Year\s*[-–]?\s*(20\d{2})", re.IGNORECASE)
 _LEADING_DRUG_RE = re.compile(r"([A-Za-z][A-Za-z0-9\-/+\s\(\)]+?)\s*$")
 
 
@@ -144,6 +145,11 @@ def parse_trend_table_text(
     normalized = re.sub(r"-\s*\n\s*", "-", normalized)
     normalized = re.sub(r"\s+", " ", normalized)
 
+    # On multi-table pages (e.g. ICMR 2022 p.131 Table 5.5 -> Table 5.6), anchor to table_id header
+    anchor_match = re.search(rf"{re.escape(table_id)}\s*:", normalized)
+    if anchor_match:
+        normalized = normalized[anchor_match.start() :]
+
     years = [int(y) for y in _YEAR_RE.findall(normalized)]
     # Deduplicate while preserving order
     seen_y: set[int] = set()
@@ -155,18 +161,18 @@ def parse_trend_table_text(
     if len(ordered_years) < 3:
         return []
 
-    # Trim header before first `(S%)` marker cluster to avoid catching footnotes/narrative
+    # Trim header before first `(S%)` marker cluster (or last `n=...` total header)
     start_idx = 0
     s_markers = list(re.finditer(r"\(S%\)", normalized))
     if s_markers:
         start_idx = s_markers[-1].end()
     else:
-        n_markers = list(re.finditer(r"N\s*=\s*\d+", normalized))
+        n_markers = list(re.finditer(r"n\s*=\s*\d+", normalized, re.IGNORECASE))
         if n_markers:
             start_idx = n_markers[-1].end()
 
     body = normalized[start_idx:]
-    # Stop at footnote markers if present
+    # Stop at footnote markers if present (skip leading caption match if any)
     foot_match = re.search(r"\*\s*Fewer than 30|Note\s*:|Table\s+\d+\.\d+|Figure\s+\d+\.\d+", body)
     if foot_match:
         body = body[: foot_match.start()]
@@ -196,7 +202,11 @@ def parse_trend_table_text(
             continue
 
         for year, cell in zip(ordered_years, chunk):
-            star_flag, s_str, t_str, pct_str = cell.groups()
+            g = cell.groups()
+            if g[1] is not None:
+                star_flag, s_str, t_str, pct_str = g[0], g[1], g[2], g[3] or "-"
+            else:
+                star_flag, s_str, t_str, pct_str = g[4], g[5], g[6], g[7]
             s_n = int(s_str)
             t_n = int(t_str)
             low_denom = bool(star_flag == "*" or pct_str == "-" or t_n < 30)
@@ -592,6 +602,86 @@ ICMR_HISTORICAL_SPECS: tuple[dict[str, Any], ...] = (
         "table_id": "Table 4.4",
         "organism": "Salmonella Paratyphi A",
         "specimen_group": "Blood",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 129,
+        "table_id": "Table 5.3",
+        "organism": "Pseudomonas aeruginosa",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 131,
+        "table_id": "Table 5.6",
+        "organism": "Acinetobacter baumannii",
+        "specimen_group": "All (except faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 133,
+        "table_id": "Table 5.9",
+        "organism": "Stenotrophomonas maltophilia",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 135,
+        "table_id": "Table 5.12",
+        "organism": "Burkholderia cepacia",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 151,
+        "table_id": "Table 6.4",
+        "organism": "Staphylococcus aureus",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 155,
+        "table_id": "Table 6.8",
+        "organism": "MSSA",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 156,
+        "table_id": "Table 6.9",
+        "organism": "MRSA",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 158,
+        "table_id": "Table 6.11",
+        "organism": "CoNS",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 163,
+        "table_id": "Table 6.15",
+        "organism": "Enterococcus faecium",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 166,
+        "table_id": "Table 6.17",
+        "organism": "Enterococcus faecalis",
+        "specimen_group": "All samples",
     },
     # ICMR AMRSN 2021 (207 pp)
     {

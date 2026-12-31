@@ -834,7 +834,7 @@ def get_gold_glass_amr_sample(
         "gold_glass_amr_sample",
         "country_iso3 x year x pathogen x antimicrobial x specimen (WHO GLASS portal sample)",
         records,
-        caveat="29 WHO GLASS-AMR CSVs (11,607 count rows): 12/12 2024 matrix + 2022-2023 Bloodstream/SDG + 5 TS (2018-2024); P. aeruginosa absent from portal.",
+        caveat="41 WHO GLASS-AMR CSVs (16,154 count rows): 12/12 2024 matrix + full 5-yr 2020-2024 Bloodstream/SDG + 5 TS (2018-2024); P. aeruginosa absent from portal.",
     )
 
 
