@@ -1,8 +1,29 @@
-import * as echarts from "echarts";
+import { BarChart, LineChart, PieChart, ScatterChart } from "echarts/charts";
+import {
+  GridComponent,
+  LegendComponent,
+  TitleComponent,
+  TooltipComponent,
+} from "echarts/components";
+import * as echarts from "echarts/core";
+import { CanvasRenderer } from "echarts/renderers";
 import { useEffect, useRef } from "react";
 
+echarts.use([
+  BarChart,
+  LineChart,
+  PieChart,
+  ScatterChart,
+  GridComponent,
+  LegendComponent,
+  TitleComponent,
+  TooltipComponent,
+  CanvasRenderer,
+]);
+
 interface EChartProps {
-  option: echarts.EChartsOption;
+  // Keep flexible option typing compatible with tree-shaken echarts/core series objects
+  option: Record<string, unknown>;
   height?: number;
   className?: string;
 }
@@ -30,7 +51,7 @@ export function EChart({ option, height = 320, className = "" }: EChartProps) {
   }, []);
 
   useEffect(() => {
-    instanceRef.current?.setOption(option, true);
+    instanceRef.current?.setOption(option as echarts.EChartsCoreOption, true);
   }, [option]);
 
   return <div ref={containerRef} style={{ height }} className={`w-full ${className}`} />;

@@ -327,7 +327,19 @@ $env:DATA_MODE = "real"
 .\.venv\Scripts\python.exe scripts/publish_gold.py --gold-dir data/gold --target local --dry-run
 ```
 
-### 3. Launch the API & Interactive Dashboard
+### 3. Launch the API & Interactive Dashboard (One Command)
+
+```powershell
+# Windows PowerShell — starts FastAPI (127.0.0.1:8000) + Vite React UI (localhost:5173)
+.\scripts\start_demo.ps1 -DataMode real
+```
+
+```bash
+# Linux / macOS / WSL2
+DATA_MODE=real ./scripts/start_demo.sh
+```
+
+Or launch separately:
 
 ```powershell
 # Terminal 1 — FastAPI governed backend (http://127.0.0.1:8000/docs)

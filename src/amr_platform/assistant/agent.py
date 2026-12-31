@@ -202,9 +202,20 @@ def _grounded_answer(payload: AskRequest, data_mode: str) -> AskResponse | None:
         k in q for k in ("blandm", "ndm", "kpc", "oxa", "meca", "gene", "genomic", "zero-hit")
     ) and _gold_available("genomic_gene_summary"):
         gene_filter = None
-        for token in ("blaNDM-1", "blaKPC-2", "blaOXA-48", "mecA", "blaCTX-M-15"):
-            if token.casefold() in q:
-                gene_filter = token
+        for needle, canonical in (
+            ("blandm-1", "blaNDM-1"),
+            ("blandm", "blaNDM-1"),
+            ("ndm", "blaNDM-1"),
+            ("blakpc-2", "blaKPC-2"),
+            ("kpc", "blaKPC-2"),
+            ("blaoxa-48", "blaOXA-48"),
+            ("oxa-48", "blaOXA-48"),
+            ("blactx-m-15", "blaCTX-M-15"),
+            ("ctx-m", "blaCTX-M-15"),
+            ("meca", "mecA"),
+        ):
+            if needle in q:
+                gene_filter = canonical
                 break
         rows = query_allowlisted_gold(
             "genomic_gene_summary",

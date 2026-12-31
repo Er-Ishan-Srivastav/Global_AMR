@@ -365,7 +365,9 @@ def get_catalog() -> dict[str, Any]:
 def get_overview() -> dict[str, Any]:
     gold = _gold_dir()
     release = _read_json_file(gold / "release_metadata.json")
-    scorecard = _read_json_file(gold / "dq_scorecard.json")
+    ncbi_scorecard = _read_json_file(gold / "dq_scorecard.json")
+    ms_scorecard = _read_json_file(gold / "multisource_dq_scorecard.json")
+    scorecard = ms_scorecard or ncbi_scorecard
     if not release or not scorecard:
         return {
             "data_mode": _effective_data_mode(),
@@ -406,7 +408,8 @@ def get_overview() -> dict[str, Any]:
             "passed": scorecard.get("passed"),
             "checks_passed": scorecard.get("checks_passed"),
             "checks_total": scorecard.get("checks_total"),
-            "metrics": scorecard.get("metrics"),
+            "scorecard_version": scorecard.get("scorecard_version"),
+            "metrics": (ncbi_scorecard or {}).get("metrics") or scorecard.get("metrics"),
         },
         "source_coverage": cov_rows,
         "phenotype_totals": phenotype_totals,
