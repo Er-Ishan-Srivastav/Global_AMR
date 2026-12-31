@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from amr_platform.assistant.llm import synthesize_grounded_answer
 from amr_platform.assistant.rag import search_docs_bm25
 from amr_platform.assistant.schemas import AskRequest, AskResponse
 from amr_platform.config import PROJECT_ROOT, load_config, resolve_data_path
@@ -404,6 +405,20 @@ def answer_hub_question(payload: AskRequest) -> AskResponse:
         try:
             grounded = _grounded_answer(payload, data_mode)
             if grounded is not None:
+                synth = synthesize_grounded_answer(
+                    payload.question,
+                    grounded.answer,
+                    grounded.evidence_rows,
+                    grounded.citations,
+                )
+                if synth is not None:
+                    text, llm_label = synth
+                    grounded.answer = text
+                    grounded.provider_mode = f"{grounded.provider_mode}+{llm_label}"
+                    grounded.limitations = [
+                        f"Prose synthesized strictly from retrieved evidence via {llm_label}; verify citations.",
+                        *grounded.limitations,
+                    ]
                 return grounded
         except Exception:
             pass

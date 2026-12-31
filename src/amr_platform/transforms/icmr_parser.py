@@ -325,7 +325,409 @@ def extract_icmr_2025_trends(
     }
 
 
+ICMR_HISTORICAL_SPECS: tuple[dict[str, Any], ...] = (
+    # ICMR AMRSN 2024 (206 pp)
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 62,
+        "table_id": "Table 2.6",
+        "organism": "Escherichia coli",
+        "specimen_group": "All (except urine & faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 64,
+        "table_id": "Table 2.7",
+        "organism": "Klebsiella pneumoniae",
+        "specimen_group": "All (except urine & faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 66,
+        "table_id": "Table 2.8",
+        "organism": "Enterobacter spp.",
+        "specimen_group": "All (except urine & faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 68,
+        "table_id": "Table 2.9",
+        "organism": "Citrobacter spp.",
+        "specimen_group": "All (except urine & faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 85,
+        "table_id": "Table 2.17",
+        "organism": "Escherichia coli",
+        "specimen_group": "Urine",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 87,
+        "table_id": "Table 2.18",
+        "organism": "Klebsiella pneumoniae",
+        "specimen_group": "Urine",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 103,
+        "table_id": "Table 3.3",
+        "organism": "Pseudomonas aeruginosa",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 106,
+        "table_id": "Table 3.6",
+        "organism": "Acinetobacter baumannii",
+        "specimen_group": "All (except faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 109,
+        "table_id": "Table 3.9",
+        "organism": "Stenotrophomonas maltophilia",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 111,
+        "table_id": "Table 3.12",
+        "organism": "Burkholderia cepacia",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 120,
+        "table_id": "Table 4.3",
+        "organism": "Salmonella Typhi",
+        "specimen_group": "Blood",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 127,
+        "table_id": "Table 4.4",
+        "organism": "Salmonella Paratyphi A",
+        "specimen_group": "Blood",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 148,
+        "table_id": "Table 6.4",
+        "organism": "Staphylococcus aureus",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 152,
+        "table_id": "Table 6.8",
+        "organism": "MSSA",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 153,
+        "table_id": "Table 6.9",
+        "organism": "MRSA",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 160,
+        "table_id": "Table 6.15",
+        "organism": "Enterococcus faecalis",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2024",
+        "pdf": "icmr_amrsn_2024.pdf",
+        "page": 162,
+        "table_id": "Table 6.17",
+        "organism": "Enterococcus faecium",
+        "specimen_group": "All samples",
+    },
+    # ICMR AMRSN 2023 (244 pp)
+    {
+        "report_id": "ICMR-AMRSN-2023",
+        "pdf": "icmr_amrsn_2023.pdf",
+        "page": 81,
+        "table_id": "Table 3.6",
+        "organism": "Escherichia coli",
+        "specimen_group": "All (except urine & faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2023",
+        "pdf": "icmr_amrsn_2023.pdf",
+        "page": 82,
+        "table_id": "Table 3.7",
+        "organism": "Klebsiella pneumoniae",
+        "specimen_group": "All (except urine & faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2023",
+        "pdf": "icmr_amrsn_2023.pdf",
+        "page": 83,
+        "table_id": "Table 3.8",
+        "organism": "Enterobacter spp.",
+        "specimen_group": "All (except urine & faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2023",
+        "pdf": "icmr_amrsn_2023.pdf",
+        "page": 84,
+        "table_id": "Table 3.9",
+        "organism": "Citrobacter spp.",
+        "specimen_group": "All (except urine & faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2023",
+        "pdf": "icmr_amrsn_2023.pdf",
+        "page": 101,
+        "table_id": "Table 3.18",
+        "organism": "Klebsiella pneumoniae",
+        "specimen_group": "Urine",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2023",
+        "pdf": "icmr_amrsn_2023.pdf",
+        "page": 115,
+        "table_id": "Table 4.3",
+        "organism": "Acinetobacter baumannii",
+        "specimen_group": "All (except faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2023",
+        "pdf": "icmr_amrsn_2023.pdf",
+        "page": 118,
+        "table_id": "Table 4.6",
+        "organism": "Pseudomonas aeruginosa",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2023",
+        "pdf": "icmr_amrsn_2023.pdf",
+        "page": 120,
+        "table_id": "Table 4.9",
+        "organism": "Stenotrophomonas maltophilia",
+        "specimen_group": "All samples",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2023",
+        "pdf": "icmr_amrsn_2023.pdf",
+        "page": 134,
+        "table_id": "Table 5.3",
+        "organism": "Salmonella Typhi",
+        "specimen_group": "Blood",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2023",
+        "pdf": "icmr_amrsn_2023.pdf",
+        "page": 140,
+        "table_id": "Table 5.4",
+        "organism": "Salmonella Paratyphi A",
+        "specimen_group": "Blood",
+    },
+    # ICMR AMRSN 2022 (223 pp)
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 81,
+        "table_id": "Table 3.6",
+        "organism": "Escherichia coli",
+        "specimen_group": "All (except urine & faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 82,
+        "table_id": "Table 3.7",
+        "organism": "Klebsiella pneumoniae",
+        "specimen_group": "All (except urine & faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 83,
+        "table_id": "Table 3.8",
+        "organism": "Citrobacter spp.",
+        "specimen_group": "All (except urine & faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 84,
+        "table_id": "Table 3.9",
+        "organism": "Enterobacter spp.",
+        "specimen_group": "All (except urine & faeces)",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 102,
+        "table_id": "Table 4.3",
+        "organism": "Salmonella Typhi",
+        "specimen_group": "Blood",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2022",
+        "pdf": "icmr_amrsn_2022.pdf",
+        "page": 105,
+        "table_id": "Table 4.4",
+        "organism": "Salmonella Paratyphi A",
+        "specimen_group": "Blood",
+    },
+    # ICMR AMRSN 2021 (207 pp)
+    {
+        "report_id": "ICMR-AMRSN-2021",
+        "pdf": "icmr_amrsn_2021.pdf",
+        "page": 145,
+        "table_id": "Table 6.3",
+        "organism": "Salmonella Typhi",
+        "specimen_group": "Blood",
+    },
+    {
+        "report_id": "ICMR-AMRSN-2021",
+        "pdf": "icmr_amrsn_2021.pdf",
+        "page": 149,
+        "table_id": "Table 6.4",
+        "organism": "Salmonella Paratyphi A",
+        "specimen_group": "Blood",
+    },
+)
+
+
+def extract_icmr_historical_trends(
+    *,
+    built_at: str = "2026-12-31T00:00:00Z",
+) -> dict[str, Any]:
+    """Extract structured cross-report ICMR AMRSN trends (2021–2024) keeping report_id distinct."""
+    readers: dict[str, PdfReader] = {}
+    all_rows: list[dict[str, Any]] = []
+    by_report: dict[str, int] = {}
+    by_table: dict[str, int] = {}
+
+    for spec in ICMR_HISTORICAL_SPECS:
+        pdf_name = spec["pdf"]
+        pdf_path = PROJECT_ROOT / "data" / "raw" / "india_reports" / pdf_name
+        if not pdf_path.is_file():
+            continue
+        if pdf_name not in readers:
+            readers[pdf_name] = PdfReader(str(pdf_path))
+        reader = readers[pdf_name]
+        pg = spec["page"]
+        if pg > len(reader.pages):
+            continue
+        text = reader.pages[pg - 1].extract_text() or ""
+        parsed = parse_trend_table_text(
+            text,
+            report_id=spec["report_id"],
+            page_number=pg,
+            table_id=spec["table_id"],
+            organism=spec["organism"],
+            specimen_group=spec["specimen_group"],
+        )
+        key = f"{spec['report_id']}:{spec['table_id']}"
+        by_table[key] = len(parsed)
+        by_report[spec["report_id"]] = by_report.get(spec["report_id"], 0) + len(parsed)
+        all_rows.extend(parsed)
+
+    # Deduplicate safely on composite natural key including report_id
+    dedup: list[dict[str, Any]] = []
+    seen: set[tuple[Any, ...]] = set()
+    for r in all_rows:
+        k = (
+            r["report_id"],
+            r["table_id"],
+            r["organism"],
+            r["specimen_group"],
+            r["antimicrobial"],
+            r["year"],
+        )
+        if k in seen:
+            continue
+        seen.add(k)
+        # Flag upstream published PDF typos (e.g. ICMR 2023 p.118 prints 9017/113156 (68.5))
+        # without silently altering the published denominator.
+        r["upstream_pdf_arithmetic_flag"] = bool(
+            r["arithmetic_diff_pp"] is not None and r["arithmetic_diff_pp"] > 1.0
+        )
+        dedup.append(r)
+
+    schema = pa.schema(
+        [
+            ("country_iso3", pa.string()),
+            ("report_id", pa.string()),
+            ("page_number", pa.int32()),
+            ("table_id", pa.string()),
+            ("organism", pa.string()),
+            ("specimen_group", pa.string()),
+            ("antimicrobial", pa.string()),
+            ("year", pa.int32()),
+            ("susceptible_n", pa.int32()),
+            ("tested_n", pa.int32()),
+            ("reported_susceptible_pct", pa.float64()),
+            ("computed_susceptible_pct", pa.float64()),
+            ("arithmetic_diff_pp", pa.float64()),
+            ("low_denominator_suppressed", pa.bool_()),
+            ("upstream_pdf_arithmetic_flag", pa.bool_()),
+            ("metric_direction", pa.string()),
+            ("data_source", pa.string()),
+            ("source_release", pa.string()),
+            ("data_status", pa.string()),
+        ],
+        metadata={
+            b"data_status": b"source",
+            b"data_source": b"ICMR_AMRSN_HISTORICAL",
+            b"source_release": b"ICMR-AMRSN-2021-2024",
+            b"built_at_utc": built_at.encode("utf-8"),
+            b"metric_direction": b"percent_susceptible",
+            b"licence": b"Copyright Indian Council of Medical Research - citation only, non-redistributable raw PDFs",
+        },
+    )
+    tbl = pa.Table.from_pylist(dedup, schema=schema)
+    silver_dest = PROJECT_ROOT / "data" / "silver" / "icmr_amrsn" / "icmr_historical_trends.parquet"
+    gold_dest = PROJECT_ROOT / "data" / "gold" / "gold_india_icmr_historical.parquet"
+    silver_dest.parent.mkdir(parents=True, exist_ok=True)
+    gold_dest.parent.mkdir(parents=True, exist_ok=True)
+    pq.write_table(tbl, silver_dest, compression="zstd")
+    pq.write_table(tbl, gold_dest, compression="zstd")
+
+    mismatches = sum(
+        1 for r in dedup if r["arithmetic_diff_pp"] is not None and r["arithmetic_diff_pp"] > 1.0
+    )
+    return {
+        "rows_extracted": len(dedup),
+        "raw_parsed_rows": len(all_rows),
+        "by_report": by_report,
+        "tables_parsed": sum(1 for v in by_table.values() if v > 0),
+        "tables_total": len(ICMR_HISTORICAL_SPECS),
+        "arithmetic_mismatches_gt_1pp": mismatches,
+        "max_diff_pp": max(
+            (r["arithmetic_diff_pp"] for r in dedup if r["arithmetic_diff_pp"] is not None),
+            default=0.0,
+        ),
+    }
+
+
 if __name__ == "__main__":
     import json
 
-    print(json.dumps(extract_icmr_2025_trends(), indent=2))
+    print("2025:", json.dumps(extract_icmr_2025_trends(), indent=2))
+    print("HIST:", json.dumps(extract_icmr_historical_trends(), indent=2))

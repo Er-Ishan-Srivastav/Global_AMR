@@ -115,3 +115,24 @@ def test_local_bm25_doc_rag_returns_card_licence_citation():
     assert hits
     assert any("card_aro" in str(h["doc_path"]).lower() for h in hits)
     assert all("#" in str(h["citation"]) and float(h["score"]) > 0 for h in hits)
+
+
+def test_optional_llm_adapter_falls_back_when_disabled_and_synthesizes_when_mocked(monkeypatch):
+    from amr_platform.assistant import llm
+
+    monkeypatch.setenv("LLM_PROVIDER", "none")
+    assert llm.synthesize_grounded_answer("q", "summary", [], ["c1"]) is None
+
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("OLLAMA_MODEL", "qwen2.5:7b")
+    captured: dict[str, str] = {}
+
+    def _fake_post(url, payload, headers, timeout_s=20.0):
+        captured["url"] = url
+        return {"message": {"content": "Grounded synthesis with citation [c1]."}}
+
+    monkeypatch.setattr(llm, "_post_json", _fake_post)
+    out = llm.synthesize_grounded_answer("q", "summary", [], ["c1"])
+    assert out == ("Grounded synthesis with citation [c1].", "ollama:qwen2.5:7b")
+    assert captured["url"] == "http://127.0.0.1:11434/api/chat"

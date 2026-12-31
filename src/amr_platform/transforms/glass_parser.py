@@ -313,6 +313,8 @@ def _parse_single_glass_amr_csv(
         (i + 1 for i, ln in enumerate(lines) if ln.strip() == "Data for boxplots"), None
     )
     if box_start is not None:
+        yr_match = re.search(r"(20\d{2})", path.name)
+        default_year = int(yr_match.group(1)) if yr_match else 2024
         reader = csv.DictReader(lines[box_start:])
         for r in reader:
             if not r.get("Iso3"):
@@ -325,11 +327,11 @@ def _parse_single_glass_amr_csv(
                     mismatches += 1
             records.append(
                 {
-                    "export_section": "2024_bloodstream_cross_section",
+                    "export_section": f"{default_year}_bloodstream_cross_section",
                     "country_iso3": r.get("Iso3", "").strip().upper(),
                     "country_name": r.get("CountryTerritoryArea", "").strip(),
                     "who_region": r.get("WHORegionName", "").strip(),
-                    "year": _to_int(r.get("Year")) or 2024,
+                    "year": _to_int(r.get("Year")) or default_year,
                     "specimen_group": r.get("Specimen", "").strip(),
                     "pathogen": r.get("PathogenName", "").strip(),
                     "antimicrobial": (r.get("AntibioticName") or r.get("AbTargets") or "").strip(),

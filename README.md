@@ -14,8 +14,8 @@
 
 [![Stage](https://img.shields.io/badge/STAGE-PHASE_0_COMPLETE-2563EB?style=for-the-badge)](docs/PHASE0_ACCEPTANCE_EVIDENCE.md)
 [![Branch](https://img.shields.io/badge/BRANCH-demo_local_verified-0F766E?style=for-the-badge)](docs/DEMO_STATUS_2026-12-31.md)
-[![DQ Gate](https://img.shields.io/badge/DQ_V2-95%2F95_PASS-15803D?style=for-the-badge)](scripts/run_multisource_dq.py)
-[![Tests](https://img.shields.io/badge/PYTEST-120_PASSED-2563EB?style=for-the-badge)](tests/unit/test_wave2_additions.py)
+[![DQ Gate](https://img.shields.io/badge/DQ_V2-120%2F120_PASS-15803D?style=for-the-badge)](scripts/run_multisource_dq.py)
+[![Tests](https://img.shields.io/badge/PYTEST-121_PASSED-2563EB?style=for-the-badge)](tests/unit/test_wave2_additions.py)
 [![dbt](https://img.shields.io/badge/DBT--DUCKDB-12_MODELS_%7C_24_TESTS-FF694B?style=for-the-badge)](docs/GOLD_MODEL_TO_MART_REGISTER.md)
 [![Ruff](https://img.shields.io/badge/RUFF-CLEAN-0D9488?style=for-the-badge)](Makefile)
 [![Publish](https://img.shields.io/badge/RELEASE_BRIDGE-FAIL--CLOSED-1D4ED8?style=for-the-badge)](scripts/publish_gold.py)
@@ -30,19 +30,19 @@
 
 | Metric | Verified Value | Evidence / Scope |
 |---|---:|---|
-| **Active raw snapshots** | **37** SHA-256 verified | Tracked in [`docs/source_manifest.csv`](docs/source_manifest.csv) (+1 optional historical 50K ref) |
+| **Active raw snapshots** | **49** SHA-256 verified | Tracked in [`docs/source_manifest.csv`](docs/source_manifest.csv) (+1 optional historical 50K ref) |
 | **NCBI assembled isolates** | **2,324,918** rows | 128 taxgroups · `83,476` eligible zero-hit isolates · `17,270,867` gene annotations |
 | **NCBI AST observations** | **515,577** rows | 60 taxgroups · `481,137` matched / `34,440` `unmatched_no_asm_acc` retained |
 | **MicroBIGG-E contigs** | **10,769 + 8,456** | Core AMR elements (`115` taxgroups) + descriptive same-contig gene pairs (`17.00 GB` BQ) |
 | **BV-BRC FTPS AMR rows** | **1,207,585** rows | Strict parse (`0` quarantined) · `122,157` genomes · `99.98%` genome summary match |
 | **ECDC EARS-Net invasive** | **94,867 → 23,815** | 2000–2025 · 31 countries · all **8** invasive pathogens · `0` arithmetic diffs > 1 pp |
-| **WHO GHO & GLASS** | **78,370** parsed rows | GHO AMR `7,711` · GHO AMC `3,600` · GLASS-AMU `60,591` · GLASS-AMR `6,468` (**12/12 2024 complete** + 5 TS) |
-| **India ICMR AMRSN** | **1,287** trend rows | **8-yr PDF archive (`2018–2025`, `1,551` pp)** · `16/16` 2017–2025 S% tables · max diff `0.095 pp` |
+| **WHO GHO & GLASS** | **83,509** parsed rows | GHO AMR `7,711` · GHO AMC `3,600` · GLASS-AMU `60,591` · GLASS-AMR `11,607` (**29 CSVs**, 2018–2024) |
+| **India ICMR AMRSN** | **1,287 + 1,640** rows | **8-yr PDF archive (`2018–2025`, `1,551` pp)** · 2025 S% (`1,287`) + 2021–2024 historical (`1,640`; 1 typo flagged) |
 | **CARD/ARO ontology** | **6,463** entries | Composite PK `(ARO Accession, Model ID)` · restricted McMaster terms preserved |
-| **Gold Parquet marts** | **22** marts | **`12`** dbt SQL views + **`24`** `dbt test` checks + `10` Python-authoritative |
-| **Quality & contract gates** | **95 / 95** DQ PASS | Manifest SHA-256, row conservation, arithmetic, uniqueness, provenance & hash binding |
-| **Automated test suite** | **120** passed | `0` failures · Ruff clean (`83` files formatted) · local BM25 doc RAG included |
-| **API & Dashboard** | **32** routes · **9** views | FastAPI + read-only DuckDB + code-split React 19 (`14.56 kB` entry) + ECharts 6.1 |
+| **Gold Parquet marts** | **23** marts | **`12`** dbt SQL views + **`24`** `dbt test` checks + `11` Python-authoritative |
+| **Quality & contract gates** | **120 / 120** DQ PASS | Manifest SHA-256, row conservation, arithmetic, uniqueness, provenance & hash binding |
+| **Automated test suite** | **121** passed | `0` failures · Ruff clean (`84` files formatted) · BM25 RAG + optional Ollama/OpenAI-compat synthesis |
+| **API & Dashboard** | **33** routes · **9** views | FastAPI + read-only DuckDB + code-split React 19 (`14.61 kB` entry) + ECharts 6.1 |
 
 > **Verification boundary:** Numbers above are locally verified against immutable snapshots under gitignored `data/raw/`. **Global AMR is not production-deployed** and is intended for research, epidemiology, and education—never automated clinical diagnosis, prescribing, or dosing.
 
@@ -164,10 +164,10 @@ Every active raw snapshot resides locally under gitignored `data/raw/`, is never
 | **#4** | `who_gho_amr_20261231` | Country AMR indicators | **7,711** rows (`AMR_INFECT_ECOLI`, `MRSA`, WHO-GASP) | **PASS** | WHO Data Policy (verify wording before redistribution) |
 | **#4** | `who_gho_amc_20261231` | Country AMC indicators | **3,600** rows (`GLASSAMC_TC`, `AWARE`, `GPW13_T4B`) | **PASS** | WHO Data Policy (disjoint from AMR) |
 | **#4** | `who_glass_amu_2016_2024` | Consumption (XLSX) | **60,591** rows (`context=635`, `ATC4=57,560`, `AWaRe=2,396`) | **PASS** | WHO Data Policy (disjoint from AMR) |
-| **#4** | `who_glass_amr_*` (17 CSVs) | Clinical AMR portal | **6,468** count rows (**12/12 2024 complete** + 5 TS) | **COMPLETE (2024)** | WHO Data Policy — [register](docs/glass_amr_selection_register.csv); *P. aeruginosa* absent from portal |
+| **#4** | `who_glass_amr_*` (29 CSVs) | Clinical AMR portal | **11,607** count rows (12/12 2024 + 2022–2023 Bloodstream/SDG + 5 TS) | **EXPANDED (2022–2024)** | WHO Data Policy — [register](docs/glass_amr_selection_register.csv); *P. aeruginosa* absent from portal |
 | **#5** | `ecdc_earsnet_20261231` | Invasive clinical AMR | **94,867** raw → **23,815** Gold · 31 countries · 8 pathogens | **PASS** | ECDC Open Data / Copyright Notice |
 | **#6** | **Vivli ATLAS** | Isolate-level MIC | Access-controlled clinical trial surveillance | **MANUAL DUA** | Requires human registration & DUA ([request guide](docs/extraction_notes/vivli_atlas_request.md)) |
-| **#7** | `icmr_amrsn_report_{2022..2025}` | India PDF reports & S% | 4 `%PDF-` files (`65.8 MB`) · **1,287 structured 2017–2025 S% rows** | **EXTRACTED** | Copyright ICMR — **citation only, non-redistributable** (NCDC HTTP 404 pending) |
+| **#7** | `icmr_amrsn_report_{2018..2025}` | India PDF reports & S% | 8 `%PDF-` files (`1,551` pp) · **1,287** (2025) + **1,640** (2021–2024) S% rows | **EXTRACTED** | Copyright ICMR — **citation only, non-redistributable** (NCDC HTTP 404; 2022 layout 0 rows; 2023 p.118 typo flagged) |
 | **Ref** | `card_aro_reference_latest` | Reference ontology | **6,463** rows (`6,458` AROs, `5` multi-model) | **PASS** | **Restricted use:** Use or reproduction by commercial organizations, including for non-commercial research, requires written permission from McMaster University. Commercial use requires a written licence and user fee. Consult the original CARD terms before reuse. |
 | **Opt** | `ncbi_isolates_browser_50k` | Phase 0 baseline slice | `50,000` isolates across 10 groups | **SKIPPED_OPT** | Explicitly optional historical reference |
 | **Contig** | `microbigge_*_20261231` | Contig / element hits | **115** taxgroups · **10,769** elements · **8,456** co-occur pairs (`17.00 GB` BQ) | **PASS** | US Federal Public Domain ([extraction note](docs/extraction_notes/microbigge_dryrun_20261231.md)) |
@@ -268,10 +268,11 @@ Served by FastAPI ([`src/amr_platform/serving/api.py`](src/amr_platform/serving/
 | | `GET /v1/gold/bvbrc` | BV-BRC genome-linked AMR summary (incl. null-phenotype count) |
 | | `GET /v1/gold/card-aro` | CARD/ARO gene-family & mechanism reference summary |
 | | `GET /v1/gold/india-icmr` | ICMR AMRSN 2025 India multi-year trends (**% Susceptible, S%**) |
+| | `GET /v1/gold/india-icmr-historical` | Historical cross-report ICMR AMRSN trends (`2021–2024`, `upstream_pdf_arithmetic_flag`) |
 | | `GET /v1/gold/microbigge-elements` | MicroBIGG-E core AMR element/contig summaries (coverage & identity) |
 | | `GET /v1/gold/contig-cooccurrence` | Descriptive same-contig AMR gene co-occurrence (non-causal) |
 | **Export & Assistant** | `GET /v1/export/{table_name}` | Provenance-stamped, formula-safe CSV/JSON download |
-| | `POST /v1/ask` | Grounded local read-only Gold + docs assistant (`grounded_local_v1` in `real` mode, `mock` in test mode; no LLM API) |
+| | `POST /v1/ask` | Grounded local Gold + BM25 doc RAG assistant (`grounded_local_rag_v1`, opt-in Ollama/OpenAI-compat `llm.py`) |
 
 ---
 

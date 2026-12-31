@@ -834,7 +834,7 @@ def get_gold_glass_amr_sample(
         "gold_glass_amr_sample",
         "country_iso3 x year x pathogen x antimicrobial x specimen (WHO GLASS portal sample)",
         records,
-        caveat="Complete 2024 WHO GLASS-AMR matrix (12/12 pathogen x specimen combos + 5 TS = 17 CSVs, 6,468 count rows); P. aeruginosa absent from portal.",
+        caveat="29 WHO GLASS-AMR CSVs (11,607 count rows): 12/12 2024 matrix + 2022-2023 Bloodstream/SDG + 5 TS (2018-2024); P. aeruginosa absent from portal.",
     )
 
 
@@ -898,6 +898,36 @@ def get_gold_india_icmr(
         caveat=(
             "Reports % Susceptible (S%), NOT % Resistant (R%); 100 - S% includes intermediate (I). "
             "Raw PDFs are copyright ICMR (citation-only, non-redistributable)."
+        ),
+    )
+
+
+@app.get("/v1/gold/india-icmr-historical")
+def get_gold_india_icmr_historical(
+    report_id: str | None = None,
+    organism: str | None = None,
+    antimicrobial: str | None = None,
+    limit: int = Query(default=250, ge=1, le=2000),
+) -> dict[str, Any]:
+    """Return cross-report historical ICMR AMRSN trends (2021-2024 PDFs, % Susceptible)."""
+    records = query_allowlisted_gold(
+        "gold_india_icmr_historical",
+        limit=limit,
+        filters={
+            "report_id": report_id,
+            "organism": organism,
+            "antimicrobial": antimicrobial,
+        },
+        order_by="year",
+        order_desc=True,
+    )
+    return _wrap_gold_response(
+        "gold_india_icmr_historical",
+        "report_id x table_id x organism x specimen_group x antimicrobial x year (ICMR S%)",
+        records,
+        caveat=(
+            "Cross-report historical snapshots kept separate by report_id (ICMR-AMRSN-2021..2024). "
+            "Reports % Susceptible (S%); upstream_pdf_arithmetic_flag=true marks verbatim PDF typos."
         ),
     )
 

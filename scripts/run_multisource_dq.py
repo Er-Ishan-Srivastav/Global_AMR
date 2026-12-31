@@ -53,6 +53,18 @@ MANIFEST_PATH_MAP: dict[str, str] = {
     "who_glass_amr_ngono_2024": "data/raw/glass/who_glass_amr_ngono_2024.csv",
     "who_glass_amr_ecoli_uti_2024": "data/raw/glass/who_glass_amr_ecoli_uti_2024.csv",
     "who_glass_amr_kpneumo_uti_2024": "data/raw/glass/who_glass_amr_kpneumo_uti_2024.csv",
+    "who_glass_amr_acineto_blood_2023": "data/raw/glass/who_glass_amr_acineto_blood_2023.csv",
+    "who_glass_amr_ecoli_blood_2023": "data/raw/glass/who_glass_amr_ecoli_blood_2023.csv",
+    "who_glass_amr_kpneumo_blood_2023": "data/raw/glass/who_glass_amr_kpneumo_blood_2023.csv",
+    "who_glass_amr_salmonella_blood_2023": "data/raw/glass/who_glass_amr_salmonella_blood_2023.csv",
+    "who_glass_amr_spneumo_blood_2023": "data/raw/glass/who_glass_amr_spneumo_blood_2023.csv",
+    "who_glass_amr_saureus_sdg_2023": "data/raw/glass/who_glass_amr_saureus_sdg_2023.csv",
+    "who_glass_amr_acineto_blood_2022": "data/raw/glass/who_glass_amr_acineto_blood_2022.csv",
+    "who_glass_amr_ecoli_blood_2022": "data/raw/glass/who_glass_amr_ecoli_blood_2022.csv",
+    "who_glass_amr_kpneumo_blood_2022": "data/raw/glass/who_glass_amr_kpneumo_blood_2022.csv",
+    "who_glass_amr_salmonella_blood_2022": "data/raw/glass/who_glass_amr_salmonella_blood_2022.csv",
+    "who_glass_amr_spneumo_blood_2022": "data/raw/glass/who_glass_amr_spneumo_blood_2022.csv",
+    "who_glass_amr_saureus_sdg_2022": "data/raw/glass/who_glass_amr_saureus_sdg_2022.csv",
     "ecdc_earsnet_20261231": "data/raw/earsnet/ecdc_earsnet_20261231.csv",
     "icmr_amrsn_report_2025": "data/raw/india_reports/icmr_amrsn_2025.pdf",
     "icmr_amrsn_report_2024": "data/raw/india_reports/icmr_amrsn_2024.pdf",
@@ -100,6 +112,7 @@ MANDATORY_DOMAIN_CHECKS: frozenset[str] = frozenset(
         "card_aro_composite_pk_unique_non_null",
         "icmr_2025_rows_and_arithmetic_valid",
         "icmr_2025_low_denom_suppressed_preserved",
+        "icmr_historical_extracted_and_flagged",
         "microbigge_elements_valid",
         "microbigge_contig_cooccur_valid",
         "gold_parquet_provenance_consistent",
@@ -693,10 +706,10 @@ def run_scorecard(root: Path = ROOT) -> dict[str, Any]:
             ),
             make_check(
                 "glass_amr_expanded_row_count",
-                gamr_n >= 6460,
-                ">=6460",
+                gamr_n >= 11600,
+                ">=11600",
                 gamr_n,
-                "Complete 2024 WHO GLASS-AMR matrix (12/12 combos + 5 TS = 17 CSVs).",
+                "Complete 2024 matrix (12/12) + 2022-2023 Bloodstream/SDG (12) + 5 TS = 29 CSVs.",
                 "who_glass_amr_portal_sample",
             ),
             check_glass_amr_arithmetic(gamr_path, tolerance_pp=1.0),
@@ -768,6 +781,33 @@ def run_scorecard(root: Path = ROOT) -> dict[str, Any]:
                 "icmr_amrsn_report_2025",
             ),
         ]
+    )
+
+    # 5b-ii. ICMR historical cross-report trends (2021-2024) — verbatim typos flagged, not altered
+    ih_gld = (gold / "gold_india_icmr_historical.parquet").as_posix()
+    ih_n, ih_dist, ih_unflagged_bad, ih_flagged = con.execute(
+        f"""
+        SELECT COUNT(*),
+               COUNT(DISTINCT (report_id, table_id, organism, specimen_group, antimicrobial, year)),
+               COUNT(*) FILTER (WHERE arithmetic_diff_pp > 1.0 AND NOT COALESCE(upstream_pdf_arithmetic_flag, false)),
+               COUNT(*) FILTER (WHERE upstream_pdf_arithmetic_flag)
+        FROM read_parquet('{ih_gld}')
+        """
+    ).fetchone()
+    checks.append(
+        make_check(
+            "icmr_historical_extracted_and_flagged",
+            ih_n == ih_dist and ih_n >= 1500 and ih_unflagged_bad == 0,
+            {"min_rows": 1500, "unflagged_arith_gt_1pp": 0},
+            {
+                "rows": ih_n,
+                "distinct_keys": ih_dist,
+                "flagged_upstream_typos": ih_flagged,
+                "unflagged_arith_gt_1pp": ih_unflagged_bad,
+            },
+            "Historical ICMR 2021-2024 rows unique; upstream PDF typos explicitly flagged (never silently edited).",
+            "icmr_amrsn_report_2024",
+        )
     )
 
     # 5c. MicroBIGG-E element summary & same-contig co-occurrence

@@ -63,6 +63,7 @@ ALLOWED_GOLD_RELATIVE_PATHS = frozenset(
         "gold_bvbrc_amr_summary.parquet",
         "gold_card_aro_summary.parquet",
         "gold_india_icmr_summary.parquet",
+        "gold_india_icmr_historical.parquet",
         "gold_microbigge_element_summary.parquet",
         # Phase 0 Gold builder marts
         "clinical_trend.parquet",

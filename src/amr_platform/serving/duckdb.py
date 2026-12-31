@@ -38,6 +38,7 @@ ALLOWED_GOLD_TABLES = frozenset(
         "gold_bvbrc_amr_summary",
         "gold_card_aro_summary",
         "gold_india_icmr_summary",
+        "gold_india_icmr_historical",
         "gold_microbigge_element_summary",
         # Phase 0 local Gold builder outputs
         "clinical_trend",
@@ -73,6 +74,7 @@ ALLOWED_FILTER_COLUMNS = frozenset(
         "aware_or_category",
         "specimen_group",
         "organism",
+        "report_id",
         "element_symbol",
         "drug_class",
         "gene_a",
