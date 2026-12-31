@@ -23,6 +23,7 @@ import json
 import os
 import shutil
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -197,11 +198,16 @@ def validate_dq_scorecard(
     if failing_entries:
         raise ValueError(f"DQ scorecard contains failing check entries: {failing_entries}")
 
-    present_names = {c.get("name") for c in checks if isinstance(c.get("name"), str)}
-    missing_mandatory = sorted(MANDATORY_DQ_CHECKS - present_names)
+    name_counts = Counter(c.get("name") for c in checks if isinstance(c.get("name"), str))
+    missing_mandatory = sorted(name for name in MANDATORY_DQ_CHECKS if name_counts[name] == 0)
     if missing_mandatory:
         raise ValueError(
             f"DQ scorecard is missing mandatory check(s): {', '.join(missing_mandatory)}"
+        )
+    duplicate_mandatory = sorted(name for name in MANDATORY_DQ_CHECKS if name_counts[name] > 1)
+    if duplicate_mandatory:
+        raise ValueError(
+            f"DQ scorecard contains duplicate mandatory check(s): {', '.join(duplicate_mandatory)}"
         )
 
     built_raw = card.get("built_at_utc")
@@ -249,15 +255,15 @@ def validate_dq_scorecard(
                 f"DQ scorecard SHA-256 mismatch for {rel_path}: artifact changed after DQ run"
             )
 
-    if manifest_path is not None and manifest_path.is_file():
+    if manifest_path is not None:
+        if not manifest_path.is_file():
+            raise ValueError(f"Required source manifest is missing: {manifest_path}")
         expected_manifest_sha = card.get("manifest_sha256")
         if not isinstance(expected_manifest_sha, str) or not expected_manifest_sha:
             raise ValueError("DQ scorecard is missing manifest_sha256 binding")
         actual_manifest_sha = sha256_file(manifest_path)
         if actual_manifest_sha != expected_manifest_sha:
-            raise ValueError(
-                "DQ scorecard manifest_sha256 does not match current docs/source_manifest.csv"
-            )
+            raise ValueError("DQ scorecard manifest_sha256 does not match current source manifest")
 
     if silver_root is not None:
         silver_hashes = card.get("silver_report_sha256")

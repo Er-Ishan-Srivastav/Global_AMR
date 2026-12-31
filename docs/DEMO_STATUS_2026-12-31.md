@@ -29,16 +29,16 @@ Every active raw snapshot listed in `docs/source_manifest.csv` passed bitwise SH
 
 ---
 
-## 2. Final Publication Integrity & Audit Remediation (Bundle `b05f891` Follow-Up)
+## 2. Final Publication Integrity & Audit Remediation (Bundle `1924770` Follow-Up)
 
-1. **Enforced fail-closed DQ scorecard & provenance gates in `scripts/publish_gold.py`:** Real releases (`DATA_MODE != 'mock'` or `target == 'huggingface'`) now require `multisource_dq_scorecard.json` (`scorecard_version == "2.0-audit-remediated"`, `passed == true`, `checks_passed == checks_total`, empty `failed_checks`, all mandatory checks present), enforce freshness (`max_age_hours=168`, `built_at_utc >= latest Parquet mtime`, and exact SHA-256 binding to every published Gold Parquet mart, `docs/source_manifest.csv`, and Silver ingest reports), require `data_status="source"` + non-empty `data_source` + non-empty `source_release` on every published Parquet artifact, and forbid `--allow-synthetic` from bypassing real-data or Hugging Face gates (synthetic releases are restricted to isolated `gold-synthetic-isolated-*` local `DATA_MODE=mock` runs).
-2. **Enforced manifest completeness in `scripts/run_multisource_dq.py` (`49/49` checks):** Added `REQUIRED_MANIFEST_SOURCE_IDS` (14 active sources), explicit `OPTIONAL_MANIFEST_SOURCE_IDS` (`ncbi_isolates_browser_50k` → `status="skipped_optional"`), duplicate `source_id` detection, missing required `source_id` detection, unknown `source_id` failure, blank `sha256` rejection, and blank/non-integer tabular `row_count` rejection. Added deterministic `pipeline_run_id`, `manifest_sha256`, `gold_artifact_sha256`, and `silver_report_sha256` bindings. **Actual run result: `49/49 PASS` (`failed_checks=[]`, `skipped_optional_sources=["ncbi_isolates_browser_50k"]`, `pipeline_run_id=c2bcc8454c022392515e33549c4dccfa7b0cb2ecfa9695f7dfcbf64d05251e0f`).**
-3. **Documented BV-BRC fallback physical-line assumption** in `src/amr_platform/transforms/multisource_medallion.py` (`ingest_bvbrc_strict_tsv()`).
-4. **Expanded synthetic regression suite (`tests/unit/test_audit_remediation.py`, `19` tests total):** Added 10 new zero-raw-data tests covering missing/failed/stale/hash-mismatched/passing DQ scorecards, missing mandatory/duplicate/unknown-vs-optional/blank-checksum/blank-row-count manifest entries, and `--allow-synthetic` refusal on real/HF targets. Updated `gold_ok` fixture in `tests/unit/test_security_release_integrity.py` to supply a valid bound scorecard.
+1. **Enforced fail-closed missing-manifest & mandatory-check uniqueness guards in `scripts/publish_gold.py`:** When `manifest_path` is provided, a missing manifest file now raises `ValueError("Required source manifest is missing: ...")` (never silently skips comparison). Verified via `Counter` that every check name in `MANDATORY_DQ_CHECKS` occurs **exactly once** (rejecting both missing and duplicate mandatory checks).
+2. **Enforced fail-closed DQ scorecard & provenance gates in `scripts/publish_gold.py` (from `1924770`):** Real releases (`DATA_MODE != 'mock'` or `target == 'huggingface'`) require `multisource_dq_scorecard.json` (`scorecard_version == "2.0-audit-remediated"`, `passed == true`, `checks_passed == checks_total`, empty `failed_checks`, all mandatory checks unique and passing), enforce freshness (`max_age_hours=168`, `built_at_utc >= latest Parquet mtime`, exact SHA-256 binding to every published Gold Parquet mart, `docs/source_manifest.csv`, and Silver ingest reports), require `data_status="source"` + non-empty `data_source` + non-empty `source_release` on every published Parquet artifact, and forbid `--allow-synthetic` from bypassing real-data or Hugging Face gates.
+3. **Enforced manifest completeness in `scripts/run_multisource_dq.py` (`49/49` checks):** Enforces `REQUIRED_MANIFEST_SOURCE_IDS` (14 active sources), explicit `OPTIONAL_MANIFEST_SOURCE_IDS` (`ncbi_isolates_browser_50k` → `status="skipped_optional"`), duplicate/missing/unknown `source_id` checks, blank `sha256` rejection, and blank/non-integer tabular `row_count` rejection. **Actual run result: `49/49 PASS` (`failed_checks=[]`, `skipped_optional_sources=["ncbi_isolates_browser_50k"]`, `pipeline_run_id=c2bcc8454c022392515e33549c4dccfa7b0cb2ecfa9695f7dfcbf64d05251e0f`).**
+4. **Expanded synthetic regression suite (`tests/unit/test_audit_remediation.py`, `21` tests total):** Added tests confirming missing required manifest blocks publication, duplicate mandatory DQ check names block publication, and valid manifest + scorecard pass.
 
-### Prior Audit Remediation Preserved (`b05f891`, `e55cab8`, `94d5647`)
+### Prior Audit Remediation Preserved (`1924770`, `b05f891`, `e55cab8`, `94d5647`)
 
-- Strict BV-BRC FTPS ingest (`ingest_bvbrc_strict_tsv()`, `parse_mode="duckdb_strict"`, `1,207,585` raw == accepted, `0` quarantined).
+- Strict BV-BRC FTPS ingest (`ingest_bvbrc_strict_tsv()`, `parse_mode="duckdb_strict"`, `1,207,585` raw == accepted, `0` quarantined; physical-line fallback assumption documented).
 - Hardened CARD/ARO extraction (`extract_and_validate_card_aro()`, composite PK `(ARO Accession, Model ID)` `6,463/6,463` unique, `6,458` distinct AROs, verbatim McMaster non-commercial licence).
 - WHO GLASS-AMR selection register (`docs/glass_amr_selection_register.csv`, partial sample status enforced) and persistent `glass_amr_percentage_arithmetic` check.
 - Formal 19-mart vs 7-dbt-model register (`docs/GOLD_MODEL_TO_MART_REGISTER.md`).
@@ -46,7 +46,7 @@ Every active raw snapshot listed in `docs/source_manifest.csv` passed bitwise SH
 
 ---
 
-## 3. Exact Verification Commands & Results (Final Publication Remediation)
+## 3. Exact Verification Commands & Results (Final Pre-Release Verification)
 
 | Check | Exact Command | Result |
 |---|---|---|
@@ -54,11 +54,11 @@ Every active raw snapshot listed in `docs/source_manifest.csv` passed bitwise SH
 | Fail-closed Gold publish dry run | `$env:DATA_MODE="real"; .\.venv\Scripts\python.exe scripts/publish_gold.py --gold-dir data/gold --target local --dry-run` | **22 artifacts & 12 contract groups validated; DQ 49/49 verified** (exit 0) |
 | Ruff check | `.\.venv\Scripts\ruff.exe check .` | **All checks passed!** (exit 0) |
 | Ruff format check | `.\.venv\Scripts\ruff.exe format --check .` | **79 files already formatted** (exit 0) |
-| Audit-remediation regression tests | `$env:PYTHONPATH="src"; .\.venv\Scripts\pytest.exe tests/unit/test_audit_remediation.py -q` | **19 passed in 4.11s** (exit 0) |
-| Full unit & contract suite | `$env:PYTHONPATH="src"; .\.venv\Scripts\pytest.exe tests/unit tests/contract -q` | **114 passed, 1 warning in 9.55s** (exit 0) |
-| `dbt run` (`dbt=1.10.8`, `duckdb=1.11.1`) | `Push-Location dbt; ..\.venv\Scripts\dbt.exe run --profiles-dir ..\data\dbt_profiles; Pop-Location` | **PASS=7 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=7** (`0.37s`, exit 0) |
+| Targeted remediation & release tests | `$env:PYTHONPATH="src"; .\.venv\Scripts\pytest.exe tests/unit/test_audit_remediation.py tests/unit/test_security_release_integrity.py -q` | **28 passed in 6.39s** (exit 0) |
+| Full unit & contract suite | `$env:PYTHONPATH="src"; .\.venv\Scripts\pytest.exe tests/unit tests/contract -q` | **116 passed, 1 warning in 12.22s** (exit 0) |
+| `dbt run` (`dbt=1.10.8`, `duckdb=1.11.1`) | `Push-Location dbt; ..\.venv\Scripts\dbt.exe run --profiles-dir ..\data\dbt_profiles; Pop-Location` | **PASS=7 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=7** (`0.48s`, exit 0) |
 
-*(Note: `scripts/run_multisource_pipeline.py` and `frontend` TypeScript/Vite build were verified at `b05f891` and not modified in this publication-integrity remediation pass.)*
+*(Note: `scripts/run_multisource_pipeline.py` and the `frontend` TypeScript/Vite build were verified at `b05f891` and were not modified in these publication-integrity passes.)*
 
 ---
 

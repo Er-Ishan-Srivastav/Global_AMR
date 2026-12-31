@@ -471,3 +471,55 @@ def test_synthetic_flag_cannot_bypass_real_publication_controls(tmp_path: Path):
     )
     assert res_hf.returncode != 0
     assert "forbidden" in res_hf.stderr.lower()
+
+
+def test_publish_gold_missing_required_manifest_blocks_and_valid_passes(tmp_path: Path):
+    import publish_gold as pg
+
+    gold_dir = tmp_path / "gold"
+    gold_dir.mkdir()
+    pq_path = gold_dir / "clinical_trend.parquet"
+    pq_sha = _write_real_gold_parquet(pq_path)
+    manifest_path = tmp_path / "source_manifest.csv"
+    manifest_path.write_text("source_id,sha256,row_count\n", encoding="utf-8")
+    manifest_sha = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+
+    sc_path = _write_scorecard(gold_dir, {"clinical_trend.parquet": pq_sha})
+    card = json.loads(sc_path.read_text(encoding="utf-8"))
+    card["manifest_sha256"] = manifest_sha
+    sc_path.write_text(json.dumps(card), encoding="utf-8")
+
+    # Valid manifest + valid scorecard pass
+    summary = pg.validate_dq_scorecard(
+        gold_dir,
+        [("clinical_trend.parquet", pq_path)],
+        manifest_path=manifest_path,
+    )
+    assert summary["manifest_sha256"] == manifest_sha
+
+    # Deleting the required manifest after generating a valid scorecard must fail closed
+    manifest_path.unlink()
+    with pytest.raises(ValueError, match="Required source manifest is missing"):
+        pg.validate_dq_scorecard(
+            gold_dir,
+            [("clinical_trend.parquet", pq_path)],
+            manifest_path=manifest_path,
+        )
+
+
+def test_publish_gold_duplicate_mandatory_check_blocks_publication(tmp_path: Path):
+    gold_dir = tmp_path / "gold"
+    gold_dir.mkdir()
+    pq_sha = _write_real_gold_parquet(gold_dir / "clinical_trend.parquet")
+    sc_path = _write_scorecard(gold_dir, {"clinical_trend.parquet": pq_sha})
+    card = json.loads(sc_path.read_text(encoding="utf-8"))
+    # Duplicate one mandatory check entry and adjust totals so only uniqueness fails
+    dup_entry = dict(card["checks"][0])
+    card["checks"].append(dup_entry)
+    card["checks_total"] = len(card["checks"])
+    card["checks_passed"] = len(card["checks"])
+    sc_path.write_text(json.dumps(card), encoding="utf-8")
+
+    res = _run_publish(gold_dir, "--target", "local")
+    assert res.returncode != 0
+    assert "duplicate mandatory check" in res.stderr.lower()
