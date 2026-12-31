@@ -102,7 +102,7 @@ export function DataStatusBanner({
           {dqChecks ? ` · DQ Gates ${dqChecks} PASSED` : ""}
         </span>
         <span className="text-emerald-800">
-          Raw ICMR PDFs local (citation-only) · GLASS-AMR all 6 Bloodstream (11 CSVs) · Vivli ATLAS DUA required.
+          Raw ICMR PDFs local (2018–2025, citation-only) · GLASS-AMR 12/12 2024 complete · Vivli ATLAS DUA required.
         </span>
       </div>
     );

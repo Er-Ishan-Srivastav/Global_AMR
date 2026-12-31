@@ -106,3 +106,12 @@ def test_new_wave2_api_endpoints_serve_explicit_caveats():
         assert r.status_code == 200
         payload = r.json()
         assert expected_phrase in (payload.get("caveat") or "").lower()
+
+
+def test_local_bm25_doc_rag_returns_card_licence_citation():
+    from amr_platform.assistant.rag import search_docs_bm25
+
+    hits = search_docs_bm25("What are the McMaster CARD/ARO commercial licence restrictions?")
+    assert hits
+    assert any("card_aro" in str(h["doc_path"]).lower() for h in hits)
+    assert all("#" in str(h["citation"]) and float(h["score"]) > 0 for h in hits)

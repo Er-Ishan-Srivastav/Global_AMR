@@ -194,7 +194,7 @@ export function MultiSourceView() {
                 ["earsnet", "ECDC EARS-Net (23.8K)"],
                 ["india_icmr", "India ICMR S% (1.3K)"],
                 ["contigs", "MicroBIGG-E Contigs (8.5K)"],
-                ["glass_amr", "GLASS-AMR Counts (4.4K)"],
+                ["glass_amr", "GLASS-AMR 2024 (6.5K)"],
                 ["glass_amu", "GLASS-AMU AWaRe (2.4K)"],
                 ["who_amr", "WHO GHO AMR (7.7K)"],
                 ["who_amc", "WHO GHO AMC (3.6K)"],

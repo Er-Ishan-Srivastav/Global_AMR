@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from amr_platform.assistant.rag import search_docs_bm25
 from amr_platform.assistant.schemas import AskRequest, AskResponse
 from amr_platform.config import PROJECT_ROOT, load_config, resolve_data_path
 from amr_platform.serving.duckdb import (
@@ -308,6 +309,48 @@ def _grounded_answer(payload: AskRequest, data_mode: str) -> AskResponse | None:
             tool_used="query_allowlisted_gold(gold_bvbrc_amr_summary)",
             evidence_rows=rows,
         )
+
+    # 7b. Local BM25 documentation RAG for licence, architecture, quarantine, deployment, etc.
+    if any(
+        k in q
+        for k in (
+            "licence",
+            "license",
+            "commercial",
+            "mcmaster",
+            "quarantine",
+            "render",
+            "hugging face",
+            "deploy",
+            "freshness",
+            "billed",
+            "bigquery",
+            "manifest",
+            "workflow",
+            "guardrail",
+        )
+    ):
+        hits = search_docs_bm25(payload.question, top_k=3)
+        if hits:
+            excerpts = [
+                f"**{h['heading']}** (`{h['citation']}`):\n{str(h['excerpt'])[:320]}" for h in hits
+            ]
+            return AskResponse(
+                answer="Retrieved from local versioned documentation (BM25 RAG):\n\n"
+                + "\n\n".join(excerpts),
+                citations=[str(h["citation"]) for h in hits],
+                provider_mode="grounded_local_rag_v1",
+                data_mode=data_mode,
+                limitations=[
+                    "Zero-dependency local BM25 retrieval over versioned repo docs (no LLM synthesis).",
+                    *base_limits,
+                ],
+                tool_used="search_docs_bm25",
+                evidence_rows=[
+                    {"citation": h["citation"], "heading": h["heading"], "score": h["score"]}
+                    for h in hits
+                ],
+            )
 
     # 8. Methodology / denominator / grain explanation from repo docs
     if _gold_available("data_coverage"):

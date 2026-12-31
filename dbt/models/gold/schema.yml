@@ -1,17 +1,59 @@
 version: 2
 
 models:
-  - name: gold_genomic_ncbi
-    description: "NCBI genomic gene-hit frequency; denominator is eligible assembled genomes (including zero-hit)."
-  - name: gold_gene_sharing
-    description: "Observed gene presence across organisms; does not establish transmission."
-  - name: gold_coverage_matrix
-    description: "Source coverage and missingness by source_name and taxonomic group."
-  - name: gold_ncbi_ast_annual
-    description: "NCBI AST observation-grain annual summary; distinct from WHO GLASS clinical prevalence."
   - name: gold_benchmark_earsnet
-    description: "ECDC EARS-Net invasive blood/CSF surveillance benchmark (2000-2025, EU/EEA + UK)."
-  - name: gold_glass_amu_aware
-    description: "WHO GLASS-AMU AWaRe antibiotic consumption (DDD); strictly separate from AMR."
+    columns:
+      - name: country_iso3
+        tests: [not_null]
+      - name: pathogen
+        tests: [not_null]
+      - name: year
+        tests: [not_null]
   - name: gold_card_aro_summary
-    description: "CARD/ARO reference ontology family summary; never a surveillance denominator."
+    columns:
+      - name: amr_gene_family
+        tests: [not_null]
+      - name: aro_entries
+        tests: [not_null]
+  - name: gold_india_icmr_summary
+    columns:
+      - name: metric_direction
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["percent_susceptible"]
+      - name: table_id
+        tests: [not_null]
+      - name: year
+        tests: [not_null]
+  - name: gold_microbigge_element_summary
+    columns:
+      - name: taxgroup_name
+        tests: [not_null]
+      - name: element_symbol
+        tests: [not_null]
+      - name: hit_rows
+        tests: [not_null]
+  - name: gold_contig_cooccurrence
+    columns:
+      - name: gene_a
+        tests: [not_null]
+      - name: gene_b
+        tests: [not_null]
+      - name: shared_contigs
+        tests: [not_null]
+  - name: gold_glass_amr_sample
+    columns:
+      - name: country_iso3
+        tests: [not_null]
+      - name: pathogen
+        tests: [not_null]
+      - name: year
+        tests: [not_null]
+  - name: gold_bvbrc_amr_summary
+    columns:
+      - name: antibiotic
+        tests: [not_null]
+      - name: total_obs_n
+        tests: [not_null]

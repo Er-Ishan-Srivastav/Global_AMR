@@ -1,4 +1,4 @@
-# Extraction Note: ICMR AMRSN Annual Reports (2022, 2023, 2024, 2025)
+# Extraction Note: ICMR AMRSN Annual Reports (2018–2025 — Complete 8-Year Archive)
 
 - **Source:** Indian Council of Medical Research (ICMR) AMRSN Annual Reports (`https://www.icmr.gov.in/reports`)
 - **Retrieved:** `2026-12-31`
@@ -12,6 +12,10 @@
 | `icmr_amrsn_report_2024` | `data/raw/india_reports/icmr_amrsn_2024.pdf` | `6,967,921` | `206` | `9a078ba24e7dc052a1bf4b0f623ab5ea3e5bad8d4787c584d96008b55d24d852` |
 | `icmr_amrsn_report_2023` | `data/raw/india_reports/icmr_amrsn_2023.pdf` | `13,008,773` | `244` | `09c5afde7a7d1401d275993f60e97ae4b5f12630ba29497331429fa09430dbdc` |
 | `icmr_amrsn_report_2022` | `data/raw/india_reports/icmr_amrsn_2022.pdf` | `41,801,377` | `223` | `cf669d2a8193cdd28987f1e88b983c4474fbeb2ead08ca9352f831f39b272482` |
+| `icmr_amrsn_report_2021` | `data/raw/india_reports/icmr_amrsn_2021.pdf` | `7,991,387` | `207` | `267eb96a8814b19fbc772d637adef18fc61e30c7862dcf73da1b194032014500` |
+| `icmr_amrsn_report_2020` | `data/raw/india_reports/icmr_amrsn_2020.pdf` | `9,530,303` | `188` | `345a560cf8bcc361996f251a81adedc5ac0e95cb38d7c06857b3c8b1b203ed97` |
+| `icmr_amrsn_report_2019` | `data/raw/india_reports/icmr_amrsn_2019.pdf` | `5,060,629` | `138` | `58d2c5fa3cde7a973db0004df45c0332abe256cf88b3da685c710bcf3009f4f5` |
+| `icmr_amrsn_report_2018` | `data/raw/india_reports/icmr_amrsn_2018.pdf` | `12,811,516` | `98` | `9f3dbce7f54933d663cdc9d69161c3bfd25f0201b7b3ff798792ed1694b5bd8c` |
 
 ## Structured Extraction (`src/amr_platform/transforms/icmr_parser.py`)
 
